@@ -7,7 +7,13 @@
     treefmt-nix.follows = "cl-nix-forge/treefmt-nix";
 
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.6.1";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -63,6 +69,7 @@
       nixpkgs,
       treefmt-nix,
       cl-nix-forge,
+      orgsite,
       cl-tty-kit,
       cl-codec-kit,
       cl-cli,
@@ -207,6 +214,7 @@
       src = sourceRoot;
       treefmt.evalModule = treefmt-nix.lib.evalModule;
       docs.root = ./docs;
+      docs.orgsite = orgsite;
       timeoutSeconds = 1800;
       executable = {
         installSource = false;

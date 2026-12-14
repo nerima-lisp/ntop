@@ -6,7 +6,7 @@
 (defparameter *org-main-system-names*
   ;; These are main ASDF systems from pinned nerima-lisp flake inputs, plus ntop.
   ;; Source: nerima-lisp/.github@3e82bb552611d14c8a0e67cbac920a4ac02e253d,
-  ;; DEPENDENCY_POLICY.md (depth clause, lines 82-94).
+  ;; DEPENDENCY_POLICY.org (depth clause, lines 82-94).
   ;; The limit applies to repository edges between main systems.
   (quote ("ntop"
     "cl-tty-kit" "cl-codec-kit" "cl-cli" "cl-regex-kit" "cl-host-kit"

@@ -1,0 +1,50 @@
+#+TITLE: Getting started
+* Install on Linux with Nix
+The flake builds for x86_64 Linux. Install [[https://nix.dev/install-nix.html][Nix]] if needed. Enable =nix-command= and =flakes= in Nix's active configuration. By default, Nix reads the system configuration at =/etc/nix/nix.conf= and the per-user configuration at =$HOME/.config/nix/nix.conf=; environment variables can change these locations. See the [[https://nix.dev/manual/nix/latest/command-ref/conf-file.html][Nix configuration reference]] for details. Add this setting to the configuration used by your installation:
+
+#+begin_src text
+experimental-features = nix-command flakes
+#+end_src
+
+Check that both features are enabled:
+
+#+begin_src sh
+nix show-config experimental-features
+#+end_src
+
+The output should include =nix-command= and =flakes=. Install the package with Nix:
+
+#+begin_src sh
+nix profile install github:nerima-lisp/ntop
+#+end_src
+
+Then start =ntop= from a terminal:
+
+#+begin_src sh
+ntop
+#+end_src
+
+* Build from source on macOS
+Install Git, Python 3.9 or later, Nix, and SBCL. Use the [[https://www.python.org/downloads/macos/][Python macOS installer]], the [[https://nix.dev/install-nix.html][Nix installer]], and the [[https://sbcl.org/platform-table.html][SBCL downloads page]] if you need them. Enable =nix-command= and =flakes= in Nix's active configuration and check them with =nix show-config experimental-features= as described above. Check that the required programs are on =PATH= and check the Python version:
+
+#+begin_src sh
+command -v git python3 nix sbcl
+python3 --version
+#+end_src
+
+The first command prints a path for each program. Python must be version 3.9 or later.
+
+Clone the repository and build the executable:
+
+#+begin_src sh
+git clone https://github.com/nerima-lisp/ntop.git
+cd ntop
+python3 scripts/darwin-workflow.py build
+#+end_src
+
+The build command archives the pinned Lisp dependency sources with Nix and builds the executable with SBCL. Nix fetches those sources if they are not already available locally. It prints the executable path when the build completes. Run the executable at that path.
+
+* Read the first screen
+The default screen presents system metrics and a process table. The process table groups rows by process name. The sampling interval is 700 milliseconds by default.
+
+Press =?= to open the key help. Press =q= to quit. See [[file:usage.org][Usage]] for widget controls, mouse actions, search syntax, and command-line options.

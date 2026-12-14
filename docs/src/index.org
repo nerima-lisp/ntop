@@ -1,0 +1,7 @@
+#+TITLE: ntop documentation
+- The [[https://github.com/nerima-lisp/ntop#readme][project README]] introduces the project and gives a brief quick start.
+- [[file:getting-started.org][Getting started]] gives detailed installation and first-launch steps.
+- [[file:usage.org][Usage]] explains widgets, controls, command-line options, and process search.
+- [[file:differences.org][Differences from btm]] lists intentional differences and unsupported behavior.
+- [[file:architecture.org][Architecture]] describes package boundaries and layer dependencies.
+- [[file:development.org][Development]] documents local and CI verification.
