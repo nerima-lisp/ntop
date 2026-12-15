@@ -18,7 +18,7 @@
     };
 
     cl-tty-kit = {
-      url = "github:nerima-lisp/cl-tty-kit/v1.7.3";
+      url = "github:nerima-lisp/cl-tty-kit/v1.10.0";
       flake = false;
     };
     cl-codec-kit = {
@@ -26,7 +26,7 @@
       flake = false;
     };
     cl-cli = {
-      url = "github:nerima-lisp/cl-cli/v1.4.0";
+      url = "github:nerima-lisp/cl-cli/v1.5.0";
       flake = false;
     };
     cl-regex-kit = {
@@ -38,7 +38,7 @@
       flake = false;
     };
     cl-concurrent-kit = {
-      url = "github:nerima-lisp/cl-concurrent-kit/v0.6.1";
+      url = "github:nerima-lisp/cl-concurrent-kit/v0.8.0";
       flake = false;
     };
     cl-boundary-kit = {
@@ -58,7 +58,7 @@
       flake = false;
     };
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.5.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       flake = false;
     };
   };
