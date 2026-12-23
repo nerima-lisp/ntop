@@ -1,6 +1,8 @@
 ;;; Measurement child of compare-performance.py. It loads ntop from CL_SOURCE_REGISTRY, runs
 ;;; NTOP_PERF_ITERATIONS passes over every collector after one warm-up pass, and prints one
 ;;; "NTOP_PERF ..." line per observation. With zero iterations it only compiles and loads.
+;;; The passes run inside ntop's own command line entry point, so the runtime settings which that
+;;; source makes at startup, such as the garbage collection interval, apply to them.
 (require "asdf")
 (require :sb-posix)
 
@@ -66,15 +68,16 @@
 
 (defun main ()
   (let ((iterations (parse-integer (sb-posix:getenv "NTOP_PERF_ITERATIONS")))
-        (interval (/ (parse-integer (sb-posix:getenv "NTOP_PERF_INTERVAL_MS")) 1000)))
+        (interval (parse-integer (sb-posix:getenv "NTOP_PERF_INTERVAL_MS"))))
     (when (plusp iterations)
-      (let* ((config (ntop.shared.application:make-application-config))
-             (clock (ntop.app.infrastructure:make-system-clock))
-             (collectors (ntop.app.infrastructure:make-platform-collectors config clock)))
-        (run-pass collectors nil)
-        (dotimes (iteration iterations)
-          (sleep interval)
-          (run-pass collectors iteration))
-        (finish-output)))))
+      (setf ntop.cli::*application-runner*
+            (lambda (config collectors &rest arguments)
+              (declare (ignore config arguments))
+              (run-pass collectors nil)
+              (dotimes (iteration iterations)
+                (sleep (/ interval 1000))
+                (run-pass collectors iteration))
+              (finish-output)))
+      (ntop.cli:main (list "ntop" "--rate" (princ-to-string interval))))))
 
 (main)

@@ -15,12 +15,12 @@ import statistics
 import struct
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 from pathlib import Path
+from typing import Optional
 
-from process_runner import run_bounded
+from process_runner import run_bounded, sigterm_as_exit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +44,7 @@ class MeasurementError(RuntimeError):
 def parse_observations(output: str) -> dict:
     """Read the probe's lines into per-iteration CPU times, core counts and failures."""
     cpu: dict[int, dict[str, int]] = {}
-    cores: list[int] = []
+    cores: dict[int, int] = {}
     processes: list[int] = []
     unavailable: set[str] = set()
     for line in output.splitlines():
@@ -52,9 +52,14 @@ def parse_observations(output: str) -> dict:
         if not fields or fields[0] != "NTOP_PERF":
             continue
         if fields[1] == "cpu":
-            cpu.setdefault(int(fields[2]), {})[fields[3]] = int(fields[4])
+            passed = cpu.setdefault(int(fields[2]), {})
+            if fields[3] in passed:
+                raise MeasurementError(
+                    f"Collector {fields[3]} reported iteration {fields[2]} twice."
+                )
+            passed[fields[3]] = int(fields[4])
         elif fields[1] == "cores":
-            cores.append(int(fields[3]))
+            cores[int(fields[2])] = int(fields[3])
         elif fields[1] == "processes":
             processes.append(int(fields[3]))
         elif fields[1] == "unavailable":
@@ -74,10 +79,15 @@ def set_ratios(base: dict, head: dict) -> tuple[float, float]:
     if base["unavailable"] != head["unavailable"] or failed & set(REQUIRED_COLLECTORS):
         raise MeasurementError(f"Collectors were unavailable: {sorted(failed)}.")
     for side in (base, head):
-        if len(side["cpu"]) != ITERATIONS or any(
-            not set(REQUIRED_COLLECTORS) <= passed.keys() for passed in side["cpu"].values()
-        ):
+        if side["cpu"].keys() != set(range(ITERATIONS)):
             raise MeasurementError("The probe did not report every iteration.")
+    passes = [set(passed) for side in (base, head) for passed in side["cpu"].values()]
+    reported = set().union(*passes)
+    partial = reported - set.intersection(*passes)
+    if partial:
+        raise MeasurementError(f"Collectors missed some passes: {sorted(partial)}.")
+    if not set(REQUIRED_COLLECTORS) <= reported:
+        raise MeasurementError(f"The probe must report {', '.join(REQUIRED_COLLECTORS)}.")
 
     def median_cpu(side: dict) -> float:
         return statistics.median(passed["cpu"] for passed in side["cpu"].values())
@@ -92,10 +102,11 @@ def set_ratios(base: dict, head: dict) -> tuple[float, float]:
 
 
 def frequency_cores(observations: list[dict]) -> int:
-    counts = [count for side in observations for count in side["cores"]]
-    if not counts:
-        raise MeasurementError("No CPU sample reported its cores.")
-    return statistics.median_low(counts)
+    """Return the number of cores with a frequency, which every pass must agree on."""
+    counts = [side["cores"].get(number, 0) for side in observations for number in range(ITERATIONS)]
+    if 0 in counts or len(set(counts)) != 1:
+        raise MeasurementError(f"Core frequencies were not read in every pass: {counts}.")
+    return counts[0]
 
 
 def verdict(report: dict) -> int:
@@ -130,7 +141,7 @@ def _checked(command: list[str], label: str, **options) -> subprocess.CompletedP
     return result
 
 
-def extract_source(ref: str | None, destination: Path) -> None:
+def extract_source(ref: Optional[str], destination: Path) -> None:
     """Copy the sources of REF, or of the current files when REF is None, to DESTINATION."""
     destination.mkdir(parents=True)
     if ref is None:
@@ -148,8 +159,7 @@ def extract_source(ref: str | None, destination: Path) -> None:
          "--end-of-options", ref, *SOURCE_PATHS],
         f"Reading revision {ref}",
     )
-    with tarfile.open(archive) as bundle:
-        bundle.extractall(destination, filter="data")
+    _checked(["tar", "-xf", str(archive), "-C", str(destination)], "Unpacking the revision")
 
 
 def _environment(resolve, tree: Path, fasl: Path) -> dict[str, str]:
@@ -253,11 +263,15 @@ def _load_resolver():
     return module.resolve_source_registry
 
 
-def measure(base_ref: str, head_ref: str | None, work: Path) -> dict:
+def measure(base_ref: str, head_ref: Optional[str], work: Path) -> dict:
     if sys.platform != "darwin":
         raise MeasurementError("This comparison needs macOS.")
     work.mkdir(parents=True, exist_ok=True)
-    run = Path(tempfile.mkdtemp(prefix="compare-", dir=work)).resolve()
+    with tempfile.TemporaryDirectory(prefix="compare-", dir=work) as directory:
+        return _measure_in(Path(directory).resolve(), base_ref, head_ref)
+
+
+def _measure_in(run: Path, base_ref: str, head_ref: Optional[str]) -> dict:
     _log(f"working in {run}")
     conditions = {"start": _host_state()}
     resolve = _load_resolver()
@@ -277,14 +291,13 @@ def measure(base_ref: str, head_ref: str | None, work: Path) -> dict:
         for side in order:
             _log(f"set {number + 1} of {SETS}: {side}")
             output = run_probe(environments[side], trees[side], ITERATIONS)
-            (run / f"set{number + 1}-{side}.log").write_text(output, encoding="utf-8")
             observations[side].append(parse_observations(output))
         cpu_ratio, total_ratio = set_ratios(
             observations["base"][-1], observations["head"][-1]
         )
         sets.append({
-            "cpu_collector_ratio": round(cpu_ratio, 4),
-            "total_cpu_ratio": round(total_ratio, 4),
+            "cpu_collector_ratio": cpu_ratio,
+            "total_cpu_ratio": total_ratio,
             **_host_state(),
         })
 
@@ -297,13 +310,9 @@ def measure(base_ref: str, head_ref: str | None, work: Path) -> dict:
         [count for side in observations["head"] for count in side["processes"]]
     )
     return {
-        "cpu_collector_ratio": round(
-            statistics.median(entry["cpu_collector_ratio"] for entry in sets), 4
-        ),
-        "total_cpu_ratio": round(
-            statistics.median(entry["total_cpu_ratio"] for entry in sets), 4
-        ),
-        "max_rss_mib": round(rss, 1),
+        "cpu_collector_ratio": statistics.median(entry["cpu_collector_ratio"] for entry in sets),
+        "total_cpu_ratio": statistics.median(entry["total_cpu_ratio"] for entry in sets),
+        "max_rss_mib": rss,
         "frequency_cores": {
             side: frequency_cores(observations[side]) for side in ("base", "head")
         },
@@ -316,10 +325,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-ref", required=True)
     parser.add_argument("--head-ref", help="compare this revision instead of the current files")
-    parser.add_argument("--work-dir", type=Path, default=Path("/tmp/ntop-btm15/s3"))
+    parser.add_argument("--work-dir", type=Path, default=Path(tempfile.gettempdir()),
+                        help="where to create the temporary directory of this run")
     arguments = parser.parse_args()
     try:
-        report = measure(arguments.base_ref, arguments.head_ref, arguments.work_dir)
+        with sigterm_as_exit():
+            report = measure(arguments.base_ref, arguments.head_ref, arguments.work_dir)
         status = verdict(report)
     except Exception as condition:  # Status 1 is reserved for a failed threshold.
         _log(f"could not measure: {type(condition).__name__}: {condition}")
