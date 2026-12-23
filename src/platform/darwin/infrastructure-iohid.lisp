@@ -242,7 +242,7 @@
        (lambda (reference)
          (let ((value
                  (%iohid-event-get-float-value reference (ash 15 16))))
-           (and (realp value) (= value value) value)))
+           (and (not (sb-ext:float-nan-p value)) value)))
        (lambda () nil)))))
 
 #+darwin

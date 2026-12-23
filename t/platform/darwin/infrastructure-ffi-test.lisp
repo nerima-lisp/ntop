@@ -68,44 +68,4 @@
                                        one-argument-alien-name)
                       (cl-weave:expect (first (fourth dispatch))
                                        :to-be
-                                       zero-argument-alien-name)))
-                   (cl-weave:it-run-if (member :darwin *features*)
-                                       "calls fcntl with each declared C arity"
-                                       (with-open-file
-                                           (stream "/dev/null"
-                                                   :direction
-                                                   :input)
-                                         (let* ((file-descriptor
-                                                 (sb-sys:fd-stream-fd stream))
-                                                (original-flags
-                                                 (ntop.platform.darwin::%fcntl
-                                                  file-descriptor
-                                                  1)))
-                                           (cl-weave:expect
-                                            (>= original-flags 0)
-                                            :to-be
-                                            t)
-                                           (when (>= original-flags 0)
-                                             (unwind-protect
-                                                 (let ((updated-flags
-                                                        (logior original-flags
-                                                                1)))
-                                                   (cl-weave:expect
-                                                    (=
-                                                     (ntop.platform.darwin::%fcntl
-                                                      file-descriptor
-                                                      2
-                                                      updated-flags)
-                                                     0)
-                                                    :to-be
-                                                    t)
-                                                   (cl-weave:expect
-                                                    (ntop.platform.darwin::%fcntl
-                                                     file-descriptor
-                                                     1)
-                                                    :to-be
-                                                    updated-flags))
-                                               (ntop.platform.darwin::%fcntl
-                                                file-descriptor
-                                                2
-                                                original-flags)))))))
+                                       zero-argument-alien-name))))

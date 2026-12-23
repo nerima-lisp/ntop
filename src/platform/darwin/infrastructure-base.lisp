@@ -166,12 +166,7 @@
     (samples sb-alien:system-area-pointer)
     (count sb-alien:int))
   (:routine %strerror "strerror" sb-alien:c-string
-    (number sb-alien:int))
-  (:routine %fcntl "fcntl" sb-alien:int
-    (file-descriptor sb-alien:int)
-    (command sb-alien:int)
-    &optional
-    (argument sb-alien:int)))
+    (number sb-alien:int)))
 
 #+darwin
 (declaim (inline %sysctl-result-octets))

@@ -316,6 +316,7 @@
    (:file "t/feature/temperature/presentation-table-test")
    (:file "t/platform/darwin/infrastructure-iohid-test")
    (:file "t/platform/darwin/infrastructure-iohid-api-test")
+   (:file "t/platform/darwin/infrastructure-iohid-invalid-sensor-test")
    (:file "t/feature/process/presentation-table-fixtures-test")
    (:file "t/feature/process/presentation-table-test")
    (:file "t/feature/process/presentation-table-render-test")
