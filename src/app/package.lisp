@@ -8,6 +8,7 @@
  #:input-context-active-dialog #:input-context-basic-mode-p
  #:input-context-search-mode-p #:app-action #:make-app-action #:app-action-kind
  #:app-action-value #:*app-action-kinds*
+ #:latest-due-sample-index
  #:collection-snapshot #:collection-snapshot-p #:make-collection-snapshot
  #:collection-snapshot-sampled-at #:collection-snapshot-cpu-sample
  #:collection-snapshot-memory-sample #:collection-snapshot-gpu-sample

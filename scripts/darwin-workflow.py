@@ -57,7 +57,7 @@ def _archive_paths() -> set[str]:
     return paths
 
 
-def resolve_source_registry() -> tuple[dict[str, str], int]:
+def resolve_source_registry(project_root: Path = ROOT) -> tuple[dict[str, str], int]:
     archived_paths = _archive_paths()
     missing_paths = sorted(path for path in archived_paths if not Path(path).is_dir())
     if missing_paths:
@@ -75,7 +75,7 @@ def resolve_source_registry() -> tuple[dict[str, str], int]:
     entries = " ".join(
         f"(:directory {_lisp_string(path)})" for path in source_directories
     )
-    project_entry = f"(:directory {_lisp_string(str(ROOT))})"
+    project_entry = f"(:directory {_lisp_string(str(project_root))})"
     env = os.environ.copy()
     env["CL_SOURCE_REGISTRY"] = (
         "(:source-registry :ignore-inherited-configuration "

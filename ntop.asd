@@ -47,6 +47,7 @@
    (:file "src/feature/process/domain-types")
    (:file "src/feature/temperature/domain-types")
    (:file "src/app/domain-state")
+   (:file "src/app/domain-sample-schedule")
    (:file "src/app/domain-parity")
    (:file "src/app/domain-parity-keys")
    (:file "src/app/domain-parity-input")
@@ -329,6 +330,7 @@
    (:file "t/feature/process/presentation-termination-dialog-test")
    (:file "t/feature/process/presentation-termination-dialog-render-test")
    (:file "t/app/application-sampler-test")
+   (:file "t/app/application-sampler-catch-up-test")
    (:file "t/app/infrastructure-collection-test")
    ;; WP13: platform collector assembly.
    (:file "t/app/infrastructure-collectors-test")

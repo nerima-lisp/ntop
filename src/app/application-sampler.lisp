@@ -138,7 +138,9 @@
           for deadline = (+ origin (* index period))
           do (loop for remaining = (- deadline (funcall now))
                    while (and (plusp remaining) (not (funcall stop-p)))
-                   do (funcall wait remaining)) (unless (funcall stop-p)
-                                                  (funcall publish
-                                                           (funcall collect))
-                                                  (incf index)))))
+                   do (funcall wait remaining))
+             (unless (funcall stop-p)
+               (setf index (ntop.app.domain:latest-due-sample-index
+                            index origin period (funcall now)))
+               (funcall publish (funcall collect))
+               (incf index)))))
