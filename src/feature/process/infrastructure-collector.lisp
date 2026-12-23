@@ -2,6 +2,9 @@
 (defclass process-collector ()
   ((clock :initarg :clock :reader %process-collector-clock)
    (config :initarg :config :reader %process-collector-config)
+   (name-cache
+    :initform (ntop.platform.darwin::make-process-name-cache)
+    :reader %process-collector-name-cache)
    (sample-trace-path
     :initarg :sample-trace-path
     :initform nil

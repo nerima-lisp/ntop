@@ -251,9 +251,12 @@
                       (cl-weave:expect clock-calls :to-equal 1)))
                    (cl-weave:it
                     "returns the process entry status for explicit and default argv"
-                    (let ((captured nil))
+                    (let ((captured nil)
+                          (gc-interval nil))
                       (sb-ext:without-package-locks
-                       (let ((original-exit (symbol-function 'sb-ext:exit)))
+                       (let ((original-exit (symbol-function 'sb-ext:exit))
+                             (original-gc-interval
+                               (sb-ext:bytes-consed-between-gcs)))
                          (unwind-protect
                              (labels ((intercept-exit (&key code abort)
                                         (throw 'cli-process-exit
@@ -265,6 +268,10 @@
                                (setf (symbol-function 'sb-ext:exit) #'intercept-exit)
                                (let ((sb-ext:*posix-argv* '("ntop" "--version")))
                                  (setf captured (list (call-main nil)
-                                                      (call-main '("ntop" "--version"))))))
-                           (setf (symbol-function 'sb-ext:exit) original-exit))))
+                                                      (call-main '("ntop" "--version")))
+                                       gc-interval (sb-ext:bytes-consed-between-gcs))))
+                           (setf (symbol-function 'sb-ext:exit) original-exit
+                                 (sb-ext:bytes-consed-between-gcs)
+                                 original-gc-interval))))
+                      (cl-weave:expect gc-interval :to-equal (* 16 1024 1024))
                       (cl-weave:expect captured :to-equal '((0 nil) (0 nil))))))

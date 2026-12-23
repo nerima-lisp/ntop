@@ -24,8 +24,13 @@
         (unavailable :unset))
    (cl-weave:with-mocked-functions
     (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
-      (lambda (on-value on-unavailable &key include-threads-p)
+      (lambda (on-value on-unavailable &key include-threads-p name-cache)
         (declare (ignore on-unavailable))
+        (cl-weave:expect
+         (eq name-cache
+             (ntop.process.infrastructure::%process-collector-name-cache
+              collector))
+         :to-be t)
         (cl-weave:expect include-threads-p :to-be t)
         (funcall on-value rows)))
      ((symbol-function 'host-kit:run-program)

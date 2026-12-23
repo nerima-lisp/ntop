@@ -180,8 +180,8 @@
          (declare (ignore on-error))
          (funcall on-value 1 1)))
       ((symbol-function 'ntop.platform.darwin::%darwin-process-row)
-       (lambda (pid real-uid include-threads-p numerator denominator)
-         (declare (ignore real-uid include-threads-p numerator denominator))
+       (lambda (pid &rest arguments)
+         (declare (ignore arguments))
          (if (= pid 17)
              (error "mock process row failure")
              (list :pid pid)))))
@@ -319,11 +319,14 @@
      (((symbol-function 'ntop.platform.darwin::%darwin-metadata)
        (lambda (pid) (declare (ignore pid)) metadata)))
      (cl-weave:expect
-      (ntop.platform.darwin::%darwin-process-row 1 501 nil)
+      (ntop.platform.darwin::%darwin-process-row
+       1 501 nil nil nil (make-hash-table) (make-hash-table))
       :to-be-null)
      (setf metadata '(:pid 1 :ruid :unknown))
      (cl-weave:expect
-      (getf (ntop.platform.darwin::%darwin-process-row 1 501 nil) :ruid)
+      (getf (ntop.platform.darwin::%darwin-process-row
+             1 501 nil nil nil (make-hash-table) (make-hash-table))
+            :ruid)
       :to-be :unknown))
     (cl-weave:with-mocked-functions
      (((symbol-function 'ntop.platform.darwin::%darwin-info-decoded)
@@ -449,8 +452,9 @@
              (funcall on-value 125 3)
              (funcall on-error :mach-error))))
       ((symbol-function 'ntop.platform.darwin::%darwin-process-row)
-       (lambda (pid uid include-threads-p numerator denominator)
-         (declare (ignore uid include-threads-p))
+       (lambda (pid uid include-threads-p numerator denominator
+                &rest name-records)
+         (declare (ignore uid include-threads-p name-records))
          (setf row-timebase (list numerator denominator))
          (list :pid pid :cpu-time-ns (when numerator 5)
                :resident-memory-bytes 4096))))

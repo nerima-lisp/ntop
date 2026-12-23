@@ -205,7 +205,8 @@
     "reads details for the current process threads when requested"
     (let* ((pid (sb-posix:getpid))
            (row (ntop.platform.darwin::%darwin-process-row
-                 pid (sb-posix:getuid) t 1 1))
+                 pid (sb-posix:getuid) t 1 1
+                 (make-hash-table) (make-hash-table)))
            (threads (getf row :threads))
            (record
              (ntop.process.infrastructure::%darwin-process-record

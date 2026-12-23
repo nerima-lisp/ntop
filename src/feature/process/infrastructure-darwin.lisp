@@ -165,7 +165,8 @@
    on-unavailable
    :include-threads-p
    (ntop.shared.application:application-config-process-get-threads-p
-    (ntop.process.infrastructure::%process-collector-config collector))))
+    (ntop.process.infrastructure::%process-collector-config collector))
+   :name-cache (%process-collector-name-cache collector)))
 
   #+darwin
   (defmethod read-process-data

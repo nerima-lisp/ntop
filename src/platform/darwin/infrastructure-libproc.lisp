@@ -36,6 +36,15 @@
   (defparameter *darwin-thread-statuses*
     '((1 . "Running") (2 . "Stopped") (3 . "Waiting")
       (4 . "Uninterruptible") (5 . "Halted"))))
+(defstruct (process-name-record
+            (:constructor make-process-name-record (start-time kernel-name name))
+            (:copier nil))
+  (start-time nil :read-only t)
+  (kernel-name nil :read-only t)
+  (name nil :read-only t))
+(defstruct (process-name-cache (:constructor make-process-name-cache ())
+                               (:copier nil))
+  (records (make-hash-table :test #'eql)))
 (defun %darwin-process-integer (octets offset width &optional signed-p)
     (funcall (if signed-p #'decode-little-endian-signed
                  #'decode-little-endian-unsigned)
@@ -318,9 +327,28 @@
           (%darwin-process-path-basename
            (decode-c-string buffer :start 0 :end end))))))
   (defun %darwin-process-executable-name (pid metadata-name)
-    (or (%darwin-try (lambda () (%darwin-procargs2-name pid)))
-        (%darwin-try (lambda () (%darwin-pidpath-name pid)))
-        metadata-name)))
+    "Return the name of PID and whether KERN_PROCARGS2 supplied it."
+    (let ((name (%darwin-try (lambda () (%darwin-procargs2-name pid)))))
+      (if name
+          (values name t)
+          (values (or (%darwin-try (lambda () (%darwin-pidpath-name pid)))
+                      metadata-name)
+                  nil))))
+  (defun %darwin-cached-process-name (pid metadata own-p known-records records)
+    "Return the name of PID, reusing KNOWN-RECORDS and storing it in RECORDS."
+    (let ((start-time (getf metadata :start-time-unix-seconds))
+          (kernel-name (getf metadata :name))
+          (known (gethash pid known-records)))
+      (if (and known
+               (eql start-time (process-name-record-start-time known))
+               (equal kernel-name (process-name-record-kernel-name known)))
+          (process-name-record-name (setf (gethash pid records) known))
+          (multiple-value-bind (name procargs-p)
+              (%darwin-process-executable-name pid kernel-name)
+            (when (or procargs-p (not own-p))
+              (setf (gethash pid records)
+                    (make-process-name-record start-time kernel-name name)))
+            name)))))
   #+darwin
 (defun %darwin-info-decoded (pid flavor size decoder &optional (argument 0))
   (handler-case
@@ -378,8 +406,8 @@
                        thread-id)
             when row collect row)))
   (defun %darwin-process-row (pid real-uid include-threads-p
-                                  &optional timebase-numerator
-                                    timebase-denominator)
+                              timebase-numerator timebase-denominator
+                              known-names names)
     (let* ((metadata (%darwin-metadata pid))
            (ruid (getf metadata :ruid)))
       (when metadata
@@ -406,7 +434,8 @@
                 :ppid (getf metadata :ppid)
                 :uid (getf metadata :uid)
                 :ruid ruid
-                :name (%darwin-process-executable-name pid (getf metadata :name))
+                :name (%darwin-cached-process-name
+                       pid metadata own-p known-names names)
                 :state (getf metadata :state)
                 :kernel-thread-p (getf metadata :kernel-thread-p)
                 :start-time-unix-seconds
@@ -422,15 +451,19 @@
                 :threads threads))))))
   #+darwin
 (defun read-darwin-process-rows (on-value on-unavailable
-                                 &key include-threads-p)
+                                 &key include-threads-p
+                                   (name-cache (make-process-name-cache)))
   (multiple-value-bind (pids failure)
       (handler-case (%darwin-list-pids)
         (error () (values nil :private-api-unavailable)))
     (if failure
         (funcall on-unavailable failure)
         (let ((real-uid (sb-posix:getuid))
+              (known-names (process-name-cache-records name-cache))
+              (names (make-hash-table :test #'eql :size (max 1 (length pids))))
               (timebase-numerator nil)
-              (timebase-denominator nil))
+              (timebase-denominator nil)
+              (rows nil))
           (handler-case
               (mach-timebase-info
                (lambda (numerator denominator)
@@ -440,18 +473,20 @@
             (error ()
               (setf timebase-numerator nil
                     timebase-denominator nil)))
-          (funcall
-           on-value
-           (loop for pid in pids
-                 for row =
-                   (handler-case
-                       (%darwin-process-row
-                        pid real-uid include-threads-p
-                        timebase-numerator timebase-denominator)
-                     (error () nil))
-                 when row collect row))))))
+          (setf rows
+                (loop for pid in pids
+                      for row =
+                        (handler-case
+                            (%darwin-process-row
+                             pid real-uid include-threads-p
+                             timebase-numerator timebase-denominator
+                             known-names names)
+                          (error () nil))
+                      when row collect row)
+                (process-name-cache-records name-cache) names)
+          (funcall on-value rows)))))
   #-darwin
   (defun read-darwin-process-rows (on-value on-unavailable
-                                   &key include-threads-p)
-    (declare (ignore on-value include-threads-p))
+                                   &key include-threads-p name-cache)
+    (declare (ignore on-value include-threads-p name-cache))
     (funcall on-unavailable :unsupported-platform))

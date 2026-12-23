@@ -23,3 +23,6 @@ The project specification excludes configuration-file handling. ntop does not re
 ntop supports macOS and Linux. It exits with status 1 on other platforms, including Windows and FreeBSD.
 
 ntop does not include Linux Intel GPU data, per-process GPU usage on macOS, or metric export.
+
+* Process names on macOS
+ntop reads the executable name of a process once and keeps it while the PID, the start time, and the kernel's short process name stay the same. If a process calls =exec= to run a different executable with the same short name, ntop keeps showing the earlier name until that process exits.
