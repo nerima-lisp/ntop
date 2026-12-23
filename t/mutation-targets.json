@@ -1,0 +1,14 @@
+{
+  "src/ui/presentation-scroll-bar.lisp": {
+    "tests": ["t/ui/presentation-scroll-bar-cells-test.lisp"],
+    "support": []
+  },
+  "src/ui/presentation-format-gpu.lisp": {
+    "tests": ["t/ui/presentation-format-gpu-test.lisp"],
+    "support": []
+  },
+  "src/app/domain-sample-schedule.lisp": {
+    "tests": ["t/app/domain-sample-schedule-test.lisp"],
+    "support": []
+  }
+}
