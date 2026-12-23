@@ -19,7 +19,10 @@
                        :rate
                        (cl-cli:option-value invocation :rate)
                        :timeout-seconds
-                       (cl-cli:option-value invocation :timeout-seconds)))
+                       (cl-cli:option-value invocation :timeout-seconds)
+                       :sizes
+                       (mapcar #'parse-golden-size
+                               (cl-cli:option-value invocation :size))))
 
 (defun %handle-compare (invocation)
   (compare-goldens :left
@@ -75,7 +78,7 @@
                           t)
                    (:command "goldens"
                              (:description
-                              "Capture the btm golden grid at every specified terminal size."
+                              "Capture the btm golden grid, or only the sizes given by --size."
                               :handler
                               #'command-goldens)
                              (:option "output"
@@ -107,6 +110,13 @@
                                       700
                                       :description
                                       "Sampling interval in milliseconds.")
+                             (:option "size"
+                                      :kind
+                                      :value
+                                      :multiple-p
+                                      t
+                                      :description
+                                      "Golden size as WIDTHxHEIGHT. Repeat to select more.")
                              (:option "timeout-seconds"
                                       :kind
                                       :value

@@ -29,7 +29,7 @@
                (make-list row-count :initial-element 1))))
     (with-output-to-string (stream)
       (format stream
-              "[flags]~%basic = false~%dot_marker = false~%rate = ~d~%~%"
+              "[flags]~%basic = false~%dot_marker = false~%table_gap = \"none\"~%rate = ~d~%~%"
               rate)
       (format stream
               "[processes]~%case_sensitive = false~%default_grouped = ~a~%"

@@ -31,19 +31,15 @@
                                    rows
                                    rate
                                    timeout-seconds
-                                   raw-path)
+                                   raw-path
+                                   environment)
   (let ((session
          (launch-e2e-process btm
                              (list "-C" (namestring config-path))
                              rows
                              cols
                              :environment
-                             (cons "TERM=xterm-256color"
-                                   (remove-if
-                                    (lambda (entry)
-                                      (and (>= (length entry) 5)
-                                           (string= entry "TERM=" :end1 5)))
-                                    (sb-ext:posix-environ)))
+                             environment
                              :timeout-seconds
                              timeout-seconds)))
     (unwind-protect
@@ -91,103 +87,96 @@
               (setf previous-view view))))
       (close-e2e-session session))))
 
+(defun parse-golden-size (text)
+  "Return the (WIDTH HEIGHT) of the golden grid that TEXT names as WIDTHxHEIGHT."
+  (or (find text (golden-dimensions)
+            :key (lambda (dimension) (format nil "~{~dx~d~}" dimension))
+            :test #'string=)
+      (error "~s is not a golden size; use WIDTHxHEIGHT from the golden grid."
+             text)))
+
+(defun %attempt-golden-capture (run-number dimension capture)
+  (let* ((started-at (%now))
+         (view (handler-case (funcall capture)
+                 (e2e-timeout () nil))))
+    (format t "golden ~{~dx~d~} run=~d outcome=~:[timeout~;captured~] seconds=~,3f~%"
+            dimension run-number view
+            (%ticks-to-seconds (- (%now) started-at)))
+    (force-output)
+    view))
+
+(defun %write-golden (view staging-directory output-directory dimension)
+  (let* ((name (format nil "~{~d-~d~}.json" dimension))
+         (staged (merge-pathnames name staging-directory)))
+    (with-open-file (stream staged
+                            :direction :output
+                            :if-exists :supersede
+                            :external-format :utf-8)
+      (json-kit:write-json view stream)
+      (terpri stream))
+    (uiop:copy-file staged (merge-pathnames name output-directory))))
+
 (defun capture-btm-goldens (&key (output "t/e2e/goldens/")
                                  (btm "btm")
                                  (rate 700)
-                                 (timeout-seconds 12d0))
+                                 (timeout-seconds 12d0)
+                                 sizes)
+  "Replace the goldens whose two captures agree; return 1 if any size is left out.
+SIZES lists (WIDTH HEIGHT) pairs and defaults to the whole golden grid."
   (unless (and (integerp rate) (plusp rate))
     (error "RATE must be a positive integer."))
-  (let* ((minimum-frame-seconds (* 3d0 (/ rate 1000d0)))
-         (minimum-timeout (+ minimum-frame-seconds *frame-quiet-seconds*)))
-    (unless (and (realp timeout-seconds) (> timeout-seconds minimum-timeout))
-      (error
-       "TIMEOUT-SECONDS must exceed the first-frame delay and quiet interval."))
-    (let* ((temporary-root (%make-e2e-temporary-directory))
-           (config-path (merge-pathnames "btm-config.toml" temporary-root))
-           (staging-directory (merge-pathnames "goldens/" temporary-root))
-           (output-directory (uiop:ensure-directory-pathname (pathname output)))
-           (dimensions (golden-dimensions))
-           (golden-count (* (length *golden-widths*) (length *golden-heights*)))
-           (first-pass (make-array golden-count)))
-      (ensure-directories-exist (merge-pathnames ".staging" staging-directory))
-      (with-open-file
-          (stream config-path
-                  :direction
-                  :output
-                  :if-exists
-                  :supersede
-                  :if-does-not-exist
-                  :create
-                  :external-format
-                  :utf-8)
-        (write-string (btm-config-string rate) stream))
-      (unless (= (length dimensions) golden-count)
-        (error "The golden dimension table has an unexpected size."))
-      (loop for
-        run-number
-        from
-        1
-        to
-        2
-        do
-        (loop for
-          (width height)
-          in
-          dimensions
-          for
-          index
-          from
-          0
-          for
-          raw-path
-          =
-          (merge-pathnames
-           (format nil "run-~d-~d-~d.ansi" run-number width height)
-           temporary-root)
-          for
-          view
-          =
-          (%capture-btm-criterion btm
-                                  config-path
-                                  width
-                                  height
-                                  rate
-                                  timeout-seconds
-                                  raw-path)
-          do
-          (if (= run-number 1)
-              (progn
-                (setf (aref first-pass index) view)
-                (with-open-file
-                    (stream
-                     (merge-pathnames (format nil "~d-~d.json" width height)
-                                      staging-directory)
-                     :direction
-                     :output
-                     :if-exists
-                     :supersede
-                     :if-does-not-exist
-                     :create
-                     :external-format
-                     :utf-8)
-                  (json-kit:write-json view stream)
-                  (terpri stream)))
-              (unless (equalp view (aref first-pass index))
-                (error
-                 "btm criterion-A projections differed at width ~d and height ~d."
-                 width
-                 height)))))
-      (ensure-directories-exist (merge-pathnames ".goldens" output-directory))
-      (loop for
-        (width height)
-        in
-        dimensions
-        for
-        name
-        =
-        (format nil "~d-~d.json" width height)
-        do
-        (uiop:copy-file (merge-pathnames name staging-directory)
-                        (merge-pathnames name output-directory)))
-      (format t "Validated ~d btm golden projections.~%" golden-count)
-      0)))
+  (unless (and (realp timeout-seconds)
+               (> timeout-seconds
+                  (+ (* 3d0 (/ rate 1000d0)) *frame-quiet-seconds*)))
+    (error
+     "TIMEOUT-SECONDS must exceed the first-frame delay and quiet interval."))
+  (ensure-reference-btm btm)
+  (let* ((dimensions
+           (remove-duplicates (or sizes (golden-dimensions))
+                              :test #'equal :from-end t))
+         (temporary-root (%make-e2e-temporary-directory))
+         (config-path (merge-pathnames "btm-config.toml" temporary-root))
+         (staging-directory (merge-pathnames "goldens/" temporary-root))
+         (home-directory (merge-pathnames "home/" temporary-root))
+         (settings-directory (merge-pathnames "config/" temporary-root))
+         (output-directory (uiop:ensure-directory-pathname (pathname output)))
+         (environment
+           (%route-environment (sb-ext:posix-environ)
+                               home-directory settings-directory))
+         (incomplete nil))
+    (dolist (directory (list staging-directory home-directory
+                             settings-directory output-directory))
+      (ensure-directories-exist directory))
+    (%write-text config-path (btm-config-string rate))
+    (flet ((attempt (run-number dimension)
+             (destructuring-bind (width height) dimension
+               (%attempt-golden-capture
+                run-number dimension
+                (lambda ()
+                  (%capture-btm-criterion
+                   btm config-path width height rate timeout-seconds
+                   (merge-pathnames
+                    (format nil "run-~d-~d-~d.ansi" run-number width height)
+                    temporary-root)
+                   environment))))))
+      (let ((first-views
+              (loop for dimension in dimensions
+                    collect (attempt 1 dimension))))
+        (loop for dimension in dimensions
+              for first-view in first-views
+              for second-view = (and first-view (attempt 2 dimension))
+              do (cond
+                   ((or (null first-view) (null second-view))
+                    (push (list dimension "timeout") incomplete))
+                   ((equalp first-view second-view)
+                    (%write-golden second-view staging-directory
+                                   output-directory dimension))
+                   (t (push (list dimension "mismatch") incomplete))))))
+    (setf incomplete (nreverse incomplete))
+    (format t "Validated ~d of ~d btm golden projections. Raw captures: ~a~%"
+            (- (length dimensions) (length incomplete))
+            (length dimensions)
+            (namestring temporary-root))
+    (loop for (dimension reason) in incomplete
+          do (format t "INCOMPLETE ~{~dx~d~} ~a~%" dimension reason))
+    (if incomplete 1 0)))

@@ -164,6 +164,7 @@ def btm_config_text():
         "[flags]\n"
         "basic = false\n"
         "dot_marker = false\n"
+        'table_gap = "none"\n'
         f"rate = {RATE_MS}\n\n"
         "[processes]\n"
         'columns = ["PID", "Name", "CPU%", "Mem%", "R/s", "W/s", "T.Read", "T.Write"]\n'

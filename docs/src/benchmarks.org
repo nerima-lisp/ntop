@@ -4,7 +4,7 @@ WP15b is the local run label for these WP15 nonfunctional and difference accepta
 N3 and N5 are carried over from an earlier local measurement run. Their JSON files do not record a collection date, executable digest, source commit, or harness revision, so their exact provenance cannot be identified. The current scripts, =t/e2e/wp15b_measure.py= and =t/e2e/wp15b_measure_terminal.py=, provide reproduction references but do not identify the revisions used for those earlier measurements. D1 was rerun with a local native build and a revised measurement harness; no ntop collector code changed for that rerun. D11 was rerun using the fixture test described below. N6 was rerun against a locally built executable; its evidence distinguishes the five built-ntop acceptance cases from the source-runtime reference. These local rerun records do not identify a source commit or exact harness revision.
 
 * FR-001 condition A live-grid comparison
-Build the =ntop= executable and make the pinned Lisp dependencies available to SBCL. Use btm 0.14.9, then run the comparison from the worktree:
+Build the =ntop= executable and make the pinned Lisp dependencies available to SBCL. Use the btm version named in =t/e2e/BTM_VERSION=, because the comparison rejects any other version, then run it from the worktree:
 
 #+begin_src sh
 mkdir -p .mediator/benchmark-evidence
@@ -23,6 +23,21 @@ The environment command resolves the pinned Nix dependency sources for ASDF. The
 The runner writes a btm configuration with three rows at 1:1:2 height ratios: CPU and memory; network, disk, and temperature; and processes. It uses an isolated HOME and XDG configuration directory with ~TERM=xterm-256color~, then captures btm and ntop sequentially. It samples PTY output every 300 ms, waits at least three refresh intervals, and requires three consecutive identical comparisons before accepting a capture. Each comparison includes the terminal-grid size and widget frame geometry, plus border and fixed-title cells and the foreground, background, and bold attributes of border, title, and process-header cells. Process-header text is used to locate header attributes but is not compared; CPU load values in the CPU title are excluded. A process frame spanning more than three rows is ready only after process-header cells appear; shorter frames may proceed without a visible header. The ANSI bytes are parsed into terminal grids by ntop's parser. The TSV includes a first-difference description for mismatches; raw captures are retained for inspection.
 
 Result: *INCOMPLETE*. After the capture engine's cursor-position report (CPR) stability fix in =b8e8d3ea=, the runner exited 1 after 90.008 seconds while capturing the first of 171 sizes (40×12) on the ntop candidate. Timeout metadata reported side =:UNKNOWN=, stage =:CONDITION-A=, and last stable signature =NIL=. No dimensions were compared and no result table was created, so this run establishes neither PASS nor FAIL. Evidence in =ntop-v0.1.0-benchmark-evidence.tar.gz=: =ntop-fr001-condition-a-cprfix-b8e8d3ea.json= and =ntop-fr001-condition-a-cprfix-b8e8d3ea-raw/=.
+
+* btm golden capture
+The 171 files in =t/e2e/goldens/= record the borders, fixed titles, and process headers of the btm version named in =t/e2e/BTM_VERSION=. To recapture some sizes, resolve =CL_SOURCE_REGISTRY= as above and repeat =--size= for each one; without =--size= the command captures the whole grid:
+
+#+begin_src sh
+sbcl --non-interactive \
+  --eval '(require :asdf)' \
+  --eval '(asdf:load-asd (truename "ntop.asd"))' \
+  --eval '(asdf:load-system "ntop/e2e")' \
+  --eval '(ntop.e2e:main (list "ntop-e2e" "goldens" "--timeout-seconds" "90" "--size" "40x12" "--size" "160x48"))'
+#+end_src
+
+The command captures each size twice and replaces a golden only when both captures agree. It lists every other size as =INCOMPLETE= with =timeout= or =mismatch=, leaves that golden unchanged, and exits 1.
+
+Result: *PASS*. On 2026-12-24, btm 0.15.0 on macOS arm64 produced matching captures for all 171 sizes with no timeouts. Four processes ran in parallel and finished in 72 minutes; the one-minute load average was 52 at the start and 56 at the end. Each capture took 31-73 seconds (median 50) against the 90-second limit. In a trial with one process, four captures took 12-25 seconds each.
 
 * FR-002 CPU frequency comparison
 On macOS, run this from the ntop worktree:
@@ -80,7 +95,7 @@ The focused rerun used the built =ntop= executable and btm 0.14.9 on macOS and c
 
 All 90 parity cases had matching exit statuses. The four configuration-path cases produced the expected difference: =ntop= rejected the path with status 2, while btm entered its TUI and exited with status 0. All 94 cases met their per-case expectations, with no unexpected results. For the 83 captured cases, stdout/stderr presence matched. In the seven accepted TUI cases, both programs rendered visible screen content through the existing PTY helper; the runner waited at least 3.5 seconds after launch, confirmed a nonempty terminal screen, then sent =q= and observed exit status 0. In the four configuration-path cases, the helper confirmed visible btm screens before sending =q=. The PTY combines terminal output, so stdout/stderr placement is not applicable to TUI cases. Captured stream checks compare only whether each stream is nonempty; diagnostic text is not compared.
 
-Reproduce it with =python3 t/e2e/wp13_cli_parity.py --ntop ./ntop --btm "$(command -v btm)" --output .mediator/benchmark-evidence/wp13-cli= after building =./ntop= and selecting btm 0.14.9. The =--output= value is a filename stem; the script appends =.json= and =.md=. The rerun reports =status: success=, 94 completed and passed cases, four expected status differences, and zero unexpected cases. Evidence in =ntop-v0.1.0-benchmark-evidence.tar.gz=: =wp13-cli.json= and =wp13-cli.md=.
+Reproduce it with =python3 t/e2e/wp13_cli_parity.py --ntop ./ntop --btm "$(command -v btm)" --output .mediator/benchmark-evidence/wp13-cli= after building =./ntop= and selecting the btm version named in =t/e2e/BTM_VERSION=. The =--output= value is a filename stem; the script appends =.json= and =.md=. The rerun reports =status: success=, 94 completed and passed cases, four expected status differences, and zero unexpected cases. Evidence in =ntop-v0.1.0-benchmark-evidence.tar.gz=: =wp13-cli.json= and =wp13-cli.md=.
 
 ** Case-by-case results
 | Case | Arguments                                      | Expected | ntop | btm | Draw | Channels | Result |

@@ -28,6 +28,7 @@
     "[flags]
 basic = false
 dot_marker = false
+table_gap = \"none\"
 rate = 700
 
 [processes]

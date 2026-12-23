@@ -5,6 +5,7 @@ import argparse, json, os, platform, re, selectors, signal, subprocess, sys, tim
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from btm_reference import require_reference_btm
 from wp15b_measure_support import PtySession, TerminalGrid
 ROOT = Path(__file__).resolve().parents[2]
 FLAG_CATALOG = ROOT / "src/app/domain-parity-flags.lisp"
@@ -13,7 +14,6 @@ PTY_ROWS, PTY_COLUMNS = 24, 80
 PROCESS_TIMEOUT_SECONDS, PTY_Q_GRACE_SECONDS, PTY_OBSERVATION_SECONDS = 8.0, 5.0, 3.5
 MAX_RETAINED_OUTPUT_BYTES, READ_CHUNK_BYTES = 8192, 65536
 CONFIG_DIFFERENCE_REASON = "Configuration-file handling is outside the CLI parity specification."
-
 @dataclass
 class CliCase:
     argv: tuple[str, ...]
@@ -468,9 +468,9 @@ def main() -> int:
     if not args.ntop or not args.btm or not args.output:
         parser.error("--ntop, --btm, and --output are required unless --dry-run is used")
     try:
-        ntop = _binary_path(args.ntop, "ntop")
-        btm = _binary_path(args.btm, "btm")
-    except (OSError, ValueError) as error:
+        ntop, btm = _binary_path(args.ntop, "ntop"), _binary_path(args.btm, "btm")
+        require_reference_btm([btm])
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     results = [_run_case(case, ntop, btm) for case in selected]
     summary = _summary(available, selected, results)

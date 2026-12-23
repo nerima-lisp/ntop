@@ -82,8 +82,9 @@ def n3_source_registry(root):
         sys.path.remove(scripts_path)
 
 def btm_config(path):
-    rows = ("[flags]", "basic = false", "dot_marker = false", f"rate = {RATE_MS}",
-        "[processes]", "case_sensitive = false", "default_grouped = true", "[[row]]",
+    rows = ("[flags]", "basic = false", "dot_marker = false",
+        'table_gap = "none"', f"rate = {RATE_MS}", "[processes]",
+        "case_sensitive = false", "default_grouped = true", "[[row]]",
         "[[row.child]]", 'type = "cpu"', "ratio = 2", "[[row.child]]", 'type = "mem"',
         "[[row]]", "[[row.child]]", 'type = "net"', "ratio = 2", "[[row.child]]",
         'type = "disk"', "ratio = 2", "[[row.child]]", 'type = "temp"', "[[row]]",

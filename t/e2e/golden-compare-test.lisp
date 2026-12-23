@@ -362,3 +362,89 @@
       (quote (8 10 2 39)) empty-projection)
      :to-be
      t))))
+
+(defun %call-with-golden-capture-stub (capture thunk)
+  (let ((originals
+          (mapcar (lambda (symbol) (cons symbol (symbol-function symbol)))
+                  '(ntop.e2e::ensure-reference-btm
+                    ntop.e2e::%capture-btm-criterion)))
+        (checked nil)
+        (directory (ntop.e2e::%make-e2e-temporary-directory)))
+    (unwind-protect
+         (progn
+           (setf (symbol-function 'ntop.e2e::ensure-reference-btm)
+                 (lambda (btm) (setf checked btm))
+                 (symbol-function 'ntop.e2e::%capture-btm-criterion)
+                 (lambda (btm config-path width height rate timeout-seconds
+                          raw-path environment)
+                   (declare (ignore config-path rate timeout-seconds raw-path))
+                   (unless (equal checked btm)
+                     (error "btm was launched before its version was checked."))
+                   (dolist (name '("HOME=" "XDG_CONFIG_HOME="))
+                     (let ((entries (remove-if-not
+                                     (lambda (entry) (eql 0 (search name entry)))
+                                     environment)))
+                       (unless (and (= (length entries) 1)
+                                    (search "ntop-e2e-" (first entries)))
+                         (error "~a is not isolated." name))))
+                   (funcall capture width height)))
+           (let* ((status nil)
+                  (output (with-output-to-string (*standard-output*)
+                            (setf status (funcall thunk directory)))))
+             (values status output
+                     (sort (mapcar #'file-namestring
+                                   (uiop:directory-files directory "*.json"))
+                           #'string<))))
+      (loop for (symbol . original) in originals
+            do (setf (symbol-function symbol) original))
+      (uiop:delete-directory-tree directory :validate t))))
+
+(cl-weave:describe
+ "btm golden capture by size"
+ (cl-weave:it
+  "captures each requested size twice and leaves other sizes alone"
+  (let ((captured nil))
+    (multiple-value-bind (status output files)
+        (%call-with-golden-capture-stub
+         (lambda (width height)
+           (push (list width height) captured)
+           (vector width height #()))
+         (lambda (directory)
+           (ntop.e2e::capture-btm-goldens
+            :output directory :sizes '((40 12) (220 60) (40 12)))))
+      (cl-weave:expect status :to-be 0)
+      (cl-weave:expect (reverse captured)
+                       :to-equal '((40 12) (220 60) (40 12) (220 60)))
+      (cl-weave:expect files :to-equal '("220-60.json" "40-12.json"))
+      (cl-weave:expect (search "Validated 2 of 2" output)
+                       :to-satisfy #'integerp))))
+ (cl-weave:it
+  "keeps agreeing sizes and reports timeouts and mismatches"
+  (let ((calls 0))
+    (multiple-value-bind (status output files)
+        (%call-with-golden-capture-stub
+         (lambda (width height)
+           (incf calls)
+           (case width
+             (50 (error 'ntop.e2e::e2e-timeout
+                        :operation "stub" :timeout-seconds 1))
+             (60 (vector width height (vector calls)))
+             (t (vector width height #()))))
+         (lambda (directory)
+           (ntop.e2e::capture-btm-goldens
+            :output directory :sizes '((40 12) (50 12) (60 12)))))
+      (cl-weave:expect status :to-be 1)
+      (cl-weave:expect calls :to-be 5)
+      (cl-weave:expect files :to-equal '("40-12.json"))
+      (dolist (line '("Validated 1 of 3" "INCOMPLETE 50x12 timeout"
+                      "INCOMPLETE 60x12 mismatch"))
+        (cl-weave:expect (search line output) :to-satisfy #'integerp)))))
+ (cl-weave:it-each
+  ((:off-grid "41x12") (:swapped "12x40") (:padded "040x12") (:partial "40x"))
+  "rejects a size outside the golden grid: ~A"
+  (case-name text)
+  (declare (ignore case-name))
+  (cl-weave:expect
+   (handler-case (progn (ntop.e2e::parse-golden-size text) nil)
+     (error () t))
+   :to-be t)))

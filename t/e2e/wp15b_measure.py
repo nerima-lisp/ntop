@@ -5,6 +5,7 @@ import subprocess
 import sys
 import traceback
 
+from btm_reference import require_reference_btm
 from wp15b_measure_process import (
     COLUMNS,
     N1_RUNS,
@@ -57,6 +58,8 @@ def main(argv=None):
         btm = executable(args.btm) if args.btm else None
         if args.measurement == "n1" and btm is None:
             parser.error("n1 requires --btm")
+        if btm is not None:
+            require_reference_btm([btm])
         if args.measurement == "n1":
             result = run_n1(ntop, btm, raw)
         elif args.measurement == "n2":

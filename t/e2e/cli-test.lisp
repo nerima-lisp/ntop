@@ -64,8 +64,8 @@
                                                         (append))))))))
                    (cl-weave:it-each
                     ((:goldens ("ntop-e2e" "goldens")
-                     (:output :btm :rate :timeout-seconds)
-                     ("t/e2e/goldens" "btm" 700 30))
+                     (:output :btm :rate :timeout-seconds :size)
+                     ("t/e2e/goldens" "btm" 700 30 nil))
             (:compare ("ntop-e2e" "compare" "left" "right")
                       (:scope)
                       ("condition-a"))

@@ -386,11 +386,12 @@
   :description "Shared terminal support for ntop test and e2e systems."
   :author "ntop contributors"
   :license "MIT"
-  :depends-on ("ntop" "cl-tty-kit")
+  :depends-on ("ntop" "cl-host-kit" "cl-tty-kit")
   :pathname "."
   :serial t
   :components
   ((:file "t/e2e/package")
+   (:file "t/e2e/btm-version")
    (:file "t/e2e/ansi")
    (:file "t/e2e/ansi-parser")
    (:file "t/e2e/pty")

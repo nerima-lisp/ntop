@@ -120,7 +120,8 @@
   (let* ((symbols
            (list (find-symbol "%CONDITION-A-CAPTURE" "NTOP.E2E")
                  (find-symbol "GOLDEN-DIMENSIONS" "NTOP.E2E")
-                 (find-symbol "%MAKE-E2E-TEMPORARY-DIRECTORY" "NTOP.E2E")))
+                 (find-symbol "%MAKE-E2E-TEMPORARY-DIRECTORY" "NTOP.E2E")
+                 (find-symbol "ENSURE-REFERENCE-BTM" "NTOP.E2E")))
          (original-functions
            (mapcar (lambda (symbol) (symbol-function symbol)) symbols)))
     (dolist (timeout-side (list :reference :candidate))
@@ -136,6 +137,7 @@
                      (lambda () (list (list 40 12))))
                (setf (symbol-function (third symbols))
                      (lambda () directory))
+               (setf (symbol-function (fourth symbols)) #'identity)
                (setf (symbol-function (first symbols))
                      (lambda (program arguments rows columns timeout-seconds
                               environment raw-path)

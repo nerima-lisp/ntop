@@ -169,7 +169,7 @@
   (%validate-positive-integer columns "COLUMNS")
   (%validate-positive-integer rate "RATE")
   (%validate-positive-integer runs "RUNS")
-  (let* ((resolved-target (%ensure-btm target))
+  (let* ((resolved-target (ensure-reference-btm (%ensure-btm target)))
          (definition
           (find measurement
                 *measurement-procedures*

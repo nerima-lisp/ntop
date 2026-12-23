@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import wp15b_d1_display as d1_display
+from btm_reference import require_reference_btm
 from wp15b_d1_acceptance import evaluate_d1_observations
 from wp15b_d1_writer import (
     WRITE_TRACE_FIELDS,
@@ -250,6 +251,7 @@ def run_d1(binary, raw_dir, backend="ntop"):
         },
     }
     if is_btm:
+        require_reference_btm([binary])
         result["settings"]["backend"] = backend
         result["raw"]["btm_config"] = "btm.toml"
     else:
@@ -455,7 +457,7 @@ def main(argv=None):
     )
     display = parser.add_mutually_exclusive_group(required=True)
     display.add_argument("--ntop", help="Built native ntop executable")
-    display.add_argument("--btm", help="btm 0.14.9 executable for reference measurement")
+    display.add_argument("--btm", help="Reference btm executable")
     parser.add_argument(
         "--raw-dir",
         help="New temporary evidence directory with an ntop-wp15b prefix",

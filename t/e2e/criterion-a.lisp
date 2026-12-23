@@ -134,6 +134,7 @@
           (rate 700) (timeout-seconds 90d0))
   (unless (and (integerp rate) (plusp rate))
     (error "RATE must be a positive integer."))
+  (ensure-reference-btm btm)
   (let* ((temporary-root (%make-e2e-temporary-directory))
          (config-path (merge-pathnames "btm-config.toml" temporary-root))
          (output-path (pathname output))

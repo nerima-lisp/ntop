@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import shutil
 import signal
 import subprocess
@@ -10,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from btm_reference import require_reference_btm
 from wp15b_n6_case import ROOT, _run_case, _save_case
 
 def _resolve_executable(value: str) -> str:
@@ -19,24 +19,12 @@ def _resolve_executable(value: str) -> str:
     return str(Path(path).resolve())
 
 
-def _btm_version(command: list[str]) -> str:
-    result = subprocess.run(
-        [*command, "--version"],
-        capture_output=True,
-        check=False,
-        timeout=5,
-    )
-    output = (result.stdout + result.stderr).decode("utf-8", errors="replace").strip()
-    if result.returncode != 0 or re.search(r"\b0\.14\.9\b", output) is None:
-        raise ValueError(f"Expected btm 0.14.9; reported {output!r}")
-    return output
-
-
 def _btm_config() -> str:
     return (
         "[flags]\n"
         "basic = false\n"
         "dot_marker = false\n"
+        "table_gap = \"none\"\n"
         "rate = 700\n\n"
         "[processes]\n"
         "case_sensitive = false\n"
@@ -54,14 +42,14 @@ def _btm_config() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Measure N6 terminal restoration in PTYs.")
     parser.add_argument("--ntop", required=True, help="Path to the built ntop executable.")
-    parser.add_argument("--btm", default="btm", help="btm 0.14.9 executable or PATH name.")
+    parser.add_argument("--btm", default="btm", help="Reference btm executable or PATH name.")
     parser.add_argument("--sbcl", default="sbcl", help="SBCL source-runtime executable.")
     arguments = parser.parse_args()
     try:
         ntop = [_resolve_executable(arguments.ntop)]
         btm = [_resolve_executable(arguments.btm)]
         sbcl = _resolve_executable(arguments.sbcl)
-        btm_version = _btm_version(btm)
+        btm_version = require_reference_btm(btm)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

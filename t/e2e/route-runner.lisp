@@ -248,6 +248,11 @@
          (candidate-program (if (string= mode "btm-self") btm ntop)))
     (unless (= (length all-routes) 182)
       (error "Expected 182 routes, found ~d." (length all-routes)))
+    (unless (every (lambda (route)
+                     (%route-btm-self-mode-na-p
+                      mode (%route-selected-subcases route subcase-id)))
+                   routes)
+      (ensure-reference-btm btm))
     (%write-text config-path (btm-config-string rate))
     (loop for route in routes
           for route-number from 1
