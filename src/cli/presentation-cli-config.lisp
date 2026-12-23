@@ -228,7 +228,7 @@
     ((member value '("net" "network") :test #'string-equal) :network)
     ((member value '("proc" "process" "processes") :test #'string-equal) :process)
     ((member value '("temp" "temperature") :test #'string-equal) :temperature)
-    ((string-equal value "disk") :disk)
+    ((string-equal value "disk") :disks)
     ((member value '("batt" "battery") :test #'string-equal) :battery)))
 
 (defun %temperature-value (invocation)

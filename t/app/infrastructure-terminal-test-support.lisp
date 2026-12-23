@@ -406,17 +406,18 @@ printf "
       (when pty
         (cl-tty-kit:close-pty pty)))))
 
-(defun %run-terminal-application-with-loop (loop-function render)
-  (let* ((config
-          (ntop.shared.application:make-application-config :rate-ms
-                                                           123
-                                                           :default-widget-type
-                                                           :cpu
-                                                           :expanded-p
-                                                           t
-                                                           :basic-p
-                                                           t))
-         (collectors :collectors)
+(defun %run-terminal-application-with-loop
+    (loop-function render
+     &key (config
+           (ntop.shared.application:make-application-config :rate-ms
+                                                            123
+                                                            :default-widget-type
+                                                            :cpu
+                                                            :expanded-p
+                                                            t
+                                                            :basic-p
+                                                            t)))
+  (let* ((collectors :collectors)
          (clock :clock)
          (input-stream (make-string-input-stream ""))
          (output-stream (make-string-output-stream))

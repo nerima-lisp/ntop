@@ -103,7 +103,7 @@
                                             ("processes" :process)
                                             ("temp" :temperature)
                                             ("temperature" :temperature)
-                                            ("disk" :disk)
+                                            ("disk" :disks)
                                             ("batt" :battery)
                                             ("battery" :battery)))
                                   (cl-weave:expect

@@ -65,3 +65,54 @@
                   (cl-weave:expect (screen-cells flagged-screen)
                                    :to-equal
                                    (screen-cells base-screen))))))))))))
+
+(cl-weave:describe
+ "CLI default widget startup layout"
+ (cl-weave:it
+  "places and draws the expanded widget for every accepted default widget type"
+  (let ((cases '(("cpu" :cpu) ("mem" :memory)
+                 ("net" :network) ("network" :network)
+                 ("proc" :process-table) ("process" :process-table)
+                 ("processes" :process-table)
+                 ("temp" :temperature) ("temperature" :temperature)
+                 ("disk" :disk)
+                 ("batt" :battery) ("battery" :battery))))
+    (cl-weave:expect
+     (set-exclusive-or
+      (mapcar #'first cases)
+      (ntop.app.domain:parity-flag-values
+       (ntop.cli::%flag-by-name "default_widget_type"))
+      :test #'string=)
+     :to-equal nil)
+    (cl-weave:expect
+     (loop for (value nil) in cases
+           collect
+           (let* ((config
+                   (ntop.cli::%config-from-invocation
+                    (cli-test-parse
+                     (list "--expanded" "--default-widget-type" value))))
+                  (state nil))
+             (%run-terminal-application-with-loop
+              (lambda (startup-state &rest arguments)
+                (declare (ignore arguments))
+                (setf state startup-state))
+              (lambda (&rest arguments)
+                (declare (ignore arguments)))
+              :config config)
+             (list value
+                   (loop for (widget . nil) in
+                         (ntop.app.presentation::%screen-layout-placements
+                          80 24 state
+                          (ntop.app.presentation::%screen-layout-mode
+                           state config))
+                         collect
+                         (ntop.app.presentation::%screen-layout-widget
+                          widget state))
+                   (multiple-value-bind (areas screen text)
+                       (%wp12b-screen-render 80 24 :state state :config config)
+                     (declare (ignore areas screen))
+                     (not (null (find-if #'graphic-char-p
+                                         (remove #\Space text))))))))
+     :to-equal
+     (loop for (value widget) in cases
+           collect (list value (list widget) t))))))
