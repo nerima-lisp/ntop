@@ -46,7 +46,26 @@
       (error "A positive integer GPU memory total is required for sampled GPU series."))
     (values
      (append (mapcar (function first) entries) gpu-series)
-     (float (if gpu-series (max maximum-total gpu-total) maximum-total) 1d0))))
+     (float (if gpu-series (max maximum-total gpu-total) maximum-total) 1d0)
+     (mapcar (function first) entries))))
+
+(defun %memory-gpu-legend-series (readings)
+  (loop for reading in readings
+        for text = (ntop.ui:format-gpu-legend reading)
+        when text
+          collect (ntop.ui:make-chart-series
+                   :name text
+                   :style (ntop.ui:gpu-reading-style reading))))
+
+(defun %memory-title (readings width)
+  (let* ((plain " Memory ")
+         (gpu-text
+           (ntop.ui:format-gpu-title
+            readings
+            (- width (length plain) (length "─  ")))))
+    (if gpu-text
+        (format nil "~A─ ~A " plain gpu-text)
+        plain)))
 
 (defun %memory-chart-config (theme config maximum &optional show-time-labels-p series)
   (let* ((latest-time
@@ -77,9 +96,8 @@
      :dot-marker-p
      (ntop.shared.application:application-config-dot-marker-p config))))
 
-(defun %draw-memory-title (target rectangle theme)
-  (let* ((title " Memory ")
-         (width (ntop.ui:rectangle-width rectangle))
+(defun %draw-memory-title (target rectangle theme title)
+  (let* ((width (ntop.ui:rectangle-width rectangle))
          (visible (subseq title 0 (min width (length title)))))
     (when (and (plusp width)
                (plusp (ntop.ui:rectangle-height rectangle)))
@@ -91,34 +109,52 @@
        :style (ntop.ui:presentation-theme-style theme :widget-title)))))
 
 (defun %draw-memory-chart (target rectangle config series theme)
-  (multiple-value-bind (chart-series maximum)
+  (multiple-value-bind (chart-series maximum legend-series)
       (%memory-chart-series
        series
        theme
        (ntop.shared.application:application-config-enable-cache-memory-p
         config))
-    (let ((height (ntop.ui:rectangle-height rectangle)))
+    (let* ((height (ntop.ui:rectangle-height rectangle))
+           (chart-rectangle
+             (when (> height 2)
+               (ntop.ui:make-rectangle
+                :x (ntop.ui:rectangle-x rectangle)
+                :y (1+ (ntop.ui:rectangle-y rectangle))
+                :width (ntop.ui:rectangle-width rectangle)
+                :height (1- height))))
+           (chart-config
+             (%memory-chart-config
+              theme
+              config
+              maximum
+              (and (>= height 7)
+                   (not (ntop.shared.application:application-config-hide-time-p
+                         config))
+                   (not (ntop.shared.application:application-config-auto-hide-time-p
+                         config)))
+              chart-series))
+           (readings (getf series :gpu-readings))
+           (gpu-legend-series (%memory-gpu-legend-series readings))
+           (gpu-in-legend-p
+             (and chart-rectangle
+                  gpu-legend-series
+                  (ntop.ui:chart-legend-accepts-p
+                   (ntop.ui:chart-plot-rectangle chart-rectangle chart-config)
+                   legend-series
+                   gpu-legend-series
+                   chart-config))))
       (when (plusp height)
-        (%draw-memory-title target rectangle theme)
-        (when (> height 2)
+        (%draw-memory-title
+         target rectangle theme
+         (%memory-title (unless gpu-in-legend-p readings)
+                        (ntop.ui:rectangle-width rectangle)))
+        (when chart-rectangle
           (ntop.ui:draw-time-chart
-           target
-           (ntop.ui:make-rectangle
-            :x (ntop.ui:rectangle-x rectangle)
-            :y (1+ (ntop.ui:rectangle-y rectangle))
-            :width (ntop.ui:rectangle-width rectangle)
-            :height (max 0 (1- height)))
-           (%memory-chart-config
-            theme
-            config
-            maximum
-            (and (>= height 7)
-                 (not (ntop.shared.application:application-config-hide-time-p
-                       config))
-                 (not (ntop.shared.application:application-config-auto-hide-time-p
-                       config)))
-            chart-series)
-           chart-series))))))
+           target chart-rectangle chart-config chart-series
+           :legend-series (if gpu-in-legend-p
+                              (append legend-series gpu-legend-series)
+                              legend-series)))))))
 
 (defun %draw-memory-gauge (target rectangle series theme)
   (let ((row-index 0))

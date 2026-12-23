@@ -128,6 +128,19 @@
                    (chart-config-legend-position config))))
             (values position (and position visible-series))))))))
 
+(defun chart-legend-accepts-p (area series extra-series config)
+  "True when the legend for SERIES is drawn and EXTRA-SERIES fit in it untruncated."
+  (when (chart-legend-layout area series config)
+    (let ((extended (append series extra-series)))
+      (multiple-value-bind (legend visible-series)
+          (chart-legend-layout area extended config)
+        (and legend
+             (= (length visible-series)
+                (count-if #'chart-series-name extended))
+             (loop for item in extra-series
+                   always (<= (+ 2 (chart-text-width (chart-series-name item)))
+                              (rectangle-width legend))))))))
+
 (defun %chart-legend-position (area width height position)
   (when (and (<= width (rectangle-width area))
              (<= height (rectangle-height area)))

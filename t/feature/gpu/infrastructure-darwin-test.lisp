@@ -14,7 +14,8 @@
          (every (lambda (row)
                   (equal (loop for (key value) on row by #'cddr collect key)
                          '(:name :usage-percent :memory-used-bytes
-                           :memory-total-bytes :temperature-celsius)))
+                           :memory-total-bytes :temperature-celsius
+                           :memory-total-capacity-p)))
                 rows)
          :to-be
          t))

@@ -237,42 +237,64 @@
                                                          composition))
                                                :samples
                                                (%history-samples-for composition key))))
-  (defun %gpu-memory-series-data (composition)
-    (let* ((theme
-            (string-downcase
-             (string
-              (ntop.shared.application:application-config-theme
-               (application-composition-config composition)))))
-           (colors (ntop.ui:presentation-theme-style theme :gpu-colors))
+  (defun %gpu-readings (snapshot styles)
+    (let* ((sample
+            (and snapshot
+                 (ntop.app.domain:collection-snapshot-gpu-sample snapshot)))
+           (devices (and sample (ntop.gpu.domain:gpu-sample-devices sample))))
+      (loop for device in devices
+            for position from 0
+            collect
+            (ntop.ui:make-gpu-reading
+             :label (ntop.gpu.domain:gpu-display-name
+                     nil position (length devices) t)
+             :usage-percent (ntop.gpu.domain:gpu-device-usage-percent device)
+             :memory-used-bytes
+             (ntop.gpu.domain:gpu-device-memory-used-bytes device)
+             :memory-capacity-bytes
+             (and (ntop.gpu.domain:gpu-device-memory-total-capacity-p device)
+                  (ntop.gpu.domain:gpu-device-memory-total-bytes device))
+             :style (cdr (assoc (%gpu-history-id device position)
+                                styles
+                                :test (function equal)))))))
+  (defun %gpu-memory-series-data (composition &optional snapshot)
+    (let* ((colors
+            (ntop.ui:presentation-theme-style
+             (string-downcase
+              (string
+               (ntop.shared.application:application-config-theme
+                (application-composition-config composition))))
+             :gpu-colors))
            (device-totals
             (application-composition-gpu-memory-device-totals composition))
            (series nil)
-           (total-bytes 0)
-           (series-index 0))
+           (styles nil)
+           (total-bytes 0))
       (loop for key across (application-composition-history-keys composition)
             when (and (eq (first key) :gpu-memory) (eq (second key) :used))
-              do (let* ((samples (%history-samples-for composition key))
-                        (device-total (gethash (third key) device-totals)))
-                   (when
-                       (plusp (length samples))
-                     (push
-                      (ntop.ui:make-chart-series :name
-                                                 (gethash key
-                                                          (application-composition-history-names
-                                                           composition))
-                                                 :style
-                                                 (and colors
-                                                      (nth
-                                                       (mod series-index
-                                                            (length colors))
-                                                       colors))
-                                                 :samples
-                                                 samples)
-                      series)
-                     (incf total-bytes device-total)
-                     (incf series-index))))
-      (when series
-        (list :gpu-memory-series (nreverse series) :gpu-memory-total-bytes total-bytes))))
+              do (let ((samples (%history-samples-for composition key))
+                       (style (and colors
+                                   (nth (mod (length series) (length colors))
+                                        colors))))
+                   (when (plusp (length samples))
+                     (push (ntop.ui:make-chart-series
+                            :name (gethash key
+                                           (application-composition-history-names
+                                            composition))
+                            :style style
+                            :samples samples)
+                           series)
+                     (push (cons (third key) style) styles)
+                     (incf total-bytes (gethash (third key) device-totals)))))
+      (let ((readings (%gpu-readings snapshot styles)))
+        (when (or (null snapshot)
+                  (some (function ntop.ui:gpu-reading-available-p) readings))
+          (append
+           (when series
+             (list :gpu-memory-series (nreverse series)
+                   :gpu-memory-total-bytes total-bytes))
+           (when readings
+             (list :gpu-readings readings)))))))
   (defun %record-cpu-history (composition record sample)
     (when sample
       (%append-composition-history composition

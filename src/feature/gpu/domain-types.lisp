@@ -7,6 +7,7 @@
                      :type (or null ntop.shared.domain:measurement-counter))
   (memory-total-bytes nil
                       :type (or null ntop.shared.domain:measurement-counter))
+  (memory-total-capacity-p t :type boolean)
   (temperature-celsius nil :type ntop.shared.domain:measurement-value))
 
 (ntop.shared.domain:define-sample-type gpu-sample

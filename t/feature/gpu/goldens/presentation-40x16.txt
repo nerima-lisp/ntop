@@ -1,4 +1,4 @@
-GPU utilization (%)
+ GPU utilization (%)
 100%│                       ┌──────────┐
     │                       │AMD Radeon│
     │                       └──────────┘
@@ -6,7 +6,7 @@ GPU utilization (%)
     │
     │
   0%│
-GPU memory (%)
+ GPU memory (%)
 100%│                       ┌──────────┐
     │                       │AMD Radeon│
     │                       └──────────┘

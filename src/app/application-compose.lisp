@@ -7,7 +7,7 @@
            (and snapshot (ntop.app.domain:collection-snapshot-memory-sample snapshot)))
          (battery-sample
            (and snapshot (ntop.app.domain:collection-snapshot-battery-sample snapshot)))
-         (gpu-memory-data (%gpu-memory-series-data composition))
+         (gpu-memory-data (%gpu-memory-series-data composition snapshot))
          (gpu-view-p
            (eq (gethash :memory
                         (ntop.app.domain:app-state-widget-v-states state))

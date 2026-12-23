@@ -3,65 +3,71 @@
 (defparameter +braille-dot-bits+
   #2A((1 8) (2 16) (4 32) (64 128)))
 
-(defun draw-time-chart (target rectangle config series)
-  (let* ((items (coerce series 'list))
-         (theme (chart-config-theme-name config))
-         (graph-style (presentation-theme-style theme :graph))
-         (background-style (presentation-theme-style theme :general-widget))
-         (y-label-width
+(defun chart-plot-rectangle (rectangle config)
+  "Return the plot area, the label width, and whether the Y axis and X labels are drawn."
+  (let* ((y-label-width
           (loop for label in (chart-config-y-labels config)
                 maximize (chart-text-width label) into width
                 finally (return (or width 0))))
+         (x-labels-p (and (chart-config-x-labels config)
+                          (>= (rectangle-height rectangle) 3)))
          (x-label-width
-          (if (and (chart-config-x-labels config)
-                   (>= (rectangle-height rectangle) 3))
+          (if x-labels-p
               (chart-text-width (first (chart-config-x-labels config)))
               0))
-         (left-label-width
+         (left-width
           (min (floor (rectangle-width rectangle) 3)
                (max y-label-width
                     (max 0 (- x-label-width
                               (if (chart-config-y-labels config) 1 0))))))
          (y-axis-p (and (chart-config-y-labels config)
-                        (< left-label-width (rectangle-width rectangle))))
-         (left-width left-label-width)
+                        (< left-width (rectangle-width rectangle))))
          (axis-width (if y-axis-p 1 0))
-         (x-labels-p (and (chart-config-x-labels config)
-                          (>= (rectangle-height rectangle) 3)))
-         (bottom-height (if x-labels-p 2 0))
-         (plot-rectangle
-          (make-rectangle
-           :x (+ (rectangle-x rectangle) left-width axis-width)
-           :y (rectangle-y rectangle)
-           :width (max 0 (- (rectangle-width rectangle) left-width axis-width))
-           :height (max 0 (- (rectangle-height rectangle) bottom-height))))
-         (x-range (%chart-x-range config items)))
-    (cl-tty-kit:screen-fill-rect target
-                                 (rectangle-x rectangle)
-                                 (rectangle-y rectangle)
-                                 (rectangle-width rectangle)
-                                 (rectangle-height rectangle)
-                                 #\Space
-                                 :style background-style)
-    (when y-axis-p
-      (%draw-chart-y-labels target rectangle plot-rectangle config left-width graph-style)
-      (%draw-chart-y-axis target plot-rectangle graph-style))
-    (when x-labels-p
-      (%draw-chart-x-axis target
-                          plot-rectangle
-                          rectangle
-                          config
-                          graph-style
-                          y-axis-p))
-    (when (and x-range
-               (plusp (rectangle-width plot-rectangle))
-               (plusp (rectangle-height plot-rectangle)))
-      (%draw-chart-series target plot-rectangle config items x-range))
-    (multiple-value-bind (legend-rectangle visible-series)
-        (chart-legend-layout plot-rectangle items config)
-      (when legend-rectangle
-        (%draw-chart-legend target legend-rectangle visible-series theme))
-      (values target legend-rectangle))))
+         (bottom-height (if x-labels-p 2 0)))
+    (values (make-rectangle
+             :x (+ (rectangle-x rectangle) left-width axis-width)
+             :y (rectangle-y rectangle)
+             :width (max 0 (- (rectangle-width rectangle) left-width axis-width))
+             :height (max 0 (- (rectangle-height rectangle) bottom-height)))
+            left-width
+            y-axis-p
+            x-labels-p)))
+
+(defun draw-time-chart (target rectangle config series
+                        &key (legend-series series))
+  (multiple-value-bind (plot-rectangle left-width y-axis-p x-labels-p)
+      (chart-plot-rectangle rectangle config)
+    (let* ((items (coerce series 'list))
+           (theme (chart-config-theme-name config))
+           (graph-style (presentation-theme-style theme :graph))
+           (background-style (presentation-theme-style theme :general-widget))
+           (x-range (%chart-x-range config items)))
+      (cl-tty-kit:screen-fill-rect target
+                                   (rectangle-x rectangle)
+                                   (rectangle-y rectangle)
+                                   (rectangle-width rectangle)
+                                   (rectangle-height rectangle)
+                                   #\Space
+                                   :style background-style)
+      (when y-axis-p
+        (%draw-chart-y-labels target rectangle plot-rectangle config left-width graph-style)
+        (%draw-chart-y-axis target plot-rectangle graph-style))
+      (when x-labels-p
+        (%draw-chart-x-axis target
+                            plot-rectangle
+                            rectangle
+                            config
+                            graph-style
+                            y-axis-p))
+      (when (and x-range
+                 (plusp (rectangle-width plot-rectangle))
+                 (plusp (rectangle-height plot-rectangle)))
+        (%draw-chart-series target plot-rectangle config items x-range))
+      (multiple-value-bind (legend-rectangle visible-series)
+          (chart-legend-layout plot-rectangle (coerce legend-series 'list) config)
+        (when legend-rectangle
+          (%draw-chart-legend target legend-rectangle visible-series theme))
+        (values target legend-rectangle)))))
 
 (defun %chart-x-range (config series)
   (if (chart-config-x-start config)

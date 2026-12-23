@@ -40,6 +40,8 @@
                                :memory-total-bytes
                                3191881728
                                :temperature-celsius
+                               nil
+                               :memory-total-capacity-p
                                nil))))
                    (cl-weave:it
                     "preserves a temperature when the statistics key exists"
@@ -74,7 +76,9 @@
                                :memory-total-bytes
                                0
                                :temperature-celsius
-                               47.5d0))))
+                               47.5d0
+                               :memory-total-capacity-p
+                               nil))))
                    (cl-weave:it
                     "rejects a non-dictionary PerformanceStatistics value"
                     (let ((properties (make-hash-table :test #'equal)))
@@ -161,7 +165,8 @@
                                     :usage-percent 42
                                     :memory-used-bytes 1024
                                     :memory-total-bytes 2048
-                                    :temperature-celsius 55.5d0))))
+                                    :temperature-celsius 55.5d0
+                                    :memory-total-capacity-p nil))))
                          (cl-weave:expect
                           (reverse calls)
                           :to-equal

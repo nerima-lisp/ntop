@@ -12,7 +12,8 @@
       (error "IOAccelerator PerformanceStatistics is not a dictionary."))
     (append (list :name (gethash "IOClass" properties))
             (loop for (slot . key) in *darwin-ioaccel-statistic-fields*
-                  append (list slot (gethash key statistics))))))
+                  append (list slot (gethash key statistics)))
+            (list :memory-total-capacity-p nil))))
 
 (progn
   (defun %darwin-iokit-error-status (failure)

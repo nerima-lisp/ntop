@@ -2,7 +2,8 @@
   (:export
    ;; WP0-4: GPU sample types.
    #:gpu-device #:make-gpu-device #:gpu-device-name #:gpu-device-usage-percent
-   #:gpu-device-memory-used-bytes #:gpu-device-memory-total-bytes #:gpu-device-temperature-celsius
+   #:gpu-device-memory-used-bytes #:gpu-device-memory-total-bytes
+   #:gpu-device-memory-total-capacity-p #:gpu-device-temperature-celsius
    #:gpu-sample #:make-gpu-sample #:gpu-sample-devices
    ;; F3: feature domain behavior.
    #:gpu-display-name #:gpu-memory-percent

@@ -181,18 +181,18 @@
       (ntop.memory.presentation::%draw-memory-title
        screen
        (ntop.ui:make-rectangle :x 0 :y 0 :width 0 :height 1)
-       "default")
+       "default" " Memory ")
       (ntop.memory.presentation::%draw-memory-title
        screen
        (ntop.ui:make-rectangle :x 0 :y 0 :width 8 :height 0)
-       "default")
+       "default" " Memory ")
       (cl-weave:expect
        (search "Memory" (cl-tty-kit:screen-to-string screen))
        :to-be nil)
       (ntop.memory.presentation::%draw-memory-title
        screen
        (ntop.ui:make-rectangle :x 0 :y 0 :width 8 :height 1)
-       "default")
+       "default" " Memory ")
       (cl-weave:expect
        (not (null (search "Memory" (cl-tty-kit:screen-to-string screen))))
        :to-be t)))

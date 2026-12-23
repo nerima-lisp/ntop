@@ -14,6 +14,9 @@
    #:format-network-axis-labels #:format-network-log-axis-labels
    #:format-disk-io-axis-labels #:format-disk-io-log-axis-labels
    #:format-process-time #:format-time-axis-labels
+   #:gpu-reading #:make-gpu-reading #:gpu-reading-label #:gpu-reading-usage-percent
+   #:gpu-reading-memory-used-bytes #:gpu-reading-memory-capacity-bytes #:gpu-reading-style
+   #:gpu-reading-available-p #:format-gpu-legend #:format-gpu-title
    #:presentation-theme #:presentation-theme-style
    ;; WP5: layout.
    #:layout-widgets #:define-layout
@@ -26,6 +29,7 @@
    #:chart-config-theme-name #:chart-config-legend-position
    #:chart-config-legend-width-ratio #:chart-config-legend-height-ratio
    #:chart-config-dot-marker-p #:*default-chart-config* #:chart-legend-layout
+   #:chart-legend-accepts-p #:chart-plot-rectangle
    #:draw-time-chart #:gauge-value #:make-gauge-value #:gauge-value-start-label
    #:gauge-value-inner-label #:gauge-value-ratio #:gauge-value-label-style
    #:gauge-value-gauge-style #:draw-pipe-gauge #:draw-basic-cpu-gauges

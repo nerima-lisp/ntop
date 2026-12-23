@@ -98,9 +98,9 @@
                (usage-y (ntop.ui:rectangle-y rectangle))
                (memory-y (+ usage-y usage-height)))
           (%draw-gpu-chart-section target rectangle usage-y usage-height
-                                   "GPU utilization (%)" chart-config
+                                   " GPU utilization (%) " chart-config
                                    usage-series theme)
           (%draw-gpu-chart-section target rectangle memory-y memory-height
-                                   "GPU memory (%)" chart-config
+                                   " GPU memory (%) " chart-config
                                    memory-series theme))))
   nil)
