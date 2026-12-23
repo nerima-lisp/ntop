@@ -10,6 +10,25 @@
    :memory-used-bytes (and used-gib (%gpu-test-bytes used-gib))
    :memory-capacity-bytes (and capacity-gib (%gpu-test-bytes capacity-gib))))
 
+(cl-weave:describe "GPU reading"
+  (cl-weave:it-each
+   ((("GPU" 33 27/10 24) ("GPU" 33 27/10 24) t)
+    (("GPU" nil nil nil) ("GPU" nil nil nil) t)
+    (("GPU" 33 27/10 24) ("GPU1" 33 27/10 24) nil)
+    (("GPU" 33 27/10 24) ("GPU" 34 27/10 24) nil)
+    (("GPU" 33 27/10 24) ("GPU" nil 27/10 24) nil)
+    (("GPU" nil 27/10 24) ("GPU" 33 27/10 24) nil)
+    (("GPU" 33 27/10 24) ("GPU" 33 1 24) nil)
+    (("GPU" 33 27/10 24) ("GPU" 33 nil 24) nil)
+    (("GPU" 33 nil 24) ("GPU" 33 27/10 24) nil)
+    (("GPU" 33 27/10 24) ("GPU" 33 27/10 8) nil)
+    (("GPU" 33 27/10 24) ("GPU" 33 27/10 nil) nil))
+   "compares ~S with ~S by value: ~A"
+   (left right expected)
+   (cl-weave:expect
+    (equalp (apply #'%gpu-test-reading left) (apply #'%gpu-test-reading right))
+    :to-be expected)))
+
 (cl-weave:describe "GPU legend"
   (cl-weave:it-each
    ((33 27/10 24 "GPU: 33% use 2.7GiB/24.0GiB")

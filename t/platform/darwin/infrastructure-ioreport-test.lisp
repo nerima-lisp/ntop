@@ -54,7 +54,24 @@
         (and (null core-index) (null table-key))))
     (list "GPU000" "PCPU160" "PCPU050x" "" nil "PCPU05a"
           "XCPU000" "ECPU040" "ECPU001" "PCPU060" "PCPU099" "PCPU151"))
-   :to-be t)))
+   :to-be t))
+
+  (cl-weave:it-each
+    ((nil nil)
+     ((("voltage-states1-sram") ("voltage-states5-sram")) nil)
+     ((("voltage-states1-sram" . :invalid)) nil)
+     ((("voltage-states1-sram" . (1000000))
+       ("voltage-states5-sram" . :invalid))
+      nil)
+     ((("voltage-states1-sram") ("voltage-states5-sram" . (1000000))) t)
+     ((("voltage-states1-sram" . (1000000))
+       ("voltage-states5-sram" . (2000000)))
+      t))
+    "judges whether DVFS tables ~S can be kept for the next collection: ~A"
+    (tables expected)
+    (cl-weave:expect
+     (ntop.platform.darwin::%pmgr-dvfs-tables-reusable-p tables)
+     :to-be expected)))
 (cl-weave:describe "IOReport additional portable edges"
   (cl-weave:it "decodes empty tables and rejects malformed property layouts"
   (cl-weave:expect
