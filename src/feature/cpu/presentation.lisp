@@ -3,12 +3,11 @@
 (defstruct
     (%cpu-legend-target
      (:constructor %make-cpu-legend-target
-                   (target theme row-styles body-y body-row-offset scroll-offset)))
+                   (target theme row-styles body-y scroll-offset)))
   target
   theme
   row-styles
   body-y
-  body-row-offset
   scroll-offset)
 
 (defvar *cpu-legend-external-frame-p* nil)
@@ -17,11 +16,6 @@
   (let* ((row-index
           (+ (%cpu-legend-target-scroll-offset target)
              (- y (%cpu-legend-target-body-y target))))
-         (output-y
-          (+ y
-             (if (member role '(:normal :selected :scroll-bar) :test #'eq)
-                 (%cpu-legend-target-body-row-offset target)
-                 0)))
          (style
           (case role
             (:header
@@ -43,7 +37,7 @@
                                                :text)))))
     (cl-tty-kit:screen-write-string (%cpu-legend-target-target target)
                                     x
-                                    output-y
+                                    y
                                     text
                                     :style
                                     style)))
@@ -192,17 +186,10 @@
 
 (defun %draw-cpu-legend (target rectangle state sample config theme)
   (let* ((external-frame-p *cpu-legend-external-frame-p*)
-         (outer-height
-          (if external-frame-p
-              (1+ (ntop.ui:rectangle-height rectangle))
-              (ntop.ui:rectangle-height rectangle)))
          (inner-height
           (if external-frame-p
               (max 0 (1- (ntop.ui:rectangle-height rectangle)))
               (ntop.ui:rectangle-height rectangle)))
-         ;; BTM reserves a gap only when a populated table is at least seven rows tall.
-         (body-row-offset
-          (if (and sample (> inner-height 1) (>= outer-height 7)) 1 0))
          (inner-rectangle
           (ntop.ui:make-rectangle
            :x (+ (ntop.ui:rectangle-x rectangle)
@@ -211,7 +198,7 @@
                  (if external-frame-p 1 0))
            :width (max 0 (- (ntop.ui:rectangle-width rectangle)
                             (if external-frame-p 2 0)))
-           :height (max 0 (- inner-height body-row-offset))))
+           :height inner-height))
          (width (ntop.ui:rectangle-width inner-rectangle)))
     (multiple-value-bind (columns rows)
         (%cpu-legend-view sample config (max 0 (1- width)))
@@ -230,45 +217,22 @@
                (row-styles
                 (mapcar (lambda (row) (%cpu-row-style row theme)) rows)))
           (ntop.ui:table-visible-window state (length rows) body-height)
-          (let ((areas
-                  (ntop.ui:draw-table
-                   (%make-cpu-legend-target
-                    target
-                    theme
-                    row-styles
-                    body-y
-                    body-row-offset
-                    (ntop.ui:table-state-scroll-offset state))
-                   inner-rectangle
-                   state
-                   (ntop.ui:make-table-config :columns columns
-                                              :scroll-bar-p t
-                                              :selectable-p t
-                                              :focused-p t
-                                              :show-current-entry-when-unfocused-p t
-                                              :empty-message (unless sample "No data"))
-                   rows
-                   :table-gap-p nil)))
-            (if (plusp body-row-offset)
-                (mapcar
-                 (lambda (area)
-                   (if (eq (ntop.ui:clickable-area-action area) :select-row)
-                       (let* ((area-rectangle
-                               (ntop.ui:clickable-area-rectangle area))
-                              (shifted-rectangle
-                               (ntop.ui:make-rectangle
-                                :x (ntop.ui:rectangle-x area-rectangle)
-                                :y (+ (ntop.ui:rectangle-y area-rectangle)
-                                      body-row-offset)
-                                :width (ntop.ui:rectangle-width area-rectangle)
-                                :height (ntop.ui:rectangle-height area-rectangle))))
-                         (ntop.ui:make-clickable-area
-                          :rectangle shifted-rectangle
-                          :action (ntop.ui:clickable-area-action area)
-                          :value (ntop.ui:clickable-area-value area)))
-                       area))
-                 areas)
-                areas)))))))
+          (ntop.ui:draw-table
+           (%make-cpu-legend-target
+            target
+            theme
+            row-styles
+            body-y
+            (ntop.ui:table-state-scroll-offset state))
+           inner-rectangle
+           state
+           (ntop.ui:make-table-config :columns columns
+                                      :scroll-bar-p t
+                                      :selectable-p t
+                                      :focused-p t
+                                      :show-current-entry-when-unfocused-p t
+                                      :empty-message (unless sample "No data"))
+           rows))))))
 
 (defun %cpu-series-kind (series)
   (let ((name (ntop.ui:chart-series-name series)))

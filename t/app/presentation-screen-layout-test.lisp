@@ -104,11 +104,11 @@
  (cl-weave:it-each
  ((80 24 47 5 (1 2 3 4) ("CPU  " "All ▲" "AVG █" "0   ▼"))
   (160 48 92 14 (1 2 3 4 5 6)
-   ("CPU    Use    " "              " "All           "
-    "AVG    48%    " "CPU0   35%    " "CPU1   62%    ")))
+   ("CPU    Use    " "All           " "AVG    48%    "
+    "CPU0   35%    " "CPU1   62%    " "              ")))
  "~D×~D fixture CPU rows follow BTM's table layout"
  (width height label-x label-width row-numbers expected-rows)
- ;; At 80×24, the six-row CPU pane shows its header, gap, All, and AVG rows.
+ ;; At 80×24, the six-row CPU pane shows its header, All, AVG, and first core rows.
  (let ((screen (nth-value 1 (%wp12b-screen-render width height))))
    (cl-weave:expect
     (mapcar (lambda (row)
@@ -208,10 +208,10 @@
      (%wp12b-screen-golden-bytes golden))))
  (cl-weave:it-each
  ((80 24 "application-80x24.txt" 47 5
-   (1 2 3 4) ("CPU  " "All  " "AVG  " "0    "))
+   (1 2 3 4) ("CPU  " "All ▲" "AVG █" "0   ▼"))
   (160 48 "application-160x48.txt" 92 14 (1 2 3 4 5 6)
-   ("CPU    Use    " "              " "All           "
-    "AVG    48%    " "CPU0   35%    " "CPU1   62%    ")))
+   ("CPU    Use    " "All           " "AVG    48%    "
+    "CPU0   35%    " "CPU1   62%    " "              ")))
  "~D×~D fixed golden CPU rows follow BTM's table layout"
  (width height golden label-x label-width row-numbers expected-rows)
  ;; BTM table widths and rendered row offsets come from cpu_graph.rs and

@@ -395,15 +395,10 @@
                                   content-rectangle
                                   (ntop.battery.domain:battery-device-charge-percent
                                    device))
-            (let* ((charge-height (min content-height 2))
-                   (remaining-height (- content-height charge-height))
-                   (metrics-y
-                    (+ content-y
-                       charge-height
-                       (if (plusp remaining-height)
-                           1
-                           0))))
-              (%battery-draw-metrics target content-rectangle device metrics-y)))
+            (%battery-draw-metrics target
+                                   content-rectangle
+                                   device
+                                   (+ content-y (min content-height 2))))
           areas))))
 
 (ntop.ui:define-widget :battery

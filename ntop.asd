@@ -347,6 +347,7 @@
    (:file "t/app/presentation-screen-test")
    (:file "t/app/presentation-screen-composition-test")
    (:file "t/app/presentation-screen-layout-test")
+   (:file "t/app/presentation-header-gap-test")
    (:file "t/app/presentation-screen-config-test")
    (:file "t/app/presentation-process-screen-test")
    (:file "t/app/presentation-process-sort-layout-test")

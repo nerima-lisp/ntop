@@ -11,9 +11,9 @@
 
 (defun %screen-basic-table-heading (state)
   (case (%screen-basic-table-selection state)
-    (:disks (list "◄ Temperature" "Process ►"))
+    (:disks (list "◄ Temperature" "Processes ►"))
     (:process (list "◄ Disks" "Temperature ►"))
-    (:temperature (list "◄ Process" "Disks ►"))))
+    (:temperature (list "◄ Processes" "Disks ►"))))
 
 (ntop.ui:define-widget :basic-table-arrows
                        (target rectangle state config series)

@@ -61,7 +61,7 @@
                               (height (ntop.ui:rectangle-height rectangle))
                               (x (ntop.ui:rectangle-x rectangle))
                               (y (ntop.ui:rectangle-y rectangle))
-                              (body-height (max 0 (- height 2)))
+                              (body-height (max 0 (- height 1)))
                               (areas nil))
                          (when
                            (and (plusp width) (plusp height))
@@ -92,7 +92,7 @@
                                for
                                row-y
                                from
-                               (+ y 2)
+                               (+ y 1)
                                do
                                (%draw-process-sort-choice target
                                                           x

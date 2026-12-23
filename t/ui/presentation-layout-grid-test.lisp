@@ -265,7 +265,7 @@
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
                        :to-equal
-                       (list "◄ Process" "Disks ►"))
+                       (list "◄ Processes" "Disks ►"))
                       (multiple-value-bind (placements cpu-frames)
                           (ntop.app.presentation::%screen-layout-placements
                            width height state :basic snapshot config)
@@ -298,7 +298,7 @@
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
                        :to-equal
-                       (list "◄ Temperature" "Process ►"))
+                       (list "◄ Temperature" "Processes ►"))
                       (multiple-value-bind (placements cpu-frames)
                           (ntop.app.presentation::%screen-layout-placements
                            width height state :basic snapshot config)

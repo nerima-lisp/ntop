@@ -49,7 +49,7 @@
        (values (%screen-state-for-widget state :disks)
                (ntop.disk.presentation:make-disk-table-config
                 :title (unless basic-p " Disks ")
-                :show-header-p (not basic-p)
+                :show-header-p t
                 :empty-message "No data"
                 :focused-p selected-p
                 :show-scroll-position-p
@@ -67,7 +67,7 @@
                 :temperature-unit
                 (ntop.shared.application:application-config-temperature-unit config)
                 :title (unless basic-p " Temperatures ")
-                :show-header-p (not basic-p)
+                :show-header-p t
                 :empty-message "No data"
                 :show-scroll-position-p
                 (ntop.shared.application:application-config-show-table-scroll-position-p

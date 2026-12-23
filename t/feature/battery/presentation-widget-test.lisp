@@ -212,7 +212,7 @@
     (cl-weave:expect (aref (%battery-screen-target-roles target) 0 48)
                      :to-be :selected)
     (cl-weave:expect
-     (not (null (search "Full" (nth 5 (%battery-screen-lines target)))))
+     (not (null (search "Full" (nth 4 (%battery-screen-lines target)))))
      :to-be t))
   (dolist (case (list (list -1 3 0)
                       (list 1 3 1)
