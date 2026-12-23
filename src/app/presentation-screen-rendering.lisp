@@ -46,36 +46,46 @@
     (:disk
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
-       (values (%screen-state-for-widget state :disk-table)
-               (ntop.disk.presentation:make-disk-table-config
-                :title (unless basic-p " Disks ")
-                :show-header-p t
-                :empty-message "No data"
-                :focused-p selected-p
-                :show-scroll-position-p
-                (ntop.shared.application:application-config-show-table-scroll-position-p
-                 config))
-               (%screen-disk-rows (%screen-series series-by-widget :disks)
-                                  snapshot))))
+       (multiple-value-bind (sort-column sort-order)
+           (ntop.app.application::table-sort
+            (ntop.app.domain:app-state-widget-v-states state) :disk)
+         (values (%screen-state-for-widget state :disk-table)
+                 (ntop.disk.presentation:make-disk-table-config
+                  :sort-column sort-column
+                  :sort-order sort-order
+                  :title (unless basic-p " Disks ")
+                  :show-header-p t
+                  :empty-message "No data"
+                  :focused-p selected-p
+                  :show-scroll-position-p
+                  (ntop.shared.application:application-config-show-table-scroll-position-p
+                   config))
+                 (%screen-disk-rows (%screen-series series-by-widget :disks)
+                                    snapshot)))))
     (:disk-io-graph
      (values nil config (%screen-series series-by-widget :disk-io-graph)))
     (:temperature
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
-       (values (%screen-state-for-widget state :temperature-table)
-               (ntop.temperature.presentation:make-temperature-table-config
-                :temperature-unit
-                (ntop.shared.application:application-config-temperature-unit config)
-                :title (unless basic-p " Temperatures ")
-                :show-header-p t
-                :empty-message "No data"
-                :show-scroll-position-p
-                (ntop.shared.application:application-config-show-table-scroll-position-p
-                 config)
-                :focused-p selected-p)
-               (and snapshot
-                    (ntop.app.domain:collection-snapshot-temperature-sample
-                     snapshot)))))
+       (multiple-value-bind (sort-column sort-order)
+           (ntop.app.application::table-sort
+            (ntop.app.domain:app-state-widget-v-states state) :temperature)
+         (values (%screen-state-for-widget state :temperature-table)
+                 (ntop.temperature.presentation:make-temperature-table-config
+                  :sort-column sort-column
+                  :sort-order sort-order
+                  :temperature-unit
+                  (ntop.shared.application:application-config-temperature-unit config)
+                  :title (unless basic-p " Temperatures ")
+                  :show-header-p t
+                  :empty-message "No data"
+                  :show-scroll-position-p
+                  (ntop.shared.application:application-config-show-table-scroll-position-p
+                   config)
+                  :focused-p selected-p)
+                 (and snapshot
+                      (ntop.app.domain:collection-snapshot-temperature-sample
+                       snapshot))))))
     (:temperature-graph
      (values nil config
              (or (%screen-series series-by-widget :temperature-graph)

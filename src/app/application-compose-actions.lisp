@@ -98,13 +98,18 @@
 
 (defun %focus-clicked-widget (composition state clicked x y)
   (let* ((states (ntop.app.domain:app-state-widget-v-states state))
-         (row (and (null (ntop.app.domain:app-state-active-dialog state))
-                   (%clicked-table-value composition :select-row x y)))
+         (idle-p (null (ntop.app.domain:app-state-active-dialog state)))
+         (row (and idle-p (%clicked-table-value composition :select-row x y)))
+         (column
+           (and idle-p (%clicked-table-value composition :sort-column x y)))
          (focus (if (and (eq clicked :cpu) (integerp row)) :cpu-legend clicked))
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
     (when (and table (integerp row))
       (%select-table-row state table row))
+    (when (and table column)
+      (%sort-table-by-column
+       state (application-composition-config composition) table column))
     (ntop.app.domain:make-app-action
      :kind :select :value (if (eq focus :cpu-legend) :cpu focus))))
 

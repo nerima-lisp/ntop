@@ -119,6 +119,8 @@
        t)
       ((%table-row-navigation-action composition state action)
        t)
+      ((%table-sort-key-action state config action)
+       t)
       ((and (null active) (eq (focused-table state config) :process)
             (eq kind :sort-processes)
             (not (member value '(:apply :temperature-name :temperature-value)
