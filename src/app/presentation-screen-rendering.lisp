@@ -46,7 +46,7 @@
     (:disk
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
-       (values (%screen-state-for-widget state :disks)
+       (values (%screen-state-for-widget state :disk-table)
                (ntop.disk.presentation:make-disk-table-config
                 :title (unless basic-p " Disks ")
                 :show-header-p t
@@ -62,7 +62,7 @@
     (:temperature
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
-       (values (%screen-state-for-widget state :temperature)
+       (values (%screen-state-for-widget state :temperature-table)
                (ntop.temperature.presentation:make-temperature-table-config
                 :temperature-unit
                 (ntop.shared.application:application-config-temperature-unit config)
@@ -99,11 +99,12 @@
        (multiple-value-bind (table-state table-config)
            (%screen-process-widget-config
             snapshot state config
-            (and selected-p
-                 (not
-                  (member (ntop.app.domain:app-state-active-dialog state)
-                          (list :process-search :process-sort)
-                          :test (function eq))))
+            (or (ntop.shared.application:application-config-expanded-p config)
+                (and selected-p
+                     (not
+                      (member (ntop.app.domain:app-state-active-dialog state)
+                              (list :process-search :process-sort)
+                              :test (function eq)))))
             sort-state)
          (values table-state table-config rows))))))
 
@@ -300,17 +301,19 @@
               (if (eq mode :basic)
                   (%screen-basic-table-selection state)
                   (ntop.app.domain:app-state-selected-widget state))))
+           (paused-p (ntop.app.domain:app-state-paused-p state))
+           (content-rows (if paused-p (max 0 (1- rows)) rows))
            (stored-selection-id
              (gethash :screen-selection-id
                       (ntop.app.domain:app-state-widget-v-states state)))
            (selection-id
              (if (or (eq stored-selection-id selected-widget)
                      (and (eq stored-selection-id :cpu-legend)
-                          (eq selected-widget :cpu)))
+                          (eq selected-widget :cpu)
+                          (%screen-cpu-list-height
+                           columns content-rows state mode render-config)))
                  stored-selection-id
                  selected-widget))
-           (paused-p (ntop.app.domain:app-state-paused-p state))
-           (content-rows (if paused-p (max 0 (1- rows)) rows))
            (layout-results
              (multiple-value-list
               (%screen-layout-placements columns
@@ -322,6 +325,11 @@
            (placements (first layout-results))
            (cpu-frames (second layout-results))
            (clickable-areas nil))
+      (when (and (eq stored-selection-id :cpu-legend)
+                 (eq selection-id :cpu))
+        (setf (gethash :screen-selection-id
+                       (ntop.app.domain:app-state-widget-v-states state))
+              :cpu))
       (dolist (placement placements)
         (let* ((layout-widget (car placement))
                (rectangle (cdr placement))

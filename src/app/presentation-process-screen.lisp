@@ -109,7 +109,6 @@
              :memory-mode memory-mode
              :gpu-available-p (not (null gpu-available-p))
              :focused-p selected-p
-             :show-current-entry-when-unfocused-p t
              :show-scroll-position-p show-scroll-position-p
              :basic-p
              (ntop.shared.application:application-config-basic-p config)

@@ -170,7 +170,7 @@
         (cl-weave:expect
          (ntop.ui:table-state-selected-index (gethash :process states)) :to-be 1)
         (cl-weave:expect
-         (nth-value 1 (gethash :screen-selection-id states)) :to-be nil))
+         (gethash :screen-selection-id states) :to-be :process))
       (let ((widget-states (make-hash-table :test (function eq))))
         (setf (gethash :process-sort-background-p widget-states) t)
         (multiple-value-bind (next-state forwarded history)

@@ -57,44 +57,11 @@
           (setf (gethash :process-selected-key widget-states) key)
           (remhash :process-selected-key widget-states)))
     table-state))
-(defun %process-row-navigation-delta (value viewport-height)
-  (case value
-    ((:previous-row :scroll-up) -1)
-    ((:next-row :scroll-down) 1)
-    (:first-row :first)
-    (:last-row :last)
-    (:page-up (- viewport-height))
-    (:page-down viewport-height)
-    (:half-page-up (- (max 1 (floor viewport-height 2))))
-    (:half-page-down (max 1 (floor viewport-height 2)))))
-(defun %process-row-navigation-viewport-height (composition state config)
-  (let* ((rows (or (application-composition-screen-rows composition) 24))
-         (columns (or (application-composition-screen-columns composition) 80))
-         (mode (ntop.app.presentation::%screen-layout-mode state config))
-         (placement
-           (assoc :process
-                  (ntop.app.presentation::%screen-layout-placements
-                   columns
-                   rows
-                   state
-                   mode
-                   (%composition-current-snapshot composition)
-                   config)
-                  :test (function eq)))
-         (outer-height
-           (if placement
-               (ntop.ui:rectangle-height (cdr placement))
-               rows))
-         (content-height
-           (if (eq mode :basic)
-               outer-height
-               (max 0 (- outer-height 2)))))
-    (max 1 (- content-height 2))))
 (defun %apply-process-row-navigation
     (state action rows table-config viewport-height)
   (let* ((value (ntop.app.domain:app-action-value action))
          (viewport-height (max 1 viewport-height))
-         (movement (%process-row-navigation-delta value viewport-height)))
+         (movement (%table-navigation-delta value viewport-height)))
     (when movement
       (%reconcile-process-row-selection state rows table-config)
       (let* ((widget-states
@@ -102,18 +69,7 @@
              (table-state
                (copy-structure (gethash :process widget-states)))
              (row-count (length rows)))
-        (cond
-          ((eq movement :first)
-           (setf (ntop.ui:table-state-selected-index table-state) 0))
-          ((eq movement :last)
-           (setf (ntop.ui:table-state-selected-index table-state)
-                 (max 0 (1- row-count))))
-          (t
-           (ntop.ui:move-table-selection table-state
-                                          movement
-                                          row-count
-                                          viewport-height)))
-        (ntop.ui:table-visible-window table-state row-count viewport-height)
+        (%move-table-state table-state movement row-count viewport-height)
         (setf (gethash :process widget-states) table-state)
         (let ((key
                 (%process-row-selection-key
@@ -128,18 +84,9 @@
     (when
         (and (eq (ntop.app.domain:app-action-kind action) :navigation)
              (null (ntop.app.domain:app-state-active-dialog state))
-             (eq (if (eq (ntop.app.presentation::%screen-layout-mode
-                          state
-                          (application-composition-config composition))
-                         :basic)
-                     (ntop.app.presentation::%screen-basic-table-selection state)
-                     (ntop.app.domain:app-state-selected-widget state))
+             (eq (focused-table state (application-composition-config composition))
                  :process)
-             (member value
-                     (quote (:previous-row :next-row :first-row :last-row
-                              :page-up :page-down :half-page-up
-                              :half-page-down :scroll-up :scroll-down))
-                     :test (function eq)))
+             (%table-navigation-delta value 1))
       (let* ((config (application-composition-config composition))
              (snapshot (%composition-current-snapshot composition))
              (sort-state
@@ -164,8 +111,7 @@
              action
              rows
              table-config
-             (%process-row-navigation-viewport-height
-              composition state config))))))))
+             (%table-viewport-height composition state config :process))))))))
 
 (defun %confirm-process-kill-dialog (composition dialog sample)
   (nth-value

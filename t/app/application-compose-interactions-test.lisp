@@ -145,11 +145,8 @@
                 (ntop.app.domain:app-state-widget-v-states state))
        :to-be :cpu)
       (cl-weave:expect
-       (and forwarded
-            (equal
-             (ntop.app.domain:app-action-value (second (first forwarded)))
-             '(:cpu-series 11 2)))
-       :to-be t))
+       (ntop.app.domain:app-state-selected-widget state) :to-be :cpu)
+      (cl-weave:expect forwarded :to-be nil))
     (let* ((actual-config (%wp12b-screen-default-config))
            (actual-composition
              (ntop.app.application:make-application-composition actual-config))

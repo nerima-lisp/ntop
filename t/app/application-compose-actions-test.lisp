@@ -269,18 +269,22 @@
                       (let ((state
                              (ntop.app.domain:make-app-state :selected-widget
                                                              :cpu)))
-                        (ntop.app.application::%apply-layout-navigation
-                         state
-                         (ntop.app.domain:make-app-action
-                          :kind :navigation
-                          :value :right)
-                         config
-                         80
-                         24)
-                        (cl-weave:expect
-                         (ntop.app.domain:app-state-selected-widget state)
-                         :to-be
-                         :memory))))
+                        (dolist (expected '((:cpu :cpu-legend) (:memory :memory)))
+                          (ntop.app.application::%apply-layout-navigation
+                           state
+                           (ntop.app.domain:make-app-action
+                            :kind :navigation
+                            :value :right)
+                           config
+                           80
+                           24)
+                          (cl-weave:expect
+                           (list (ntop.app.domain:app-state-selected-widget state)
+                                 (gethash :screen-selection-id
+                                          (ntop.app.domain:app-state-widget-v-states
+                                           state)))
+                           :to-equal
+                           expected)))))
                    (cl-weave:it
                     "pauses new history stores and trims the retention boundary"
                     (let* ((composition

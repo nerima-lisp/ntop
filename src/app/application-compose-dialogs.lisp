@@ -392,20 +392,3 @@
        state
        (ntop.process.domain:process-sort-select-key sort-state key))
       t)))
-
-(defun %process-row-pointer-action (composition state action)
-  (multiple-value-bind (x y pointer-p)
-      (%process-dialog-pointer-coordinates
-       (ntop.app.domain:app-action-value action) :process-row)
-    (when pointer-p
-      (let ((area (%process-dialog-area-at composition :select-row x y)))
-        (when area
-          (let* ((states (ntop.app.domain:app-state-widget-v-states state))
-                 (table-state
-                   (%copy-composition-table-state (gethash :process states))))
-            (setf (ntop.ui:table-state-selected-index table-state)
-                  (ntop.ui:clickable-area-value area)
-                  (gethash :process states) table-state)
-            (remhash :process-selected-key states)))
-        t))))
-

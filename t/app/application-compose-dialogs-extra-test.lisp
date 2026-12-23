@@ -96,29 +96,13 @@
            nil))
         (setf (gethash :process states) (ntop.ui:make-table-state)
               (gethash :process-selected-key states) :stale)
-        (cl-weave:expect
-         (ntop.app.application::%process-row-pointer-action
-          composition state (%d-action :select
-                                       (list :pointer :process-row 2 3)))
-         :to-be
-         t)
+        (ntop.app.application::%select-table-row state :process 2)
         (cl-weave:expect
          (ntop.ui:table-state-selected-index (gethash :process states))
          :to-be
          2)
         (cl-weave:expect (nth-value 1 (gethash :process-selected-key states))
-                         :to-be nil)
-        (cl-weave:expect
-         (ntop.app.application::%process-row-pointer-action
-          composition state (%d-action :select
-                                       (list :pointer :process-row 9 9)))
-         :to-be
-         t)
-        (cl-weave:expect
-         (ntop.app.application::%process-row-pointer-action
-          composition state (%d-action :select :bad))
-         :to-be
-         nil)))
+                         :to-be nil)))
 
     (cl-weave:it "covers search edits, navigation, submit, and close transitions"
       (let ((config (ntop.shared.application:make-application-config))
@@ -447,12 +431,8 @@
   (let* ((sample (%d-sample))
          (snapshot (%d-snapshot sample))
          (config (ntop.shared.application:make-application-config))
-         (row-area
-           (ntop.ui:make-clickable-area
-            :rectangle (ntop.ui:make-rectangle :x 2 :y 3 :width 1 :height 1)
-            :action :select-row :value 0))
          (composition (%d-composition :config config :snapshot snapshot
-                                      :sample sample :areas (list row-area)
+                                      :sample sample
                                       :rows 8))
          (state (ntop.app.domain:make-app-state :selected-widget :process)))
     (flet ((check (actual expected)
@@ -471,13 +451,6 @@
       (setf (ntop.app.domain:app-state-active-dialog state) :process-kill)
       (check (send (%d-action :dialog :process-kill)) t)
       (check (send (%d-action :process-terminate :confirm)) t)
-      (check
-       (send (%d-action :select (list :pointer :process-row 2 3)))
-       t)
-      (check
-       (ntop.ui:table-state-selected-index
-        (gethash :process (ntop.app.domain:app-state-widget-v-states state)))
-       0)
       (check (send (%d-action :navigation :next-row)) t)
       (dolist (value (list :cpu :memory :gpu-utilization
                            :gpu-memory :pid-or-count :name))

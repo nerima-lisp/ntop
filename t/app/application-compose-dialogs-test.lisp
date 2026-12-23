@@ -102,6 +102,10 @@
            (ntop.ui:make-clickable-area
             :rectangle (ntop.ui:make-rectangle :x 2 :y 3 :width 1 :height 1)
             :action :select-row :value 0))
+         (table-area
+           (ntop.ui:make-clickable-area
+            :rectangle (ntop.ui:make-rectangle :x 0 :y 2 :width 9 :height 4)
+            :action :screen-widget :value :process))
          (sort-area
            (ntop.ui:make-clickable-area
             :rectangle (ntop.ui:make-rectangle :x 4 :y 5 :width 1 :height 1)
@@ -124,7 +128,7 @@
               (case (ntop.app.domain:app-state-active-dialog state)
                 (:process-sort (list sort-area))
                 (:process-kill (list kill-area))
-                (otherwise (list row-area))))))
+                (otherwise (list row-area table-area))))))
          (state (ntop.app.domain:make-app-state :selected-widget :process))
          (sample
            (ntop.process.domain:make-process-sample
@@ -384,8 +388,8 @@
       (let* ((state (ntop.app.domain:make-app-state :selected-widget :process))
              (states (ntop.app.domain:app-state-widget-v-states state))
              (viewport
-               (ntop.app.application::%process-row-navigation-viewport-height
-                composition state config))
+               (ntop.app.application::%table-viewport-height
+                composition state config :process))
              (half-page (max 1 (floor viewport 2)))
              (expected
                (case value

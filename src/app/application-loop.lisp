@@ -1,9 +1,10 @@
 (in-package #:ntop.app.application)
 
-(defun %input-context-for-state (state)
+(defun %input-context-for-state (state config)
   (let ((active-dialog (ntop.app.domain:app-state-active-dialog state)))
     (ntop.app.domain:make-input-context
-     :selected-widget (ntop.app.domain:app-state-selected-widget state)
+     :selected-widget (or (focused-table state config)
+                          (ntop.app.domain:app-state-selected-widget state))
      :active-dialog active-dialog
      :basic-mode-p (ntop.app.domain:app-state-basic-mode-p state)
      :search-mode-p
@@ -28,7 +29,7 @@
           action)))
   (defun %dispatch-input (raw-event state keymap-state config now on-action)
     (let ((result nil)
-          (context (%input-context-for-state state)))
+          (context (%input-context-for-state state config)))
       (ntop.ui:translate-input
        raw-event
        context

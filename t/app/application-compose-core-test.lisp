@@ -163,6 +163,7 @@
       (funcall on-action state reverse-sort-action)
       (cl-weave:expect (second (first forwarded)) :to-be reverse-sort-action)
       (funcall on-action state navigation-action)
+      (funcall on-action state navigation-action)
       (cl-weave:expect
        (ntop.app.domain:app-state-selected-widget state) :to-be :memory)
       (cl-weave:expect

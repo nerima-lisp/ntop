@@ -54,6 +54,7 @@
                  (dolist (suffix (list " table" " tabs" " widget" " legend"))
                    (setf stem (strip-suffix stem suffix)))
                  (or (string= stem (space-name widget))
+                     (string= name (space-name widget))
                      (string= name
                               (format nil "~as" (space-name widget))))))
              (dialog-context-p ()
@@ -75,7 +76,8 @@
         ((string= name "normal") (normal-context-p))
         ((string= name "tables")
          (and (normal-context-p)
-              (member widget (list :process :process-tree :disk :temperature)
+              (member widget (list :process :process-tree :disk :temperature
+                                   :cpu-legend)
                       :test (function eq))))
         ((string= name "graphs")
          (and (normal-context-p)
@@ -172,7 +174,13 @@
                 (let ((candidate (list entry context-label)))
                   (when (better-keymap-match-p candidate best)
                     (setf best candidate)))))))))
-    (values (first best) (second best))))
+    (if (or best
+            (not (eq (ntop.app.domain:input-context-selected-widget context)
+                     :cpu-legend)))
+        (values (first best) (second best))
+        (let ((graph-context (copy-structure context)))
+          (setf (ntop.app.domain:input-context-selected-widget graph-context) :cpu)
+          (find-keymap-binding kind binding graph-context)))))
 
 (defun find-keymap-prefix (key context)
   (let ((best nil))

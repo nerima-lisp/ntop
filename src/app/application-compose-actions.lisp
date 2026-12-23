@@ -70,66 +70,66 @@
                     (ntop.ui:rectangle-height rectangle))))))
    (reverse (application-composition-clickable-areas composition))))
 
+(defun %screen-pointer-coordinates (value)
+  (dolist (marker '(:widget :process-row :table-cell :cpu-series
+                    :basic-mode-widget)
+                  (values nil nil nil))
+    (multiple-value-bind (x y pointer-p)
+        (%selection-pointer-coordinates value marker)
+      (when pointer-p
+        (return (values x y marker))))))
+
+(defun %select-table-row (state table index)
+  (let* ((states (ntop.app.domain:app-state-widget-v-states state))
+         (key (table-state-key table))
+         (stored (gethash key states))
+         (table-state (if (typep stored 'ntop.ui:table-state)
+                          (copy-structure stored)
+                          (ntop.ui:make-table-state))))
+    (setf (ntop.ui:table-state-selected-index table-state) index
+          (gethash key states) table-state)
+    (when (eq table :process)
+      (remhash :process-selected-key states))
+    table-state))
+
+(defun %clicked-table-value (composition action x y)
+  (let ((area (%composition-clickable-area-at composition action x y)))
+    (and area (ntop.ui:clickable-area-value area))))
+
+(defun %focus-clicked-widget (composition state clicked x y)
+  (let* ((states (ntop.app.domain:app-state-widget-v-states state))
+         (row (and (null (ntop.app.domain:app-state-active-dialog state))
+                   (%clicked-table-value composition :select-row x y)))
+         (focus (if (and (eq clicked :cpu) (integerp row)) :cpu-legend clicked))
+         (table (widget-table focus states)))
+    (setf (gethash :screen-selection-id states) focus)
+    (when (and table (integerp row))
+      (%select-table-row state table row))
+    (ntop.app.domain:make-app-action
+     :kind :select :value (if (eq focus :cpu-legend) :cpu focus))))
+
 (defun %screen-selection-pointer-action (composition state action)
-  (unless (eq (ntop.app.domain:app-action-kind action) :select)
+  (unless (member (ntop.app.domain:app-action-kind action) '(:select :basic))
     (return-from %screen-selection-pointer-action action))
-  (let* ((value (ntop.app.domain:app-action-value action))
-         (states (ntop.app.domain:app-state-widget-v-states state)))
-    (multiple-value-bind (x y pointer-p)
-        (%selection-pointer-coordinates value :process-row)
-      (when pointer-p
-        (let ((area (%composition-clickable-area-at
-                     composition :screen-widget x y)))
-          (when (and area
-                     (not (eq (ntop.ui:clickable-area-value area) :process)))
-            (return-from %screen-selection-pointer-action
-              (%screen-selection-pointer-action
-               composition
-               state
-               (ntop.app.domain:make-app-action
-                :kind :select :value (list :widget x y))))))))
-    (multiple-value-bind (x y pointer-p)
-        (%selection-pointer-coordinates value :widget)
-      (when pointer-p
-        (let ((area (%composition-clickable-area-at
-                     composition :screen-widget x y)))
-          (when area
-            (let* ((selection-id (ntop.ui:clickable-area-value area))
-                   (widget (if (eq selection-id :cpu-legend)
-                               :cpu
-                             selection-id)))
-              (setf (gethash :screen-selection-id states) selection-id)
-              (return-from %screen-selection-pointer-action
-                (ntop.app.domain:make-app-action :kind :select :value widget)))))))
-    (multiple-value-bind (x y pointer-p)
-        (%selection-pointer-coordinates value :cpu-series)
-      (when pointer-p
-        (let ((widget-area (%composition-clickable-area-at
-                            composition :screen-widget x y))
-              (row-area (%composition-clickable-area-at
-                         composition :select-row x y)))
-          (when (and widget-area
-                     (member (ntop.ui:clickable-area-value widget-area)
-                             '(:cpu :cpu-legend)
-                             :test (function eq))
-                     row-area)
-            (let* ((current-state (gethash :cpu states))
-                   (table-state
-                    (if (typep current-state (quote ntop.ui:table-state))
-                        (copy-structure current-state)
-                      (ntop.ui:make-table-state)))
-                   (row-index (ntop.ui:clickable-area-value row-area)))
-              (when (integerp row-index)
-                (setf (ntop.ui:table-state-selected-index table-state)
-                      row-index
-                      (gethash :cpu states) table-state
-                      (gethash :screen-selection-id states) :cpu-legend)
-                (return-from %screen-selection-pointer-action
-                  (ntop.app.domain:make-app-action :kind :select :value :cpu))))))))
-    (let ((widget (%selected-widget-from-action value)))
-      (when widget
-        (setf (gethash :screen-selection-id states) widget)))
-    action))
+  (let ((value (ntop.app.domain:app-action-value action)))
+    (multiple-value-bind (x y marker) (%screen-pointer-coordinates value)
+      (let ((clicked
+              (and marker
+                   (%clicked-table-value composition :screen-widget x y)))
+            (widget (%selected-widget-from-action value)))
+        (cond
+          ((and (eq marker :basic-mode-widget)
+                (null (widget-table
+                       clicked (ntop.app.domain:app-state-widget-v-states state))))
+           action)
+          (clicked
+           (%focus-clicked-widget composition state clicked x y))
+          (t
+           (when widget
+             (setf (gethash :screen-selection-id
+                            (ntop.app.domain:app-state-widget-v-states state))
+                   widget))
+           action))))))
 
 (defun %transition-select (state action)
   (let ((widget
