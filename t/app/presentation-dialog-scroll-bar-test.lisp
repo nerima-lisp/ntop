@@ -17,7 +17,7 @@
                 collect (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen x row)))
           'string))
 
-(defun %dialog-signal-screen (height signal-count)
+(defun %dialog-signal-screen (height signal-count &key selected-index)
   (let* ((sample (apply #'%f8b-process-sample
                         (loop for number from 1 to signal-count
                               collect (%f8b-process-signal
@@ -26,6 +26,9 @@
                   '(1) "worker" sample
                   (ntop.shared.application:make-application-config)))
          (screen (cl-tty-kit:make-screen 80 height)))
+    (when selected-index
+      (ntop.process.presentation:select-process-termination-dialog-choice
+       dialog sample selected-index))
     (%f8b-draw-termination-dialog screen 80 height dialog
                                   (ntop.shared.application:make-application-config)
                                   sample)
@@ -44,10 +47,21 @@
   (cl-weave:it "draws no help bar when the scroll range fits in the view"
     (let ((screen (%dialog-help-screen 100)))
       (cl-weave:expect (find #\█ (cl-tty-kit:screen-to-string screen)) :to-equal nil)))
-  (cl-weave:it "moves the signal list thumb with the selection"
-    (let ((screen (%dialog-signal-screen 8 20)))
-      (cl-weave:expect (find #\▲ (cl-tty-kit:screen-to-string screen)) :to-equal #\▲)
-      (cl-weave:expect (find #\█ (cl-tty-kit:screen-to-string screen)) :to-equal #\█)))
+  (cl-weave:it-each
+      ((0 "▲█   ▼") (10 "▲  █ ▼") (20 "▲   █▼"))
+      "moves the signal list thumb to choice ~D of 21"
+      (selected-index expected)
+    (let* ((screen (%dialog-signal-screen 8 20 :selected-index selected-index))
+           (x (position #\▲ (cl-tty-kit:screen-row-string screen 1))))
+      (cl-weave:expect (subseq (%dialog-column screen x 8) 1 7)
+                       :to-equal expected)
+      (cl-weave:expect (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen (1+ x) 1))
+                       :to-equal #\│)))
+  (cl-weave:it "keeps the whole signal message beside the scroll bar"
+    (let ((row (cl-tty-kit:screen-row-string (%dialog-signal-screen 12 20) 1)))
+      (cl-weave:expect
+       (not (null (search "│Kill process 'worker' with PID 1? Press ENTER to confirm.▲│" row)))
+       :to-be t)))
   (cl-weave:it "draws no signal bar when every choice fits"
     (let ((screen (%dialog-signal-screen 30 3)))
       (cl-weave:expect (find #\█ (cl-tty-kit:screen-to-string screen)) :to-equal nil))))

@@ -271,7 +271,8 @@
                        (if selected-p :selected
                          :normal))))
 
-(defun %process-termination-dialog-width (rectangle state message choices)
+(defun %process-termination-dialog-width (rectangle state message choices
+                                                    scroll-bar-width)
   (let* ((width (ntop.ui:rectangle-width rectangle))
          (longest-choice
           (loop
@@ -287,8 +288,8 @@
             (return (or longest 0))))
          (content-width
           (max 12
-               (+ 2 (ntop.ui:measure-table-text message))
-               (+ 2 longest-choice)
+               (+ 2 scroll-bar-width (ntop.ui:measure-table-text message))
+               (+ 2 scroll-bar-width longest-choice)
                (+ 2
                   (ntop.ui:measure-table-text
                    (if (eq (process-termination-dialog-state-mode state)
@@ -363,13 +364,19 @@
 (defun %draw-process-termination-dialog (target rectangle state sample)
   (let* ((choices (process-termination-dialog-choices state sample))
          (message (%process-termination-message state))
+         (height (ntop.ui:rectangle-height rectangle))
+         (visible-choice-count (min (length choices) (max 0 (- height 3))))
+         (scroll-bar-width
+          (if (and (eq (process-termination-dialog-state-mode state) :signals)
+                   (> (length choices) visible-choice-count))
+              1
+            0))
          (width
           (%process-termination-dialog-width rectangle
                                              state
                                              message
-                                             choices))
-         (height (ntop.ui:rectangle-height rectangle))
-         (visible-choice-count (min (length choices) (max 0 (- height 3))))
+                                             choices
+                                             scroll-bar-width))
          (box-height (+ 3 visible-choice-count))
          (x
           (+ (ntop.ui:rectangle-x rectangle)
@@ -380,6 +387,7 @@
              (max 0 (floor (- height box-height) 2))))
          (inner-x (1+ x))
          (inner-width (max 0 (- width 2)))
+         (text-width (max 0 (- inner-width scroll-bar-width)))
          (selection-state
           (process-termination-dialog-state-selection-state state))
          (selected-index
@@ -395,7 +403,7 @@
       (%draw-dialog-line target
                          inner-x
                          (1+ y)
-                         inner-width
+                         text-width
                          message
                          :normal
                          t)
@@ -432,7 +440,7 @@
             (%draw-process-termination-choice target
                                               inner-x
                                               row-y
-                                              inner-width
+                                              text-width
                                               choice
                                               (= index selected-index))
             (push
