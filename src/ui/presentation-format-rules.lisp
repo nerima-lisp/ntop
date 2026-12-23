@@ -54,10 +54,10 @@
                       :sources
                       ("bottom 0.14.9 src/widgets/process_table/process_data.rs:123-129"
                        "bottom 0.14.9 src/widgets/process_table/process_data.rs:319-345"))
-    (:disk-capacity :precision
-                    0
+    (:disk-capacity :tiers
+                    ((1000 0) (100 1) (0 2))
                     :sources
-                    ("bottom 0.14.9 src/widgets/disk_table.rs:30-54"))
+                    ("bottom 0.15.0 src/utils/data_units.rs format_byte_decimal_values"))
     (:disk-io-rate :precision-threshold
                    1000000000
                    :precision-below

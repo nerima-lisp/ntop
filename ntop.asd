@@ -210,6 +210,7 @@
    (:file "t/ui/presentation-format-axes-test")
    (:file "t/ui/presentation-format-time-test")
    (:file "t/ui/presentation-format-values-test")
+   (:file "t/ui/presentation-disk-capacity-test")
    (:file "t/ui/presentation-theme-test")
    (:file "t/feature/battery/domain-types-test")
    (:file "t/feature/battery/domain-metrics-test")

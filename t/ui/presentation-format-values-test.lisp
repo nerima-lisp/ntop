@@ -70,10 +70,10 @@
                      expected))
                    (cl-weave:it-each
                     ((0 "0B" "0B" "0B") (1 "1B" "1B" "1B")
-                     (1024 "1KiB" "1KB" "1KB")
+                     (1024 "1KiB" "1KB" "1.02KB")
                      (1000000 "977KiB" "1MB" "1MB")
                      (1000000000 "954MiB" "1.0GB" "1GB")
-                     (1073741824 "1.0GiB" "1.1GB" "1GB"))
+                     (1073741824 "1.0GiB" "1.1GB" "1.07GB"))
                     "formats byte count ~A"
                     (bytes binary decimal disk)
                     (progn

@@ -95,13 +95,21 @@
         (format-scaled-value bytes :byte :decimal-prefixes precision)
       (format nil "~A~AB" number prefix))))
 
+(defun %format-trimmed-decimal (value places)
+  (let ((scale (expt 10 places)))
+    (multiple-value-bind (whole fraction) (floor (round (* value scale)) scale)
+      (if (zerop fraction)
+          (format nil "~D" whole)
+          (format nil "~D.~A"
+                  whole
+                  (string-right-trim "0" (format nil "~v,'0D" places fraction)))))))
+
 (defun format-disk-capacity (bytes)
-  (multiple-value-bind (number prefix)
-      (format-scaled-value bytes
-                           :byte
-                           :decimal-prefixes
-                           (format-rule-value :disk-capacity :precision))
-    (format nil "~A~AB" number prefix)))
+  (let* ((entry (format-prefix-entry :decimal-prefixes bytes))
+         (scaled (rational (/ (float bytes 1d0) (max 1 (second entry)))))
+         (places (second (find-if (lambda (tier) (>= scaled (first tier)))
+                                  (format-rule-value :disk-capacity :tiers)))))
+    (format nil "~A~AB" (%format-trimmed-decimal scaled places) (third entry))))
 
 (defun format-decimal-io-rate (bytes-per-second)
   (let* ((precision
