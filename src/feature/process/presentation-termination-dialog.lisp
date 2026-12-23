@@ -449,5 +449,14 @@
                                           :kill-choice
                                           :value
                                           index)
-             areas))))
+             areas))
+          (ntop.ui:draw-scroll-bar
+           target
+           (ntop.ui:make-rectangle :x x
+                                   :y (1+ y)
+                                   :width (max 0 (1- width))
+                                   :height (max 0 (- box-height 2)))
+           (length choices)
+           visible-choice-count
+           (ntop.ui:table-state-selected-index selection-state))))
       (nreverse areas))))

@@ -202,6 +202,8 @@
         (+ max-text-width (mod (- columns max-text-width) 2)))))
 
 
+(defvar *screen-table-theme* :default)
+
 (defun %help-write (target x y text style)
   (when (plusp (length text))
     (cl-tty-kit:screen-write-string target x y text :style style)))
@@ -231,25 +233,6 @@
                     (max 0 (- width (ntop.ui:measure-table-text visible)))
                     :initial-element #\Space)
                    style))))
-
-(defun %help-draw-scrollbar
-    (target rectangle max-scroll-index viewport-length position style)
-  (let* ((x (+ (ntop.ui:rectangle-x rectangle)
-               (ntop.ui:rectangle-width rectangle)
-               -2))
-         (y (1+ (ntop.ui:rectangle-y rectangle)))
-         (height (max 0 (- (ntop.ui:rectangle-height rectangle) 2))))
-    (when (and (> max-scroll-index viewport-length) (> height 2))
-      (let* ((thumb-length
-              (max 1 (floor (* height viewport-length)
-                            (+ max-scroll-index viewport-length))))
-             (thumb-range (max 0 (- height thumb-length 2)))
-             (thumb-offset (floor (* position thumb-range) max-scroll-index)))
-        (%help-write target x y "▲" style)
-        (%help-write target x (+ y height -1) "▼" style)
-        (loop for row from (+ y 1 thumb-offset)
-              below (+ y 1 thumb-offset thumb-length)
-              do (%help-write target x row "█" style))))))
 
 (defun %help-draw-search-line
     (target x y width state title-style text-style selected-style)
@@ -372,10 +355,14 @@
                               title-style
                               text-style
                               selected-style))
-                           (%help-draw-scrollbar target
-                                                 rectangle
-                                                 max-scroll-index
-                                                 content-height
-                                                 offset
-                                                 text-style))
+                           (let ((*screen-table-theme* theme))
+                             (ntop.ui:draw-scroll-bar
+                              target
+                              (ntop.ui:make-rectangle :x x
+                                                      :y (1+ y)
+                                                      :width (max 0 (1- width))
+                                                      :height (max 0 (- height 2)))
+                              max-scroll-index
+                              content-height
+                              offset)))
                          nil))

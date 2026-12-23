@@ -247,7 +247,6 @@
                                      :style
                                      style))))))
 
-(defvar *screen-table-theme* :default)
 (progn
   (defun %screen-no-color-p (&optional (value (uiop:getenv "NO_COLOR")))
     (and value (plusp (length value))))
