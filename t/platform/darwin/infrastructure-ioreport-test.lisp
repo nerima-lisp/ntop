@@ -112,7 +112,8 @@
     (cl-weave:with-mocked-functions
       (((symbol-function
          'ntop.platform.darwin::%read-ioreport-cpu-performance-state-data)
-        (lambda ()
+        (lambda (cache)
+          (declare (ignore cache))
           (case read-mode
             (:failure (error "IOReport sampling failed."))
             (:missing '((0 (("P0" . 1)) nil)))
@@ -121,6 +122,7 @@
       (labels ((read-data ()
                  (setf value :unset failure :unset)
                  (ntop.platform.darwin::read-darwin-cpu-performance-state-data
+                  (ntop.platform.darwin::make-ioreport-cpu-session-cache)
                   (lambda (data) (setf value data))
                   (lambda (reason) (setf failure reason)))))
         (read-data)
@@ -424,7 +426,8 @@
                        sample-count 0
                        released nil)
                  (handler-case
-                     (ntop.platform.darwin::%read-ioreport-cpu-performance-state-data)
+                     (ntop.platform.darwin::%read-ioreport-cpu-performance-state-data
+                      (ntop.platform.darwin::make-ioreport-cpu-session-cache))
                    (error () :failed))))
         (dolist (case
                  '((:group-null :failed (2))

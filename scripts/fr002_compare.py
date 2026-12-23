@@ -54,9 +54,11 @@ def _lisp_probe_form():
   (format t "FR002_READY~%")
   (force-output)
   (read-line *standard-input* nil)
-  (loop for sample-index from 1 to 5
+  (loop with session-cache = (ntop.platform.darwin::make-ioreport-cpu-session-cache)
+        for sample-index from 1 to 5
         do (sleep 0.95d0)
         do (ntop.platform.darwin::read-darwin-cpu-performance-state-data
+            session-cache
             (lambda (data)
               (format t
                       "FR002_STATUS~C~D~Cavailable~%"

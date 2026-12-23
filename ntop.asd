@@ -227,6 +227,7 @@
    (:file "t/feature/cpu/presentation-test")
    (:file "t/feature/cpu/presentation-legend-test")
    (:file "t/platform/darwin/infrastructure-ioreport-test")
+   (:file "t/platform/darwin/infrastructure-ioreport-reuse-test")
    (:file "t/feature/disk/domain-types-test")
    (:file "t/feature/disk/domain-metrics-test")
    (:file "t/feature/disk/domain-sorting-test")

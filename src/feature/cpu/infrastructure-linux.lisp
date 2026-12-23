@@ -185,5 +185,5 @@
         (funcall on-value source))))
 
 #+linux
-(defun read-platform-cpu-source-sample (on-value on-unavailable)
-  (read-linux-cpu-source-sample on-value on-unavailable))
+(defun make-platform-cpu-source-reader ()
+  #'read-linux-cpu-source-sample)

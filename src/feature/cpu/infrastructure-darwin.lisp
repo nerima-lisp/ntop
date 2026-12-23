@@ -166,7 +166,7 @@
     (loop for index below 3 collect (nth index values))))
 
 #+darwin
-(defun read-platform-cpu-source-sample (on-value on-unavailable)
+(defun %read-darwin-cpu-source-sample (session-cache on-value on-unavailable)
   (%read-darwin-processor-cpu-load-info
    (lambda (processor-count octets)
      (multiple-value-bind (sample failure)
@@ -175,8 +175,9 @@
               (%make-darwin-cpu-source-sample
                (decode-darwin-processor-cpu-load-info octets processor-count)
                (%darwin-load-average-values)
-               (function
-                ntop.platform.darwin::read-darwin-cpu-performance-state-data))
+               (lambda (on-data on-data-unavailable)
+                 (ntop.platform.darwin::read-darwin-cpu-performance-state-data
+                  session-cache on-data on-data-unavailable)))
               nil)
            (error (condition) (values nil condition)))
        (if failure
@@ -185,3 +186,10 @@
    (lambda (reason)
      (declare (ignore reason))
      (funcall on-unavailable :read-failed))))
+
+#+darwin
+(defun make-platform-cpu-source-reader ()
+  (let ((session-cache
+          (ntop.platform.darwin::make-ioreport-cpu-session-cache)))
+    (lambda (on-value on-unavailable)
+      (%read-darwin-cpu-source-sample session-cache on-value on-unavailable))))

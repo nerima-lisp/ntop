@@ -205,73 +205,109 @@
 (defun %ioreport-sleep (seconds)
   (sleep seconds))
 
+(defstruct (ioreport-cpu-session
+            (:constructor %make-ioreport-cpu-session (subscription channels tables))
+            (:copier nil))
+  (subscription nil :read-only t)
+  (channels nil :read-only t)
+  (tables nil :read-only t))
+
+(defstruct (ioreport-cpu-session-cache
+            (:constructor make-ioreport-cpu-session-cache ())
+            (:copier nil))
+  (session nil))
+
+(defun %pmgr-dvfs-tables-reusable-p (tables)
+  (and (some #'cdr tables)
+       (notany (lambda (entry) (eq (cdr entry) :invalid)) tables)))
+
 #+darwin
-(defun %read-ioreport-cpu-performance-state-data ()
+(defun %release-ioreport-cpu-session (session)
+  (%cf-release (ioreport-cpu-session-subscription session))
+  (unless (cf-null-reference-p (ioreport-cpu-session-channels session))
+    (%cf-release (ioreport-cpu-session-channels session))))
+
+#+darwin
+(defun %subscribe-ioreport-cpu-channels (channels tables)
+  (sb-alien:with-alien ((subscribed-channels sb-alien:system-area-pointer))
+    (setf subscribed-channels (sb-sys:int-sap 0))
+    (let ((subscription
+            (%ioreport-create-subscription
+             (sb-sys:int-sap 0) channels (sb-alien:addr subscribed-channels) 0
+             (sb-sys:int-sap 0))))
+      (when (cf-null-reference-p subscription)
+        (unless (cf-null-reference-p subscribed-channels)
+          (%cf-release subscribed-channels))
+        (error "IOReport returned a null subscription."))
+      (%make-ioreport-cpu-session subscription subscribed-channels tables))))
+
+#+darwin
+(defun %open-ioreport-cpu-session ()
+  (sb-alien:load-shared-object "/usr/lib/libIOReport.dylib" :dont-save t)
   (let ((tables (%read-pmgr-dvfs-tables))
         (group nil)
         (subgroup nil))
     (unwind-protect
          (progn
            (setf group
-                 (ntop.platform.darwin::%cf-string-create-with-c-string
+                 (%cf-string-create-with-c-string
                   (sb-sys:int-sap 0) "CPU Stats" #x08000100))
            (setf subgroup
-                 (ntop.platform.darwin::%cf-string-create-with-c-string
+                 (%cf-string-create-with-c-string
                   (sb-sys:int-sap 0) "CPU Core Performance States" #x08000100))
            (%call-with-owned-cf-reference
             (%ioreport-copy-channels group subgroup 0 0 0)
             (lambda (channels)
               (%call-with-owned-cf-reference
-               (%cf-dictionary-create-mutable-copy
-                (sb-sys:int-sap 0) 0 channels)
+               (%cf-dictionary-create-mutable-copy (sb-sys:int-sap 0) 0 channels)
                (lambda (mutable-channels)
-                 (sb-alien:with-alien
-                     ((subscribed-channels sb-alien:system-area-pointer))
-                   (setf subscribed-channels (sb-sys:int-sap 0))
-                   (let ((subscription nil))
-                     (unwind-protect
-                          (progn
-                            (setf subscription
-                                  (%ioreport-create-subscription
-                                   (sb-sys:int-sap 0) mutable-channels
-                                   (sb-alien:addr subscribed-channels) 0
-                                   (sb-sys:int-sap 0)))
-                            (%call-with-owned-cf-reference
-                             subscription
-                             (lambda (subscription)
-                               (%call-with-owned-cf-reference
-                                (%ioreport-create-samples
-                                 subscription subscribed-channels
-                                 (sb-sys:int-sap 0))
-                                (lambda (previous)
-                                  (%ioreport-sleep 0.05d0)
-                                  (%call-with-owned-cf-reference
-                                   (%ioreport-create-samples
-                                    subscription subscribed-channels
-                                    (sb-sys:int-sap 0))
-                                   (lambda (current)
-                                     (%call-with-owned-cf-reference
-                                      (%ioreport-create-samples-delta
-                                       previous current (sb-sys:int-sap 0))
-                                      (lambda (delta)
-                                        (%ioreport-cpu-channel-data
-                                         delta tables))))))))))
-                       (unless (cf-null-reference-p subscribed-channels)
-                         (ntop.platform.darwin::%cf-release
-                          subscribed-channels))))))))))
+                 (%subscribe-ioreport-cpu-channels mutable-channels tables))))))
       (unless (cf-null-reference-p group)
-        (ntop.platform.darwin::%cf-release group))
+        (%cf-release group))
       (unless (cf-null-reference-p subgroup)
-        (ntop.platform.darwin::%cf-release subgroup)))))
+        (%cf-release subgroup)))))
 
 #+darwin
-(defun read-darwin-cpu-performance-state-data (on-value on-unavailable)
+(defun %sample-ioreport-cpu-session (session)
+  (labels ((create-samples ()
+             (%ioreport-create-samples
+              (ioreport-cpu-session-subscription session)
+              (ioreport-cpu-session-channels session)
+              (sb-sys:int-sap 0))))
+    (%call-with-owned-cf-reference
+     (create-samples)
+     (lambda (previous)
+       (%ioreport-sleep 0.05d0)
+       (%call-with-owned-cf-reference
+        (create-samples)
+        (lambda (current)
+          (%call-with-owned-cf-reference
+           (%ioreport-create-samples-delta previous current (sb-sys:int-sap 0))
+           (lambda (delta)
+             (%ioreport-cpu-channel-data
+              delta (ioreport-cpu-session-tables session))))))))))
+
+#+darwin
+(defun %read-ioreport-cpu-performance-state-data (cache)
+  (let ((session (or (ioreport-cpu-session-cache-session cache)
+                     (%open-ioreport-cpu-session)))
+        (reusable-p nil))
+    (setf (ioreport-cpu-session-cache-session cache) nil)
+    (unwind-protect
+         (let ((data (%sample-ioreport-cpu-session session)))
+           (setf reusable-p
+                 (%pmgr-dvfs-tables-reusable-p
+                  (ioreport-cpu-session-tables session)))
+           data)
+      (if reusable-p
+          (setf (ioreport-cpu-session-cache-session cache) session)
+          (%release-ioreport-cpu-session session)))))
+
+#+darwin
+(defun read-darwin-cpu-performance-state-data (cache on-value on-unavailable)
   (multiple-value-bind (data failure)
       (handler-case
-          (progn
-            (sb-alien:load-shared-object "/usr/lib/libIOReport.dylib"
-                                         :dont-save t)
-            (values (%read-ioreport-cpu-performance-state-data) nil))
+          (values (%read-ioreport-cpu-performance-state-data cache) nil)
         (error (condition) (values nil condition)))
     (cond
       (failure (funcall on-unavailable :private-api-unavailable))

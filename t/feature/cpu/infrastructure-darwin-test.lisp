@@ -143,10 +143,11 @@
           (lambda () '(1d0 2d0 3d0)))
          ((symbol-function
            'ntop.platform.darwin::read-darwin-cpu-performance-state-data)
-          (lambda (on-value on-unavailable)
-            (declare (ignore on-unavailable))
+          (lambda (session-cache on-value on-unavailable)
+            (declare (ignore session-cache on-unavailable))
             (funcall on-value performance-state-data))))
-      (ntop.cpu.infrastructure::read-platform-cpu-source-sample
+      (funcall
+       (ntop.cpu.infrastructure::make-platform-cpu-source-reader)
        (lambda (value) (setf sample value))
        (lambda (reason) (setf failure reason)))
       (let ((cores (and sample
@@ -346,7 +347,8 @@
                                     :initial-element 0)))))))
       (labels ((read-cpu ()
                  (setf failure nil)
-                 (ntop.cpu.infrastructure::read-platform-cpu-source-sample
+                 (funcall
+                  (ntop.cpu.infrastructure::make-platform-cpu-source-reader)
                   (lambda (sample) (declare (ignore sample)))
                   (lambda (reason) (setf failure reason)))))
         (read-cpu)

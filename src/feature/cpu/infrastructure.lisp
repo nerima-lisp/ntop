@@ -42,7 +42,7 @@
   baseline)
 
 (defun make-cpu-collector (&key
-                           (source-reader #'read-platform-cpu-source-sample)
+                           (source-reader (make-platform-cpu-source-reader))
                            clock)
   (unless (functionp source-reader)
     (error "SOURCE-READER must be a function, got ~S." source-reader))
