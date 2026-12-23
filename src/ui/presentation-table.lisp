@@ -29,6 +29,7 @@
                          sort-column
                          (sort-order :ascending)
                          (selectable-p t)
+                         (scroll-bar-p nil)
                          (focused-p t)
                          (show-current-entry-when-unfocused-p t))))
   columns
@@ -40,6 +41,7 @@
   sort-column
   sort-order
   selectable-p
+  scroll-bar-p
   focused-p
   show-current-entry-when-unfocused-p)
 
@@ -163,13 +165,17 @@
                      title-height
                      header-height
                      table-gap-height)))
+         (content-width
+           (if (table-config-scroll-bar-p config)
+               (max 0 (1- (rectangle-width rectangle)))
+               (rectangle-width rectangle)))
          (selected-index
            (progn
              (table-visible-window state (length row-list) body-height)
              (table-state-selected-index state)))
          (layout
            (compute-table-layout columns
-                                 (rectangle-width rectangle)
+                                 content-width
                                  :right-to-left-p
                                  (table-config-right-to-left-p config)
                                  :rows
@@ -249,7 +255,7 @@
                     target
                     (make-rectangle :x (rectangle-x rectangle)
                                     :y y
-                                    :width (rectangle-width rectangle)
+                                    :width content-width
                                     :height 1)
                     :selected))
                  (dolist (column-layout layout)
@@ -276,6 +282,15 @@
                                            row-index
                                            :select-row)
                          areas)))))
+    (when (table-config-scroll-bar-p config)
+      (draw-scroll-bar target
+                       (make-rectangle :x (rectangle-x rectangle)
+                                       :y body-y
+                                       :width (rectangle-width rectangle)
+                                       :height body-height)
+                       (length row-list)
+                       body-height
+                       (table-state-selected-index state)))
     (nreverse areas)))
 
 (define-widget :table

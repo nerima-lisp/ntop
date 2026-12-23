@@ -195,6 +195,7 @@
                                  *disk-table-columns-with-free-percent*
                                  *disk-table-columns*)
                              :title title
+                             :scroll-bar-p t
                              :show-header-p show-header-p
                              :empty-message empty-message
                              :sort-column sort-column

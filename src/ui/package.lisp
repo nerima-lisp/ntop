@@ -41,6 +41,7 @@
    #:table-config-title #:table-config-show-header-p #:table-config-empty-message
    #:table-config-show-scroll-position-p #:table-config-right-to-left-p
    #:table-config-sort-column #:table-config-sort-order #:table-config-selectable-p
+   #:table-config-scroll-bar-p #:scroll-bar-thumb #:scroll-bar-cells #:draw-scroll-bar
    #:table-config-focused-p #:table-config-show-current-entry-when-unfocused-p #:table-state
    #:make-table-state #:table-state-selected-index #:table-state-scroll-offset
    #:format-table-title #:table-visible-window #:move-table-selection #:draw-table

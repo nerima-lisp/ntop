@@ -94,6 +94,7 @@
         (basic-p (process-table-config-basic-p config)))
     (ntop.ui:make-table-config
      :columns columns
+     :scroll-bar-p t
      :title (unless basic-p " Processes ")
      :show-header-p t
      :empty-message "No data"
@@ -114,7 +115,8 @@
                               (display-rows (%process-table-display-rows config rows))
                               (layout
                                (ntop.ui:compute-table-layout columns
-                                                             (ntop.ui:rectangle-width rectangle)
+                                                             (max 0 (1- (ntop.ui:rectangle-width
+                                                                         rectangle)))
                                                              :rows
                                                              display-rows))
                               (render-columns (%process-table-hard-columns columns layout))

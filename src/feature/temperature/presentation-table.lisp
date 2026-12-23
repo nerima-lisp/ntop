@@ -53,6 +53,7 @@
   (ntop.ui:make-table-config :columns
                              (%temperature-table-columns temperature-unit)
                              :title title
+                             :scroll-bar-p t
                              :show-header-p show-header-p
                              :empty-message empty-message
                              :sort-column sort-column

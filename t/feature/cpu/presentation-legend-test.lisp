@@ -63,7 +63,7 @@
        :to-equal "     ")
       (cl-weave:expect
        (subseq (cl-tty-kit:screen-row-string screen 3) 1 6)
-       :to-equal "All  ")
+       :to-equal "All ▲")
       (cl-weave:expect
        (ntop.ui:clickable-area-action (first areas))
        :to-be

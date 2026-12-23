@@ -102,7 +102,7 @@
                           #\┘))
        (cl-weave:expect graph-right :to-equal 26))))
  (cl-weave:it-each
- ((80 24 47 5 (1 2 3 4) ("CPU  " "All  " "AVG  " "0    "))
+ ((80 24 47 5 (1 2 3 4) ("CPU  " "All ▲" "AVG █" "0   ▼"))
   (160 48 92 14 (1 2 3 4 5 6)
    ("CPU    Use    " "              " "All           "
     "AVG    48%    " "CPU0   35%    " "CPU1   62%    ")))

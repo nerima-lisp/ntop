@@ -19,7 +19,7 @@
              (- y (%cpu-legend-target-body-y target))))
          (output-y
           (+ y
-             (if (member role '(:normal :selected) :test #'eq)
+             (if (member role '(:normal :selected :scroll-bar) :test #'eq)
                  (%cpu-legend-target-body-row-offset target)
                  0)))
          (style
@@ -214,7 +214,7 @@
            :height (max 0 (- inner-height body-row-offset))))
          (width (ntop.ui:rectangle-width inner-rectangle)))
     (multiple-value-bind (columns rows)
-        (%cpu-legend-view sample config width)
+        (%cpu-legend-view sample config (max 0 (1- width)))
       (when columns
         (let* ((title-height 0)
                (header-p (and sample (> (ntop.ui:rectangle-height inner-rectangle) 1)))
@@ -242,6 +242,7 @@
                    inner-rectangle
                    state
                    (ntop.ui:make-table-config :columns columns
+                                              :scroll-bar-p t
                                               :selectable-p t
                                               :focused-p t
                                               :show-current-entry-when-unfocused-p t
