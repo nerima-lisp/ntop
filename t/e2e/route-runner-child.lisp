@@ -445,6 +445,8 @@
                             (string= action-name "Choose kill action"))
                         (setf passed
                               (and alive
+                                   (or (string= action-name "Choose kill action")
+                                       (%route-dashboard-without-modal-p after))
                                    (or (not dialog-after)
                                        (and (string= action-name "Choose kill action")
                                             (not changed)
