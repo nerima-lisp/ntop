@@ -299,8 +299,7 @@
          (normal-style
            (ntop.ui:presentation-theme-style :default :border))
          (selected-style
-           (ntop.ui:presentation-theme-style :default :highlighted-border))
-         (expanded-config (%wp12b-screen-default-config)))
+           (ntop.ui:presentation-theme-style :default :highlighted-border)))
     (multiple-value-bind (areas screen)
         (%wp12b-screen-render 80 24 :state state)
       (cl-weave:expect
@@ -334,12 +333,12 @@
              (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 46 0)))
        :to-equal
        (list normal-style selected-style)))
-    (setf (ntop.shared.application:application-config-expanded-p expanded-config) t
+    (setf (ntop.app.domain:app-state-expanded-p state) t
           (gethash :screen-selection-id
                    (ntop.app.domain:app-state-widget-v-states state))
           :cpu)
     (multiple-value-bind (areas screen)
-        (%wp12b-screen-render 80 24 :state state :config expanded-config)
+        (%wp12b-screen-render 80 24 :state state)
       (declare (ignore areas))
       (cl-weave:expect
        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
@@ -348,7 +347,7 @@
                    (ntop.app.domain:app-state-widget-v-states state))
           :cpu-legend)
     (multiple-value-bind (areas screen)
-        (%wp12b-screen-render 80 24 :state state :config expanded-config)
+        (%wp12b-screen-render 80 24 :state state)
       (declare (ignore areas))
       (cl-weave:expect
        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))

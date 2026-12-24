@@ -141,6 +141,26 @@
                         selected-p
                         nil))))
 
+(defun %screen-draw-expanded-hint (target rectangle style)
+  "Write the way out of the expanded view, right aligned, over the top border.
+
+A frame narrower than the hint keeps its tail. A null STYLE keeps the style of
+each cell the hint covers."
+  (let* ((hint " Esc to go back ")
+         (inner (max 0 (- (ntop.ui:rectangle-width rectangle) 2)))
+         (length (min inner (length hint)))
+         (start (- (length hint) length))
+         (x (+ (ntop.ui:rectangle-x rectangle) 1 (- inner length)))
+         (y (ntop.ui:rectangle-y rectangle)))
+    (when (plusp (ntop.ui:rectangle-height rectangle))
+      (dotimes (offset length)
+        (cl-tty-kit:screen-write-string
+         target (+ x offset) y
+         (string (char hint (+ start offset)))
+         :style (or style
+                    (cl-tty-kit:cell-style
+                     (cl-tty-kit:screen-cell target (+ x offset) y))))))))
+
 (defun %screen-draw-widget (target widget
                                    rectangle
                                    selected-p
@@ -267,6 +287,20 @@
         (%screen-draw-frame target (second cpu-frame-rectangles) config
                             (or expanded-p
                                 (eq widget-selection-id :cpu-legend))))
+      (when (and expanded-p (not *screen-background-only-p*))
+        (let ((table-p (member widget '(:process-table :disk :temperature)
+                               :test #'eq)))
+          (%screen-draw-expanded-hint
+           target
+           (cond
+             (sort-layout (third sort-layout))
+             (cpu-frame-rectangles (first cpu-frame-rectangles))
+             (old-network-legend-p (first (first frame-rectangles)))
+             (t body-rectangle))
+           (unless table-p
+             (%screen-style (ntop.shared.application:application-config-theme
+                             config)
+                            :widget-title)))))
       (setf clickable-areas
             (nconc clickable-areas
                    (when (and (plusp (ntop.ui:rectangle-width rectangle))
