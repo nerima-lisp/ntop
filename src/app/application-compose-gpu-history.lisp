@@ -30,12 +30,12 @@
                (ntop.shared.application:application-config-theme
                 (application-composition-config composition))))
              :gpu-colors))
-           (device-totals
-            (application-composition-gpu-memory-device-totals composition))
+           (view (%composition-view composition))
+           (device-totals (composition-view-gpu-memory-device-totals view))
            (series nil)
            (styles nil)
            (total-bytes 0))
-      (loop for key across (application-composition-history-keys composition)
+      (loop for key across (composition-view-history-keys view)
             when (and (eq (first key) :gpu-memory) (eq (second key) :used))
               do (let ((samples (%history-samples-for composition key))
                        (style (and colors

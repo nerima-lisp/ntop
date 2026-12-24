@@ -20,7 +20,9 @@
   latest-snapshot
   frozen-snapshot
   frozen-previous-process-sample
+  frozen-view
   shown-unix-time
+  shown-unavailability-reasons
   previous-disk-sample
   previous-process-sample
   latest-process-sample
@@ -35,6 +37,32 @@
   render
   on-snapshot
   on-action)
+(defstruct composition-view
+  history-keys
+  network-samples
+  gpu-memory-device-totals
+  disk-rows)
+(defun %live-composition-view (composition)
+  (make-composition-view
+   :history-keys (application-composition-history-keys composition)
+   :network-samples (application-composition-network-samples composition)
+   :gpu-memory-device-totals
+   (application-composition-gpu-memory-device-totals composition)
+   :disk-rows (application-composition-disk-rows composition)))
+(defun %composition-view (composition)
+  "Return the collected data to draw, which stands still while paused."
+  (or (application-composition-frozen-view composition)
+      (%live-composition-view composition)))
+(defun %copy-live-composition-view (composition)
+  (let* ((view (%live-composition-view composition))
+         (totals (make-hash-table :test (function equal))))
+    (maphash (lambda (id total) (setf (gethash id totals) total))
+             (composition-view-gpu-memory-device-totals view))
+    (make-composition-view
+     :history-keys (copy-seq (composition-view-history-keys view))
+     :network-samples (copy-seq (composition-view-network-samples view))
+     :gpu-memory-device-totals totals
+     :disk-rows (composition-view-disk-rows view))))
 (defun %make-composition-history-store (config)
   (let ((interval
           (/ (ntop.shared.application:application-config-rate-ms config)
@@ -122,7 +150,9 @@
                    nil)
                (application-composition-frozen-previous-process-sample composition)
                (and paused-p
-                    (application-composition-previous-process-sample composition)))
+                    (application-composition-previous-process-sample composition))
+               (application-composition-frozen-view composition)
+               (and paused-p (%copy-live-composition-view composition)))
          (map nil
               (lambda (store)
                 (if paused-p
@@ -189,6 +219,7 @@
           (ntop.app.domain:app-state-paused-p state) nil
           (application-composition-frozen-snapshot composition) nil
           (application-composition-frozen-previous-process-sample composition) nil
+          (application-composition-frozen-view composition) nil
           (application-composition-previous-disk-sample composition) nil
           (application-composition-previous-process-sample composition) nil
           (application-composition-latest-process-sample composition) nil
@@ -255,7 +286,8 @@
         (application-composition-frozen-snapshot composition)
         (application-composition-latest-snapshot composition)))
   (defun %history-series-for (composition group kind)
-    (loop for key across (application-composition-history-keys composition)
+    (loop for key across (composition-view-history-keys
+                          (%composition-view composition))
           when (and (eq (first key) group) (eq (second key) kind))
             collect (ntop.ui:make-chart-series :name
                                                (gethash key
@@ -342,8 +374,7 @@
                   (gethash key (application-composition-history-names composition))
                   record
                   nil))
-      (when (or sample (not (application-composition-paused-p composition)))
-        (setf (application-composition-disk-rows composition) rows))
+      (setf (application-composition-disk-rows composition) rows)
       (when sample
         (setf (application-composition-previous-disk-sample composition)
               (ntop.disk.domain:carry-missing-disk-devices

@@ -127,8 +127,8 @@
 
 (defun %disk-table-rates (composition snapshot)
   (loop for row in (ntop.app.presentation::%screen-disk-rows
-                    (ntop.app.application::application-composition-disk-rows
-                     composition)
+                    (ntop.app.application::composition-view-disk-rows
+                     (ntop.app.application::%composition-view composition))
                     snapshot)
         collect (list (getf row :read-rate) (getf row :write-rate))))
 
@@ -159,7 +159,9 @@
     (let ((composition (%make-composition-test-instance))
           (snapshot (ntop.app.domain:make-collection-snapshot :sampled-at 3d0)))
       (%record-disk-history-range composition 0 2 '("/dev/disk4s1" "disk4"))
-      (setf (ntop.app.application::application-composition-paused-p composition) t)
+      (funcall (ntop.app.application:application-composition-on-action composition)
+               (ntop.app.domain:make-app-state :selected-widget :disks)
+               (ntop.app.domain:make-app-action :kind :pause))
       (%record-missing-disk-sample composition 3)
       (cl-weave:expect (%disk-table-rates composition snapshot)
                        :to-equal '((8388608d0 8388608d0)))))

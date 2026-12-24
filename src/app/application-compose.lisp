@@ -67,7 +67,7 @@
                  :unavailability-reason
                  (ntop.app.application:application-unavailability-reason reasons :gpu)))
      (cons :network (%network-visible-samples composition))
-     (cons :disks (application-composition-disk-rows composition))
+     (cons :disks (composition-view-disk-rows (%composition-view composition)))
      (cons :disk-io-graph
            (list :read
                  (%history-series-for composition :disk-io :read)
@@ -89,7 +89,8 @@
     (let* ((store
             (gethash '(:network :window)
                      (application-composition-history-index composition)))
-           (samples (application-composition-network-samples composition)))
+           (samples (composition-view-network-samples
+                     (%composition-view composition))))
       (if store
           (multiple-value-bind (start end)
               (ntop.shared.domain:history-current-window store)
@@ -220,6 +221,12 @@
           current-time-unix-seconds)
       (setf (application-composition-shown-unix-time composition)
             current-time-unix-seconds)))
+(defun %composition-shown-unavailability-reasons (composition reasons)
+  "Return the unavailability reasons to draw, which stand still while paused."
+  (if (application-composition-paused-p composition)
+      (application-composition-shown-unavailability-reasons composition)
+      (setf (application-composition-shown-unavailability-reasons composition)
+            reasons)))
 (defun %render-application-composition (composition state
                                                     config
                                                     snapshot
@@ -246,6 +253,9 @@
             snapshot))
          (current-time-unix-seconds
           (%composition-shown-unix-time composition current-time-unix-seconds))
+         (unavailability-reasons
+          (%composition-shown-unavailability-reasons
+           composition unavailability-reasons))
          (screen (%new-composition-screen composition columns rows))
          (help-active-p (%help-dialog-p state))
          (ntop.app.presentation::*screen-selection-active-p*

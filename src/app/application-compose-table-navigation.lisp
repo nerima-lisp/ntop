@@ -64,7 +64,8 @@
     (ecase table
       (:disk
        (length (ntop.app.presentation::%screen-disk-rows
-                (application-composition-disk-rows composition) snapshot)))
+                (composition-view-disk-rows (%composition-view composition))
+                snapshot)))
       (:temperature
        (let ((sample
                (and snapshot
