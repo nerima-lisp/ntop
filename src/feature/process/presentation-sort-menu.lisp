@@ -99,9 +99,12 @@
                                                           row-y
                                                           width
                                                           choice
-                                                          (= index
-                                                             (ntop.ui:table-state-selected-index
-                                                              state)))
+                                                          (and
+                                                           (process-table-config-focused-p
+                                                            config)
+                                                           (= index
+                                                              (ntop.ui:table-state-selected-index
+                                                               state))))
                                (push
                                 (ntop.ui:make-clickable-area :rectangle
                                                              (ntop.ui:make-rectangle

@@ -1,0 +1,218 @@
+(in-package #:ntop.test)
+
+(defun %panel-session-query (session)
+  (ntop.process.application:process-search-state-query
+   (ntop.process.presentation:process-search-field-state-application-state
+    (gethash :process-search (%table-session-states session)))))
+
+(defun %panel-session-search-open-p (session)
+  (and (%table-session-find-text session :process "> ") t))
+
+(defun %panel-session-list-open-p (session)
+  (and (%table-session-areas-in session :process :sort-choice) t))
+
+(defun %panel-session-choice-highlighted-p (session key)
+  (let ((rectangle
+          (ntop.ui:clickable-area-rectangle
+           (find key (%table-session-areas-in session :process :sort-choice)
+                 :key #'ntop.ui:clickable-area-value))))
+    (equal (cl-tty-kit:cell-style
+            (cl-tty-kit:screen-cell (%table-session-screen session)
+                                    (ntop.ui:rectangle-x rectangle)
+                                    (ntop.ui:rectangle-y rectangle)))
+           (ntop.ui:presentation-theme-style :default :selected-text))))
+
+(defun %panel-session-list-index (session)
+  (ntop.ui:table-state-selected-index
+   (gethash :process-sort (%table-session-states session))))
+
+(defun %panel-session-click-widget (session widget)
+  (let ((rectangle (%table-session-widget-rectangle session widget)))
+    (%table-session-mouse session "left-button-down"
+                          (ntop.ui:rectangle-x rectangle)
+                          (ntop.ui:rectangle-y rectangle))))
+
+(defun %panel-session-click-search (session)
+  (multiple-value-bind (x y) (%table-session-find-text session :process "> ")
+    (%table-session-mouse session "left-button-down" x y)))
+
+(defun %open-panel-session (keys &rest arguments)
+  (let ((session (apply #'%open-table-session :process arguments)))
+    (apply #'%table-session-press session keys)))
+
+(cl-weave:describe "Click beside an open process panel"
+  (cl-weave:it-each
+      ((:disks :disks) (:temperature :temperature) (:cpu-legend :cpu)
+       (:process :process))
+      "moves the keys from the search box to the clicked ~A row"
+      (widget selected-widget)
+    (let ((session (%open-panel-session '("/" "p"))))
+      (%table-session-click session widget :select-row 3)
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal (list selected-widget widget))
+      (cl-weave:expect (%table-session-index session widget) :to-equal 3)
+      (%table-session-press session "j" "x")
+      (cl-weave:expect (%table-session-index session widget) :to-equal 4)
+      (cl-weave:expect (%panel-session-query session) :to-equal "p")
+      (cl-weave:expect (%panel-session-search-open-p session) :to-be t)))
+  (cl-weave:it-each
+      ((:disks :disks) (:temperature :temperature) (:cpu-legend :cpu)
+       (:process :process))
+      "moves the keys from the sort list to the clicked ~A row"
+      (widget selected-widget)
+    (let* ((session (%open-panel-session '("s")))
+           (index (%panel-session-list-index session)))
+      (%table-session-click session widget :select-row 3)
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal (list selected-widget widget))
+      (cl-weave:expect (%table-session-index session widget) :to-equal 3)
+      (%table-session-press session "j" "Enter")
+      (cl-weave:expect (%table-session-index session widget) :to-equal 4)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal index)
+      (cl-weave:expect (%panel-session-list-open-p session) :to-be t)))
+  (cl-weave:it-each
+      (("/") ("s"))
+      "focuses a graph clicked after ~A"
+      (key)
+    (let ((session (%open-panel-session (list key))))
+      (%panel-session-click-widget session :network)
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal '(:network :network))
+      (cl-weave:expect
+       (ntop.app.domain:app-state-active-dialog (%table-session-state session))
+       :to-be nil)))
+  (cl-weave:it-each
+      (("/") ("s"))
+      "sorts Disks when its header is clicked after ~A"
+      (key)
+    (let ((session (%open-panel-session (list key))))
+      (%table-session-click session :disks :sort-column :total)
+      (cl-weave:expect
+       (%table-session-sorted-p session :disks "Total(t)▼" "disk39") :to-be t)))
+  (cl-weave:it "returns the keys to the search box when it is clicked"
+    (let ((session (%open-panel-session '("/" "p"))))
+      (%table-session-click session :disks :select-row 1)
+      (%panel-session-click-search session)
+      (%table-session-press session "r")
+      (cl-weave:expect (%panel-session-query session) :to-equal "pr")
+      (cl-weave:expect (%table-session-index session :disks) :to-equal 1)
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal '(:process :process))
+      (%table-session-click session :process :select-row 1)
+      (%table-session-press session "/" "o")
+      (cl-weave:expect (%panel-session-query session) :to-equal "pro")))
+  (cl-weave:it "selects the clicked sort choice and applies it with Enter"
+    (let ((session (%open-panel-session '("s"))))
+      (%table-session-click session :process :sort-choice :memory)
+      (cl-weave:expect (%panel-session-list-open-p session) :to-be t)
+      (%table-session-click session :disks :select-row 1)
+      (%table-session-click session :process :sort-choice :pid)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal 0)
+      (%table-session-press session "Enter")
+      (cl-weave:expect (%panel-session-list-open-p session) :to-be nil)
+      (cl-weave:expect
+       (not (null (%table-session-find-text session :process "PID(p)▲")))
+       :to-be t)))
+  (cl-weave:it-each
+      (("/") ("s"))
+      "closes the panel opened by ~A with Escape only from Processes"
+      (key)
+    (let ((session (%open-panel-session (list key))))
+      (flet ((open-p ()
+               (or (%panel-session-search-open-p session)
+                   (%panel-session-list-open-p session))))
+        (%table-session-click session :disks :select-row 1)
+        (%table-session-press session "Escape")
+        (cl-weave:expect (open-p) :to-be t)
+        (%table-session-click session :process :select-row 1)
+        (%table-session-press session "Escape")
+        (cl-weave:expect (open-p) :to-be nil))))
+  (cl-weave:it "keeps Processes expanded when Escape closes its panel"
+    (let ((session (%open-panel-session '("e" "/"))))
+      (%table-session-click session :process :select-row 1)
+      (%table-session-press session "Escape")
+      (cl-weave:expect (%panel-session-search-open-p session) :to-be nil)
+      (cl-weave:expect
+       (ntop.app.domain:app-state-expanded-p (%table-session-state session))
+       :to-be t)
+      (%table-session-press session "Escape")
+      (cl-weave:expect
+       (ntop.app.domain:app-state-expanded-p (%table-session-state session))
+       :to-be nil)))
+  (cl-weave:it "closes the sort list with s from the table"
+    (let ((session (%open-panel-session '("s"))))
+      (%table-session-click session :process :select-row 1)
+      (%table-session-press session "s")
+      (cl-weave:expect (%panel-session-list-open-p session) :to-be nil)
+      (cl-weave:expect
+       (ntop.app.domain:app-state-active-dialog (%table-session-state session))
+       :to-be nil)))
+  (cl-weave:it "keeps the search box and the sort list open together"
+    (let ((session (%open-panel-session '("s" "/" "p"))))
+      (flet ((both-open-p ()
+               (and (%panel-session-search-open-p session)
+                    (%panel-session-list-open-p session))))
+        (%table-session-click session :process :sort-choice :memory)
+        (cl-weave:expect (both-open-p) :to-be t)
+        (%table-session-click session :disks :select-row 1)
+        (cl-weave:expect (both-open-p) :to-be t)
+        (%panel-session-click-search session)
+        (%table-session-press session "r")
+        (cl-weave:expect (both-open-p) :to-be t)
+        (cl-weave:expect (%panel-session-query session) :to-equal "pr"))))
+  (cl-weave:it-each
+      (("/" nil) ("s" nil) ("/" t) ("s" t))
+      "highlights and pages the clicked table after ~A, basic ~A"
+      (key basic-p)
+    (let ((session (%open-panel-session (list key) :basic-p basic-p)))
+      (cl-weave:expect (%table-session-highlighted-p session :process "proc00")
+                       :to-be nil)
+      (%table-session-click session :process :select-row 0)
+      (cl-weave:expect (%table-session-highlighted-p session :process "proc00")
+                       :to-be t)
+      (let ((visible
+              (length (%table-session-areas-in session :process :select-row))))
+        (cl-weave:expect (< 1 visible 40) :to-be t)
+        (%table-session-press session "PageDown")
+        (cl-weave:expect (%table-session-index session :process)
+                         :to-equal visible))))
+  (cl-weave:it "highlights only the box or list that takes the keys"
+    (let ((session (%open-panel-session '("s"))))
+      (cl-weave:expect (%panel-session-choice-highlighted-p session :cpu-percent)
+                       :to-be t)
+      (%table-session-click session :disks :select-row 1)
+      (cl-weave:expect (%panel-session-choice-highlighted-p session :cpu-percent)
+                       :to-be nil))
+    (let ((session (%open-panel-session '("/"))))
+      (flet ((prompt-style ()
+               (multiple-value-bind (x y)
+                   (%table-session-find-text session :process "> ")
+                 (cl-tty-kit:cell-style
+                  (cl-tty-kit:screen-cell (%table-session-screen session)
+                                          x y)))))
+        (cl-weave:expect
+         (prompt-style)
+         :to-equal (ntop.ui:presentation-theme-style :default :table-header))
+        (%table-session-click session :disks :select-row 1)
+        (cl-weave:expect
+         (prompt-style)
+         :to-equal (ntop.ui:presentation-theme-style :default :text)))))
+  (cl-weave:it-each
+      (("Enter") ("Escape"))
+      "returns the keys to the table when ~A closes a clicked search box"
+      (key)
+    (let ((session (%open-panel-session '("/"))))
+      (%table-session-click session :process :select-row 1)
+      (%table-session-press session "s")
+      (%panel-session-click-search session)
+      (let ((index (%panel-session-list-index session)))
+        (%table-session-press session key "j")
+        (cl-weave:expect (%panel-session-search-open-p session) :to-be nil)
+        (cl-weave:expect (%panel-session-list-open-p session) :to-be t)
+        (cl-weave:expect (%panel-session-list-index session) :to-equal index)
+        (cl-weave:expect (%table-session-index session :process) :to-equal 2))))
+  (cl-weave:it "ignores a graph clicked in basic mode"
+    (let ((session (%open-panel-session '("/" "p") :basic-p t)))
+      (%panel-session-click-widget session :memory)
+      (%table-session-press session "r")
+      (cl-weave:expect (%panel-session-query session) :to-equal "pr"))))

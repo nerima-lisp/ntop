@@ -93,7 +93,7 @@
          (snapshot (%composition-current-snapshot composition)))
     (cond
       ((and (eq kind :search) (eq value :process))
-       (%ensure-process-search-field state config)
+       (%focus-process-search-field state config)
        t)
       ((and (eq kind :dialog) (eq value :process-sort))
        (%open-process-sort-dialog state config snapshot))

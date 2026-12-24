@@ -282,93 +282,82 @@
                (name
                 (and row (ntop.process.domain:process-row-name row))))
           (values pids name))))))
+(defun %screen-draw-process-sort-panel (target state config snapshot rectangle)
+  (multiple-value-bind (table-rectangle menu-rectangle table-pane menu-pane)
+      (%screen-process-sort-layout rectangle config)
+    (declare (ignore table-rectangle table-pane))
+    (multiple-value-bind (table-state process-config)
+        (%screen-process-widget-config
+         snapshot state config
+         (or (ntop.shared.application:application-config-expanded-p config)
+             (eq (ntop.app.application::focused-process-panel state)
+                 :process-sort))
+         (%screen-process-sort-state config state))
+      (declare (ignore table-state))
+      (let ((stored-state
+              (gethash :process-sort
+                       (ntop.app.domain:app-state-widget-v-states state))))
+        (cons
+         (ntop.ui:make-clickable-area
+          :rectangle menu-pane :action :process-panel :value :process-sort)
+         (ntop.ui:draw-widget
+          :process-sort-menu target menu-rectangle
+          (if (typep stored-state 'ntop.ui:table-state)
+              stored-state
+              (ntop.process.presentation:make-process-sort-menu-state
+               process-config))
+          process-config nil))))))
+
+(defun %screen-draw-process-search-panel (target state config rectangle)
+  (cons
+   (ntop.ui:make-clickable-area
+    :rectangle rectangle :action :process-panel :value :process-search)
+   (ntop.ui:draw-widget
+    :process-search target rectangle
+    (gethash :process-search (ntop.app.domain:app-state-widget-v-states state))
+    config nil)))
+
+(defun %screen-draw-process-panels (target state config snapshot columns rows)
+  (let* ((search-p
+           (ntop.app.application::process-panel-open-p state :process-search))
+         (sort-p
+           (ntop.app.application::process-panel-open-p state :process-sort))
+         (placement
+           (and (or search-p sort-p)
+                (cdr (assoc :process
+                            (nth-value
+                             0
+                             (%screen-layout-placements
+                              columns rows state
+                              (%screen-layout-mode state config)
+                              snapshot config))
+                            :test #'eq)))))
+    (when placement
+      (multiple-value-bind (body search-rectangle)
+          (if search-p
+              (%screen-process-search-layout placement config)
+              placement)
+        (append
+         (when sort-p
+           (%screen-draw-process-sort-panel target state config snapshot body))
+         (when search-p
+           (%screen-draw-process-search-panel
+            target state config search-rectangle)))))))
+
 (defun %screen-draw-active-process-modal
     (target state config snapshot columns rows)
-  (let ((dialog (ntop.app.domain:app-state-active-dialog state))
-        (widget-states (ntop.app.domain:app-state-widget-v-states state)))
-    (case dialog
-      (:process-search
-       (let* ((mode (%screen-layout-mode state config))
-              (placements
-                (nth-value 0
-                           (%screen-layout-placements
-                            columns rows state mode snapshot config)))
-              (process-placement (assoc :process placements :test #'eq)))
-         (when process-placement
-           (multiple-value-bind (body-rectangle search-rectangle)
-               (%screen-process-search-layout (cdr process-placement) config)
-             (when (gethash :process-sort-background-p widget-states)
-               (multiple-value-bind (table-rectangle menu-rectangle)
-                   (%screen-process-sort-layout body-rectangle config)
-                 (declare (ignore table-rectangle))
-                 (let* ((sort-state (%screen-process-sort-state config state)))
-                   (multiple-value-bind (table-state process-config)
-                       (%screen-process-widget-config
-                        snapshot state config nil sort-state)
-                     (declare (ignore table-state))
-                     (let* ((stored-state (gethash :process-sort widget-states))
-                            (menu-state
-                              (if (typep stored-state 'ntop.ui:table-state)
-                                  stored-state
-                                  (ntop.process.presentation:make-process-sort-menu-state
-                                   process-config))))
-                       (ntop.ui:draw-widget :process-sort-menu
-                                            target
-                                            menu-rectangle
-                                            menu-state
-                                            process-config
-                                            nil))))))
-             (ntop.ui:draw-widget
-              :process-search
-              target
-              search-rectangle
-              (gethash :process-search widget-states)
-              config
-              nil)))))
-      (:process-sort
-       (let* ((mode (%screen-layout-mode state config))
-              (placements
-                (nth-value 0
-                           (%screen-layout-placements
-                            columns rows state mode snapshot config)))
-              (process-placement (assoc :process placements :test #'eq)))
-         (when process-placement
-           (multiple-value-bind (table-rectangle menu-rectangle)
-               (%screen-process-sort-layout (cdr process-placement) config)
-             (declare (ignore table-rectangle))
-             (let* ((sort-state (%screen-process-sort-state config state)))
-               (multiple-value-bind (table-state process-config)
-                   (%screen-process-widget-config snapshot
-                                                  state
-                                                  config
-                                                  nil
-                                                  sort-state)
-                 (declare (ignore table-state))
-                 (let* ((stored-state (gethash :process-sort widget-states))
-                        (menu-state
-                          (if (typep stored-state 'ntop.ui:table-state)
-                              stored-state
-                              (ntop.process.presentation:make-process-sort-menu-state
-                               process-config))))
-                   (ntop.ui:draw-widget :process-sort-menu
-                                        target
-                                        menu-rectangle
-                                        menu-state
-                                        process-config
-                                        nil))))))))
-      (:process-kill
-       (let ((dialog-state (gethash :process-kill widget-states)))
-         (when dialog-state
-           (ntop.ui:draw-widget
-            :process-termination-dialog
-            target
-            (ntop.ui:make-rectangle :x 0
-                                    :y 0
-                                    :width columns
-                                    :height rows)
-            dialog-state
-            config
-            (and snapshot
-                 (ntop.app.domain:collection-snapshot-process-sample
-                  snapshot))))))
-      (otherwise nil))))
+  (let ((dialog-state
+          (gethash :process-kill (ntop.app.domain:app-state-widget-v-states state))))
+    (append
+     (%screen-draw-process-panels target state config snapshot columns rows)
+     (when (and dialog-state
+                (eq (ntop.app.domain:app-state-active-dialog state)
+                    :process-kill))
+       (ntop.ui:draw-widget
+        :process-termination-dialog
+        target
+        (ntop.ui:make-rectangle :x 0 :y 0 :width columns :height rows)
+        dialog-state
+        config
+        (and snapshot
+             (ntop.app.domain:collection-snapshot-process-sample snapshot)))))))

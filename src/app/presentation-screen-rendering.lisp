@@ -111,10 +111,7 @@
             snapshot state config
             (or (ntop.shared.application:application-config-expanded-p config)
                 (and selected-p
-                     (not
-                      (member (ntop.app.domain:app-state-active-dialog state)
-                              (list :process-search :process-sort)
-                              :test (function eq)))))
+                     (null (ntop.app.application::focused-process-panel state))))
             sort-state)
          (values table-state table-config rows))))))
 
@@ -134,13 +131,12 @@
                (and selected-p (%screen-widget-base widget))))
          (widget-selected-p
            (eq widget-selection-id (%screen-widget-base widget)))
+         (focused-panel
+           (and (eq widget :process-table)
+                (ntop.app.application::focused-process-panel state)))
+         (body-selected-p (and widget-selected-p (null focused-panel)))
          (basic-table-frame-p
-           (and basic-p widget-selected-p
-                (not
-                 (and (eq widget :process-table)
-                      (member (ntop.app.domain:app-state-active-dialog state)
-                              (list :process-search :process-sort)
-                              :test (function eq))))
+           (and basic-p body-selected-p
                 (member widget
                         (list :disk :temperature :process-table)
                         :test (function eq))))
@@ -149,60 +145,37 @@
                 (not basic-p)
                 (ntop.shared.application:application-config-network-use-old-legend-p
                  config)))
-         (process-search-p
-           (and (eq widget :process-table)
-                (eq (ntop.app.domain:app-state-active-dialog state)
-                    :process-search)))
-         (process-sort-p
-           (and (eq widget :process-table)
-                (eq (ntop.app.domain:app-state-active-dialog state)
-                    :process-sort)))
-         (process-sort-background-p
-           (and process-search-p
-                (gethash :process-sort-background-p
-                         (ntop.app.domain:app-state-widget-v-states state))))
-         (search-body-rectangle
-           (when process-search-p
-             (nth-value 0 (%screen-process-search-layout rectangle config))))
+         (body-rectangle
+           (if (and (eq widget :process-table)
+                    (ntop.app.application::process-panel-open-p
+                     state :process-search))
+               (nth-value 0 (%screen-process-search-layout rectangle config))
+               rectangle))
          (sort-layout
-           (cond
-             (process-sort-p
-              (multiple-value-list
-               (%screen-process-sort-layout rectangle config)))
-             (process-sort-background-p
-              (multiple-value-list
-               (%screen-process-sort-layout search-body-rectangle config)))))
+           (when (and (eq widget :process-table)
+                      (ntop.app.application::process-panel-open-p
+                       state :process-sort))
+             (multiple-value-list
+              (%screen-process-sort-layout body-rectangle config))))
          (widget-rectangle
            (cond
-             (process-search-p
-              (if process-sort-background-p
-                  (first sort-layout)
-                  (if (or (not basic-p) basic-table-frame-p)
-                      (%screen-inner-rectangle search-body-rectangle
-                                               basic-table-frame-p)
-                      search-body-rectangle)))
-             (process-sort-p (first sort-layout))
+             ((and sort-layout basic-table-frame-p)
+              (%screen-inner-rectangle (third sort-layout) t))
+             (sort-layout (first sort-layout))
+             (old-network-legend-p rectangle)
              ((or (not basic-p) basic-table-frame-p)
-              (if old-network-legend-p
-                  rectangle
-                  (%screen-inner-rectangle rectangle basic-table-frame-p)))
-             (t rectangle)))
+              (%screen-inner-rectangle body-rectangle basic-table-frame-p))
+             (t body-rectangle)))
          (frame-rectangles
            (cond
-             (process-sort-background-p
-              (if basic-p
-                  (list (list (fourth sort-layout) nil))
-                  (list
-                   (list (fourth sort-layout) nil)
-                   (list (third sort-layout) nil))))
-             ((and process-search-p (not basic-p))
-              (list (list search-body-rectangle nil)))
-             (process-sort-p
-              (if basic-p
-                  (list (list (fourth sort-layout) widget-selected-p))
-                  (list
-                   (list (fourth sort-layout) widget-selected-p)
-                   (list (third sort-layout) nil))))
+             (sort-layout
+              (list*
+               (list (fourth sort-layout)
+                     (and widget-selected-p (eq focused-panel :process-sort))
+                     nil)
+               (when (or (not basic-p) basic-table-frame-p)
+                 (list (list (third sort-layout) body-selected-p
+                             basic-table-frame-p)))))
              (old-network-legend-p
               (list
                (list
@@ -211,9 +184,10 @@
                  :y (ntop.ui:rectangle-y rectangle)
                  :width (ntop.ui:rectangle-width rectangle)
                  :height (max 0 (- (ntop.ui:rectangle-height rectangle) 4)))
-                widget-selected-p)))
+                body-selected-p
+                nil)))
              ((or (not basic-p) basic-table-frame-p)
-              (list (list rectangle widget-selected-p)))
+              (list (list body-rectangle body-selected-p basic-table-frame-p)))
              (t nil)))
          (clickable-areas nil))
     (multiple-value-bind (widget-state widget-config widget-series)
@@ -225,13 +199,14 @@
                                unavailability-reasons
                                current-time-unix-seconds
                                widget-selected-p)
-      (loop for (frame-rectangle frame-selected-p) in frame-rectangles
+      (loop for (frame-rectangle frame-selected-p side-borders-only-p)
+              in frame-rectangles
             do (%screen-draw-frame target
                                    frame-rectangle
                                    config
                                    frame-selected-p
                                    nil
-                                   (and basic-p basic-table-frame-p)))
+                                   side-borders-only-p))
       (unless *screen-background-only-p*
         (when (and (plusp (ntop.ui:rectangle-width widget-rectangle))
                    (plusp (ntop.ui:rectangle-height widget-rectangle)))

@@ -272,10 +272,24 @@
     (setf (application-composition-previous-screen composition)
           (cl-tty-kit:screen-copy screen))
     areas))
+(defun %process-panel-escape-action (composition state action)
+  (if (and (eq (ntop.app.domain:app-action-kind action) :dialog)
+           (eq (ntop.app.domain:app-action-value action) :clear-expanded)
+           (null (ntop.app.domain:app-state-active-dialog state))
+           (eq (focused-table state (application-composition-config composition))
+               :process)
+           (or (process-panel-open-p state :process-search)
+               (process-panel-open-p state :process-sort)))
+      (ntop.app.domain:make-app-action
+       :kind :dialog :value :close-process-panels)
+      action))
 (defun %compose-application-action (composition state action)
   (check-type state ntop.app.domain:app-state)
   (check-type action ntop.app.domain:app-action)
-  (setf action (%screen-selection-pointer-action composition state action))
+  (setf action
+        (%process-panel-escape-action
+         composition state
+         (%screen-selection-pointer-action composition state action)))
   (multiple-value-bind (next-state forwarded-action history-intent)
       (transition-application-state state action)
     (%copy-transition-state-into state next-state)

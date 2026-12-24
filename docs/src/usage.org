@@ -49,7 +49,7 @@ The default screen includes CPU, memory, network, disk, temperature, and process
 | Help                                      | =1= through =9=                        | Jump to a numbered section when present                                                                                                      |
 
 * Mouse controls
-In the process table, click a row to select it. In the process sort list, click a choice to apply it. In the kill dialog, click a choice to select it, then press =Enter= to confirm.
+In the process table, click a row to select it. In the process sort list, click a choice to select it, then press =Enter= to apply it. Clicking another widget leaves the process search field and the sort list open; click the field or the list to use it again. In the kill dialog, click a choice to select it, then press =Enter= to confirm.
 
 On graphs, scroll up or down to zoom in or out. In the process table and help, the wheel scrolls; in the kill dialog, it moves through the choices. Right and middle clicks, pointer movement, dragging, and release events have no action. =--disable-click= disables mouse capture; =--disable-keys= disables keyboard controls.
 

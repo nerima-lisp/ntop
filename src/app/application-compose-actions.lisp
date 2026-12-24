@@ -1,5 +1,7 @@
 (in-package #:ntop.app.application)
 
+(declaim (ftype function %blur-process-search-field))
+
 (defparameter *widget-view-cycles*
   '((:memory nil :gpu)
     (:temperature nil :temperature-graph :battery)
@@ -72,7 +74,7 @@
 
 (defun %screen-pointer-coordinates (value)
   (dolist (marker '(:widget :process-row :table-cell :cpu-series
-                    :basic-mode-widget)
+                    :basic-mode-widget :sort-choice)
                   (values nil nil nil))
     (multiple-value-bind (x y pointer-p)
         (%selection-pointer-coordinates value marker)
@@ -113,27 +115,63 @@
     (ntop.app.domain:make-app-action
      :kind :select :value (if (eq focus :cpu-legend) :cpu focus))))
 
+(defun %blur-process-panels (state)
+  (let ((field (gethash :process-search
+                        (ntop.app.domain:app-state-widget-v-states state))))
+    (case (focused-process-panel state)
+      (:process-search
+       (when field
+         (%blur-process-search-field state field))
+       (focus-process-panel state nil))
+      (:process-sort
+       (focus-process-panel state nil)))))
+
+(defun %focus-clicked-process-panel (composition state panel x y)
+  (setf (ntop.app.domain:app-state-selected-widget state) :process
+        (gethash :screen-selection-id
+                 (ntop.app.domain:app-state-widget-v-states state))
+        :process
+        (application-composition-selection-active-p composition) t)
+  (unless (eq (focused-process-panel state) panel)
+    (%blur-process-panels state)
+    (focus-process-panel state panel))
+  (if (eq panel :process-search)
+      (ntop.app.domain:make-app-action :kind :search :value :process)
+      (ntop.app.domain:make-app-action
+       :kind :sort-processes :value (list :pointer :sort-choice x y))))
+
 (defun %screen-selection-pointer-action (composition state action)
-  (unless (member (ntop.app.domain:app-action-kind action) '(:select :basic))
+  (unless (member (ntop.app.domain:app-action-kind action)
+                  '(:select :basic :sort-processes))
     (return-from %screen-selection-pointer-action action))
-  (let ((value (ntop.app.domain:app-action-value action)))
+  (let ((value (ntop.app.domain:app-action-value action))
+        (states (ntop.app.domain:app-state-widget-v-states state)))
     (multiple-value-bind (x y marker) (%screen-pointer-coordinates value)
-      (let ((clicked
+      (let ((panel
+              (and marker
+                   (or (null (ntop.app.domain:app-state-active-dialog state))
+                       (focused-process-panel state))
+                   (%clicked-table-value composition :process-panel x y)))
+            (clicked
               (and marker
                    (%clicked-table-value composition :screen-widget x y)))
-            (widget (%selected-widget-from-action value)))
+            (widget
+              (and (not (eq (ntop.app.domain:app-action-kind action)
+                            :sort-processes))
+                   (%selected-widget-from-action value))))
         (cond
-          ((and (eq marker :basic-mode-widget)
-                (null (widget-table
-                       clicked (ntop.app.domain:app-state-widget-v-states state))))
+          (panel
+           (%focus-clicked-process-panel composition state panel x y))
+          ((and (or (eq marker :basic-mode-widget)
+                    (and marker (ntop.app.domain:app-state-basic-mode-p state)))
+                (null (widget-table clicked states)))
            action)
           (clicked
+           (%blur-process-panels state)
            (%focus-clicked-widget composition state clicked x y))
           (t
            (when widget
-             (setf (gethash :screen-selection-id
-                            (ntop.app.domain:app-state-widget-v-states state))
-                   widget))
+             (setf (gethash :screen-selection-id states) widget))
            action))))))
 
 (defun %transition-select (state action)
@@ -207,15 +245,8 @@
      (setf (ntop.app.domain:app-state-active-dialog state) :help-search)
      (values state nil nil))
     (:process
-     (let ((states (ntop.app.domain:app-state-widget-v-states state)))
-       (cond
-         ((eq (ntop.app.domain:app-state-active-dialog state) :process-sort)
-          (setf (gethash :process-sort-background-p states) t))
-         ((not (eq (ntop.app.domain:app-state-active-dialog state)
-                   :process-search))
-          (remhash :process-sort-background-p states)))
-       (setf (ntop.app.domain:app-state-active-dialog state) :process-search)
-       (values state nil nil)))
+     (focus-process-panel state :process-search)
+     (values state nil nil))
     (otherwise (values state action nil))))
 
 (defun %transition-dialog (state action)
@@ -230,7 +261,17 @@
          (setf (ntop.app.domain:app-state-active-dialog state)
                (if (eq (second value) :help-search) :help nil)))
        (values state nil nil))
-      ((member value '(:process-kill :process-sort :help :help-search)
+      ((eq value :close-process-panels)
+       (close-process-panels state)
+       (values state nil nil))
+      ((eq value :process-sort)
+       (if (and (null (ntop.app.domain:app-state-active-dialog state))
+                (process-panel-open-p state :process-sort))
+           (remhash :process-sort-background-p
+                    (ntop.app.domain:app-state-widget-v-states state))
+           (focus-process-panel state :process-sort))
+       (values state nil nil))
+      ((member value '(:process-kill :help :help-search)
                :test (function eq))
        (setf (ntop.app.domain:app-state-active-dialog state) value)
        (values state nil nil))

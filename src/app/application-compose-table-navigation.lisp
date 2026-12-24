@@ -43,7 +43,15 @@
                              config)
                             :test #'eq))))
           (when placement
-            (- (ntop.ui:rectangle-height placement)
+            (- (ntop.ui:rectangle-height
+                (if (and (eq table :process)
+                         (process-panel-open-p state :process-search))
+                    (nth-value
+                     0
+                     (ntop.app.presentation::%screen-process-search-layout
+                      placement
+                      (ntop.app.presentation::%screen-config config mode)))
+                    placement))
                (if (eq mode :basic) 0 2)))))))
 
 (defun %table-viewport-height (composition state config table)
