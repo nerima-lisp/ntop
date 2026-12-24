@@ -134,17 +134,19 @@
   (or (position-if-not predicate text :start position) (length text)))
 
 (defun %blank-p (character)
-  (find character '(#\Space #\Tab)))
+  (sb-unicode:whitespace-p character))
 
 (defun %duration-component (text start)
   "Return the nanoseconds of the component at START and the position after it."
-  (let* ((digits-end (%scan text start #'%ascii-digit-p))
-         (unit-start (%scan text digits-end #'%blank-p))
+  (let* ((unit-start (%scan text start
+                            (lambda (character)
+                              (or (%ascii-digit-p character) (%blank-p character)))))
+         (digits (remove-if #'%blank-p (subseq text start unit-start)))
          (unit-end (%scan text unit-start #'alpha-char-p))
          (unit (assoc (subseq text unit-start unit-end) *duration-units*
                       :test #'string=)))
-    (when (and unit (< start digits-end))
-      (let* ((number (parse-integer text :start start :end digits-end))
+    (when (and unit (plusp (length digits)))
+      (let* ((number (parse-integer digits))
              (nanoseconds (* number (cdr unit))))
         (when (or (<= 1000000000 (cdr unit)) (<= nanoseconds *largest-btm-integer*))
           (values nanoseconds (%scan text unit-end #'%blank-p)))))))
