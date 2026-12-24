@@ -309,7 +309,7 @@
                     ;; and 100.5% y bound; points.rs:46-56 anchors samples
                     ;; to the newest time; vendored/canvas.rs:82-120,148-163
                     ;; rounds and rasterizes dots into the 2x4 grid.
-                    (let* ((screen (cl-tty-kit:make-screen 20 2))
+                    (let* ((screen (cl-tty-kit:make-screen 20 4))
                            (config
                              (ntop.ui:make-chart-config
                               :x-start -57d0
@@ -345,15 +345,15 @@
                        (list 29 4))
                       (ntop.ui:draw-time-chart
                        screen
-                       (%chart-test-rectangle 0 0 20 2)
+                       (%chart-test-rectangle 0 2 20 2)
                        config
                        series)
                       (cl-weave:expect
-                       (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen 19 1))
+                       (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen 19 3))
                        :to-be
                        (code-char #x281c))
                       (cl-weave:expect
-                       (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen 18 1))
+                       (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen 18 3))
                        :to-be
                        (code-char 32))
                       (let ((dots (make-array '(4 8) :initial-element 0))
@@ -367,6 +367,26 @@
                          :to-equal
                          (list (list 0 0) (list 0 1) (list 1 2)
                                (list 1 3) (list 2 4))))))
+                   (cl-weave:it-each
+                    ((1 nil nil) (2 3 nil) (3 4 3) (4 5 4))
+                    "places time labels and their axis in a graph of ~A rows as btm does"
+                    (height label-row axis-row)
+                    (let ((screen (cl-tty-kit:make-screen 20 8)))
+                      (ntop.ui:draw-time-chart
+                       screen
+                       (%chart-test-rectangle 0 2 20 height)
+                       (ntop.ui:make-chart-config
+                        :x-start 0d0 :x-end 1d0 :y-min 0d0 :y-max 1d0
+                        :x-labels '("60s" "0s") :y-labels '("0" "1"))
+                       nil)
+                      (flet ((row-of (text)
+                               (loop for row below 8
+                                     when (search text
+                                                  (cl-tty-kit:screen-row-string screen row))
+                                       return row)))
+                        (cl-weave:expect
+                         (list (row-of "60s") (row-of "0s") (row-of "└"))
+                         :to-equal (list label-row label-row axis-row)))))
                    (cl-weave:it-each
  ((20 2 ((19 0 #x2880) (19 1 #x280E)))
   (39 6 ((38 2 #x28B0) (38 3 #x2878) (37 4 #x2814)
@@ -390,7 +410,7 @@
  ;; uses strict-positive Bresenham steps, and resets Braille cells when
  ;; series colors differ (src/canvas/components/time_series/vendored/canvas.rs:
  ;; 82-120,148-163; src/canvas/components/time_series/vendored/grid.rs:148-163).
- (let* ((screen (cl-tty-kit:make-screen width height))
+ (let* ((screen (cl-tty-kit:make-screen width (+ height 2)))
         (config
           (ntop.ui:make-chart-config
            :x-start -57d0
@@ -416,7 +436,7 @@
             :samples (%chart-test-samples '((1d0 20d0) (2d0 32d0) (3d0 48d0)))))))
    (ntop.ui:draw-time-chart
     screen
-    (%chart-test-rectangle 0 0 width height)
+    (%chart-test-rectangle 0 2 width height)
     config
     series)
    (cl-weave:expect
@@ -424,7 +444,7 @@
           append (loop for x below width
                        for character =
                          (cl-tty-kit:cell-char
-                          (cl-tty-kit:screen-cell screen x y))
+                          (cl-tty-kit:screen-cell screen x (+ y 2)))
                        unless (char= character #\Space)
                          collect (list x y (char-code character))))
     :to-equal

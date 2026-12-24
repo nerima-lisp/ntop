@@ -10,7 +10,7 @@
                 maximize (chart-text-width label) into width
                 finally (return (or width 0))))
          (x-labels-p (and (chart-config-x-labels config)
-                          (>= (rectangle-height rectangle) 3)))
+                          (>= (rectangle-height rectangle) 2)))
          (x-label-width
           (if x-labels-p
               (chart-text-width (first (chart-config-x-labels config)))
@@ -23,7 +23,9 @@
          (y-axis-p (and (chart-config-y-labels config)
                         (< left-width (rectangle-width rectangle))))
          (axis-width (if y-axis-p 1 0))
-         (bottom-height (if x-labels-p 2 0)))
+         (bottom-height (if x-labels-p
+                            (min 2 (1- (rectangle-height rectangle)))
+                            0)))
     (values (make-rectangle
              :x (+ (rectangle-x rectangle) left-width axis-width)
              :y (rectangle-y rectangle)
@@ -111,18 +113,19 @@
 (defun %draw-chart-x-axis (target plot rectangle config style y-axis-p)
   (let* ((axis-y (+ (rectangle-y plot) (rectangle-height plot)))
          (axis-x (rectangle-x plot))
-         (labels-y (1+ axis-y))
+         (labels-y (+ (rectangle-y rectangle) (rectangle-height rectangle) -1))
          (labels (chart-config-x-labels config))
          (end-x (+ axis-x (rectangle-width plot))))
     (when (plusp (rectangle-width plot))
-      (cl-tty-kit:screen-write-string
-       target
-       (if y-axis-p (1- axis-x) axis-x)
-       axis-y
-       "└"
-       :style style)
-      (loop for x from axis-x below end-x
-            do (cl-tty-kit:screen-write-string target x axis-y "─" :style style))
+      (when (< axis-y labels-y)
+        (cl-tty-kit:screen-write-string
+         target
+         (if y-axis-p (1- axis-x) axis-x)
+         axis-y
+         "└"
+         :style style)
+        (loop for x from axis-x below end-x
+              do (cl-tty-kit:screen-write-string target x axis-y "─" :style style)))
       (destructuring-bind (left-label right-label) labels
         (%write-chart-text target
                            (rectangle-x rectangle)

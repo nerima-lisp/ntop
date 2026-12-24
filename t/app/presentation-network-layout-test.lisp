@@ -78,7 +78,7 @@
       (loop for role in roles
             collect (ntop.ui:presentation-theme-style :default role)))))
   (cl-weave:it-each
-   ((0 2 nil nil) (0 3 nil t) (1 2 nil t) (3 2 nil t) (0 4 t nil) (0 5 t t))
+   ((0 2 nil nil) (0 3 nil t) (0 3 t nil) (1 2 nil t) (3 2 nil t) (0 4 t nil) (0 5 t t))
    "draws a graph from row ~A in ~A rows, time labels ~A, only below the second screen row"
    (y height time-labels-p drawn-p)
    (let ((screen (cl-tty-kit:make-screen 60 12)))
