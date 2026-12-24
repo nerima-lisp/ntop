@@ -56,11 +56,11 @@ ntop keeps this behavior because the project specification requires the process 
 | D40 | When a whole disk sample is unavailable, keeps showing the last rates. The rate after a gap divides the change by the time since the last update.                                                                                                                                           | When a whole disk sample is unavailable, shows =No data= in the disk table and =N/A= in the disk I/O legend. The rate after a gap divides the change by the time since the counters were last read.                         | The project specification requires =N/A= or no value, never a guess, when a value is unavailable (line 85).                                                                                                                       |
 
 * Unsupported behavior
-The project specification excludes configuration-file handling. ntop does not apply settings from configuration files and never writes them. =-C=, =--config=, =--config-location=, and =--config_location= accept only a readable file that is empty or contains only spaces, tabs, and line breaks. For any other path ntop exits with status 2.
+The project specification excludes configuration-file handling. ntop does not read or write configuration files. Passing =-C=, =--config=, =--config-location=, or =--config_location= exits with status 2.
 
 | Argument                                                          | btm 0.15.0                                                  | ntop                                                                           |
 |-------------------------------------------------------------------+-------------------------------------------------------------+--------------------------------------------------------------------------------|
-| =-C=, =--config=, =--config-location=, =--config_location <path>= | Accepts the path and proceeds to TUI initialization.        | Starts when the file is empty or blank. Otherwise exits with status 2.         |
+| =-C=, =--config=, =--config-location=, =--config_location <path>= | Accepts the path and proceeds to TUI initialization.        | Exits with status 2 without reading or writing the specified file.             |
 | =--disk_use_binary_prefix=                                        | Shows disk table values with binary prefixes such as =GiB=. | Exits with status 2. The disk table always uses decimal prefixes such as =GB=. |
 
 ntop supports macOS and Linux. It exits with status 1 on other platforms, including Windows and FreeBSD.

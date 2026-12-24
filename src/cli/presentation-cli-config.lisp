@@ -248,15 +248,6 @@
        (selected :celsius))
      0)))
 
-(defun %blank-config-file-p (path)
-  (handler-case
-      (with-open-file (stream (sb-ext:parse-native-namestring path)
-                              :element-type '(unsigned-byte 8))
-        (loop for byte = (read-byte stream nil nil)
-              while byte
-              always (member byte '(9 10 13 32))))
-    ((or file-error stream-error) () nil)))
-
 (defun %config-binding (name value invocation)
   (let ((boolean-binding (assoc name *boolean-config-bindings* :test #'string=)))
     (when boolean-binding
@@ -289,11 +280,13 @@
      (multiple-value-bind (unit status) (%temperature-value invocation)
        (values :temperature-unit unit status)))
     ((string= name "theme") (values :theme (intern (string-upcase value) :keyword) 0))
-    ((string= name "config_location")
-     (values nil nil (if (%blank-config-file-p value) 0 2)))
+    ((string= name "config_location") (values nil nil 2))
     (t (values nil nil 0))))
 
 (defun %config-from-invocation (invocation)
+  (when (%provided-name-p invocation "config_location")
+    (return-from %config-from-invocation
+      (values nil 2)))
   (when
       (and (%provided-name-p invocation "hide_k_threads")
            (not (member :linux *features*)))
