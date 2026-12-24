@@ -164,6 +164,28 @@
                           :to-empty seconds)
     80)
    :to-be nil))
+ (cl-weave:it-each
+  ((10 ("Rate  14.4" "State Disc" "To em 1h 2" "Healt 82.3"))
+   (15 ("Rate    14.40W" "State   Dischar" "To empt 1h 2m 3" "Health  82.35%"))
+   (23 ("Rate        14.40W" "State       Discharging"
+        "To empty    1h 2m 3s" "Health      82.35%"))
+   (32 ("Rate             14.40W" "State            Discharging"
+        "To empty         1h 2m 3s" "Health           82.35%"))
+   (79 ("Rate                                    14.40W"
+        "State                                   Discharging"
+        "Time to empty                           1 hour, 2 minutes, 3 seconds"
+        "Health                                  82.35%")))
+  "starts every value in one column at width ~D"
+  (width expected)
+  (let ((target (%battery-screen-target width 7)))
+    (ntop.ui:draw-widget
+     :battery target
+     (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 7)
+     (ntop.ui:make-table-state) nil
+     (%battery-test-sample
+      (list (%battery-test-device :rate 14.4 :to-empty 3723 :health 82.346))))
+    (cl-weave:expect (subseq (%battery-screen-lines target) 3)
+                     :to-equal expected)))
  (cl-weave:it "uses the table configuration defaults and overrides"
   (let* ((columns ntop.battery.presentation::*battery-value-columns*)
          (defaults

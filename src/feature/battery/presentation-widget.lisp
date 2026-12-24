@@ -4,10 +4,6 @@
 
 (ntop.ui:define-table-columns *battery-charge-columns* (:charge "Charge" :soft))
 
-(ntop.ui:define-table-columns *battery-metric-columns*
-                              (:label "" :soft)
-                              (:value "" :soft))
-
 (defstruct
     (%battery-color-target
      (:constructor %make-battery-color-target
@@ -230,6 +226,24 @@
                           (%battery-table-config *battery-charge-columns*)
                           (list (list :charge bar))))))
 
+(defun %battery-draw-clipped-text (target x y width text)
+  (%battery-draw-row target
+                     x
+                     y
+                     width
+                     *battery-value-columns*
+                     (list :value (subseq text 0 (min width (length text))))))
+
+(defun %battery-draw-metric-row (target x y width row)
+  (let* ((label-width (floor width 2))
+         (value-offset (min width (1+ label-width))))
+    (%battery-draw-clipped-text target x y label-width (getf row :label))
+    (%battery-draw-clipped-text target
+                                (+ x value-offset)
+                                y
+                                (- width value-offset)
+                                (getf row :value))))
+
 (defun %battery-draw-metrics (target rectangle device start-y)
   (let* ((bottom
           (+ (ntop.ui:rectangle-y rectangle)
@@ -239,12 +253,11 @@
     (loop for row in rows
           for y from start-y
           while (< y bottom)
-          do (%battery-draw-row target
-                                (ntop.ui:rectangle-x rectangle)
-                                y
-                                width
-                                *battery-metric-columns*
-                                row))))
+          do (%battery-draw-metric-row target
+                                       (ntop.ui:rectangle-x rectangle)
+                                       y
+                                       width
+                                       row))))
 
 (defun %battery-draw-tab (target x y width label selected-p)
   (when (plusp width)
