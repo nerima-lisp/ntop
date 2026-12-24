@@ -76,13 +76,12 @@
              (bar-width (max 0 (- width 6)))
              (filled
               (min bar-width (floor (+ (* bar-width (/ percentage 100)) 1/2))))
-             (empty (- bar-width filled))
-             (displayed-percentage (floor (+ percentage 1/2))))
+             (empty (- bar-width filled)))
         (format nil
-                "[~A~A~3D%]"
+                "[~A~A~A%]"
                 (make-string filled :initial-element #\|)
                 (make-string empty :initial-element #\Space)
-                displayed-percentage))
+                (ntop.ui:format-fixed percentage 0 3)))
       (if (>= width 6)
           (format nil
                   "[~A N/A]"
