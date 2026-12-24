@@ -5,6 +5,14 @@
 
 (defparameter *gc-interval-bytes* (* 16 1024 1024))
 
+(defparameter *nursery-collections-before-promotion* 1000000)
+
+(defun %configure-garbage-collection ()
+  (setf (sb-ext:bytes-consed-between-gcs) *gc-interval-bytes*
+        (sb-ext:generation-number-of-gcs-before-promotion 0)
+        *nursery-collections-before-promotion*)
+  (sb-ext:gc :gen 2))
+
 #+(or darwin linux)
 (defun %run-application (config)
   (let* ((clock (ntop.app.infrastructure:make-system-clock))
@@ -58,5 +66,5 @@
       2)))
 
 (defun main (&optional argv)
-  (setf (sb-ext:bytes-consed-between-gcs) *gc-interval-bytes*)
+  (%configure-garbage-collection)
   (sb-ext:exit :code (%run-cli (or argv sb-ext:*posix-argv*))))

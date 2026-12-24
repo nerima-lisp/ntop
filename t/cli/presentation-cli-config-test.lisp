@@ -252,11 +252,14 @@
                    (cl-weave:it
                     "returns the process entry status for explicit and default argv"
                     (let ((captured nil)
-                          (gc-interval nil))
+                          (gc-interval nil)
+                          (promotion-delay nil))
                       (sb-ext:without-package-locks
                        (let ((original-exit (symbol-function 'sb-ext:exit))
                              (original-gc-interval
-                               (sb-ext:bytes-consed-between-gcs)))
+                               (sb-ext:bytes-consed-between-gcs))
+                             (original-promotion-delay
+                               (sb-ext:generation-number-of-gcs-before-promotion 0)))
                          (unwind-protect
                              (labels ((intercept-exit (&key code abort)
                                         (throw 'cli-process-exit
@@ -269,9 +272,15 @@
                                (let ((sb-ext:*posix-argv* '("ntop" "--version")))
                                  (setf captured (list (call-main nil)
                                                       (call-main '("ntop" "--version")))
-                                       gc-interval (sb-ext:bytes-consed-between-gcs))))
+                                       gc-interval (sb-ext:bytes-consed-between-gcs)
+                                       promotion-delay
+                                       (sb-ext:generation-number-of-gcs-before-promotion
+                                        0))))
                            (setf (symbol-function 'sb-ext:exit) original-exit
                                  (sb-ext:bytes-consed-between-gcs)
-                                 original-gc-interval))))
+                                 original-gc-interval
+                                 (sb-ext:generation-number-of-gcs-before-promotion 0)
+                                 original-promotion-delay))))
                       (cl-weave:expect gc-interval :to-equal (* 16 1024 1024))
+                      (cl-weave:expect promotion-delay :to-equal 1000000)
                       (cl-weave:expect captured :to-equal '((0 nil) (0 nil))))))
