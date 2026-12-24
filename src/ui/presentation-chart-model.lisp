@@ -152,7 +152,9 @@
           (case position
             (:top-left (values x y))
             (:top-right (values (- right width) y))
-            (:top (values (+ x (floor (- (rectangle-width area) width) 2)) y))
+            (:top
+             (let ((offset (floor (- (rectangle-width area) width) 2)))
+               (values (+ x offset) (if (> x offset) (1+ y) y))))
             (:left (values x (+ y (floor (- (rectangle-height area) height) 2))))
             (:right (values (- right width)
                             (+ y (floor (- (rectangle-height area) height) 2))))
