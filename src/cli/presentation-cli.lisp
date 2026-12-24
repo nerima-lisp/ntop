@@ -21,11 +21,7 @@
          (composition
            (ntop.app.application:make-application-composition config))
          (collectors
-           (ntop.app.infrastructure:make-platform-collectors
-            config clock
-            (lambda ()
-              (ntop.app.application:application-composition-process-command-p
-               composition)))))
+           (ntop.app.infrastructure:make-platform-collectors config clock)))
     (funcall *application-runner*
              config
              collectors

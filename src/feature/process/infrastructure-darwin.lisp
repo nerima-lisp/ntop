@@ -80,7 +80,7 @@
       (or (gethash uid user-names)
           (setf (gethash uid user-names) (%darwin-user-name uid)))))
 
-(defun %darwin-process-record (row ps-values user-names command-p)
+(defun %darwin-process-record (row ps-values user-names)
   (let* ((uid (getf row :uid))
          (pid (getf row :pid))
          (process-ps-values (and (hash-table-p ps-values)
@@ -89,7 +89,7 @@
      :pid pid
      :ppid (getf row :ppid)
      :name (getf row :name)
-     :command (and command-p (getf row :command))
+     :command (getf row :command)
      :cpu-time-ns (getf row :cpu-time-ns)
      :resident-memory-bytes (getf row :resident-memory-bytes)
      :virtual-memory-bytes (getf row :virtual-memory-bytes)
@@ -122,12 +122,9 @@
          (%darwin-ps-cpu-values rows)
        (declare (ignore cpu-failure))
        (funcall on-value
-                (let ((user-names (make-hash-table))
-                      (command-p
-                        (funcall (%process-collector-command-p collector))))
+                (let ((user-names (make-hash-table)))
                   (loop for row in rows
-                        collect (%darwin-process-record
-                                 row cpu-values user-names command-p)))
+                        collect (%darwin-process-record row cpu-values user-names)))
                 (%darwin-process-signals))))
    on-unavailable
    :include-threads-p

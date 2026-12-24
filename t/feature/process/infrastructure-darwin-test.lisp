@@ -210,7 +210,7 @@
            (threads (getf row :threads))
            (record
              (ntop.process.infrastructure::%darwin-process-record
-              row (make-hash-table :test (function eql)) (make-hash-table) t))
+              row (make-hash-table :test (function eql)) (make-hash-table)))
            (record-threads
              (ntop.process.domain:process-record-threads record)))
       (cl-weave:expect (not (null threads)) :to-be t)
@@ -430,19 +430,19 @@
         (ntop.process.domain:process-record-command
          (ntop.process.infrastructure::%darwin-process-record
           '(:pid 41 :command "/usr/bin/worker --flag value")
-          values (make-hash-table) t))
+          values (make-hash-table)))
         :to-equal "/usr/bin/worker --flag value")
        (cl-weave:expect (gethash 42 values) :to-be-null)
        (cl-weave:expect (getf (gethash 43 values) :cpu) :to-be 4d0)
        (cl-weave:expect (getf (gethash 43 values) :priority) :to-be-null)
        (let ((record
                (ntop.process.infrastructure::%darwin-process-record
-                '(:pid 44 :command "/usr/bin/other") values (make-hash-table) nil)))
+                '(:pid 44 :command "/usr/bin/other") values (make-hash-table))))
          (cl-weave:expect
           (list (ntop.process.domain:process-record-command record)
                 (ntop.process.domain:process-record-priority record)
                 (ntop.process.domain:process-record-ps-fallback-cpu-percent record))
-          :to-equal '(nil 10 8.5d0))))
+          :to-equal '("/usr/bin/other" 10 8.5d0))))
      (dolist (bad-mode
               '(:exit :timeout :stdout-truncated :stderr-truncated :raise))
        (setf mode bad-mode)
@@ -460,7 +460,7 @@
            (error "mock passwd lookup failure"))
          nil)))
      (let ((record (ntop.process.infrastructure::%darwin-process-record
-                    (list :pid 41 :uid 4242 :ruid 1000) nil (make-hash-table) t)))
+                    (list :pid 41 :uid 4242 :ruid 1000) nil (make-hash-table))))
        (cl-weave:expect
         (list (ntop.process.infrastructure::%darwin-user-name 4242)
               (ntop.process.domain:process-record-uid record)

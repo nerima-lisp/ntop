@@ -1,7 +1,6 @@
 (in-package #:ntop.test)
 
-(defun %mock-platform-collector-assembly
-    (config clock &optional (process-command-p (constantly nil)))
+(defun %mock-platform-collector-assembly (config clock)
   (let ((calls nil)
         (collectors nil))
     (labels ((record-collector (key received-clock &rest settings)
@@ -40,11 +39,10 @@
          (lambda (clock)
            (record-collector :battery clock)))
         ((symbol-function 'ntop.process.infrastructure:make-process-collector)
-         (lambda (clock config &key command-p)
-           (record-collector :process clock config command-p))))
+         (lambda (clock config)
+           (record-collector :process clock config))))
        (setf collectors (ntop.app.infrastructure:make-platform-collectors config
-                                                                          clock
-                                                                          process-command-p)))
+                                                                          clock)))
       (values collectors (nreverse calls)))))
 
 (cl-weave:describe "platform collector assembly"
@@ -101,19 +99,6 @@
        (not (null (assoc :linux-temperature calls)))
        :to-be
        t)))
-                   (cl-weave:it
-                    "hands the command switch to the process collector"
-                    (let ((command-p (lambda () t)))
-                      (cl-weave:expect
-                       (fourth
-                        (find :process
-                              (nth-value
-                               1
-                               (%mock-platform-collector-assembly
-                                (ntop.shared.application:make-application-config)
-                                (list :clock) command-p))
-                              :key #'first))
-                       :to-be command-p)))
                    (cl-weave:it
                     "does not create disabled GPU or battery collectors"
                     (let* ((clock (list :clock))

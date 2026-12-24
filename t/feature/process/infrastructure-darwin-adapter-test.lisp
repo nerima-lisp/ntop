@@ -65,14 +65,9 @@
       (ntop.process.domain:process-signal-name (first signals))
       :to-equal "SIGHUP"))))
 (cl-weave:it
- "asks before each Darwin sample whether to read command lines"
- (let* ((command-p nil)
-        (uid (sb-posix:getuid))
-        (collector
-          (ntop.process.infrastructure:make-process-collector
-           nil (ntop.shared.application:make-application-config)
-           :command-p (lambda () command-p)))
-        (commands nil))
+ "keeps the command line in a Darwin sample whether or not it is shown"
+ (let ((uid (sb-posix:getuid))
+       (commands nil))
    (cl-weave:with-mocked-functions
     (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
       (lambda (on-value on-unavailable &key include-threads-p name-cache)
@@ -86,17 +81,18 @@
         (host-kit::make-process-result
          :exit-code 0
          :stdout (format nil "41 3.5 8~%")))))
-    (dolist (shown-p '(nil t nil))
-      (setf command-p shown-p)
+    (dolist (shown-p '(nil t))
       (ntop.process.infrastructure::read-darwin-process-data
-       collector
+       (ntop.process.infrastructure:make-process-collector
+        nil (ntop.shared.application:make-application-config
+             :process-show-command-p shown-p))
        (lambda (processes signals)
          (declare (ignore signals))
          (push (ntop.process.domain:process-record-command (first processes))
                commands))
        (lambda (reason) (error "The sample failed: ~S" reason)))))
-   (cl-weave:expect (nreverse commands)
-                    :to-equal '(nil "/bin/worker --flag" nil))))
+   (cl-weave:expect commands
+                    :to-equal '("/bin/worker --flag" "/bin/worker --flag"))))
 (cl-weave:it
  "looks up each user id once per Darwin sample and again in the next sample"
  (let ((collector

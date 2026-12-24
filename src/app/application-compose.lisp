@@ -378,10 +378,7 @@
             :draw-screen draw-screen
             :external-on-action on-action
             :process-signal-sender process-signal-sender
-            :now now
-            :process-command-p
-            (ntop.shared.application:application-config-process-show-command-p
-             config))))
+            :now now)))
     (%start-time-label-timers composition *time-label-timer-groups*)
     (setf (application-composition-render composition)
           (lambda (state current-config snapshot columns rows reasons

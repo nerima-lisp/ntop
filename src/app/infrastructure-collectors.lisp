@@ -1,6 +1,6 @@
 (in-package #:ntop.app.infrastructure)
 
-(defun make-platform-collectors (config clock process-command-p)
+(defun make-platform-collectors (config clock)
   (check-type config ntop.shared.application:application-config)
   (let ((enable-cache-memory-p
          (ntop.shared.application:application-config-enable-cache-memory-p
@@ -31,8 +31,7 @@
        (list :battery
              (ntop.battery.infrastructure:make-battery-collector clock)))
      (list :process
-           (ntop.process.infrastructure:make-process-collector
-            clock config :command-p process-command-p)))))
+           (ntop.process.infrastructure:make-process-collector clock config)))))
 
 (defun %battery-absent-p (collector)
   "Return true only when COLLECTOR reports that the machine has no battery."

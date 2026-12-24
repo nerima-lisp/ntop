@@ -50,14 +50,13 @@
            (and (eq (first key) :pid) (second key))
            change))))
 
-(defun %toggle-process-command (composition state config)
+(defun %toggle-process-command (state config)
   (let* ((display (ntop.process.domain:process-display-toggle-command
                    (shown-process-display state config)))
          (command-p (ntop.process.domain:process-display-command-p display))
          (states (ntop.app.domain:app-state-widget-v-states state))
          (field (gethash :process-search states)))
     (%store-process-display state config display)
-    (setf (application-composition-process-command-p composition) command-p)
     (when field
       (setf (gethash :process-search states)
             (ntop.process.presentation:set-process-search-command
@@ -89,7 +88,7 @@
           (:set-process-display-mode
            (case value
              (:command
-              (%toggle-process-command composition state config)
+              (%toggle-process-command state config)
               t)
              (:memory-values
               (store (ntop.process.domain:process-display-toggle-memory
