@@ -153,6 +153,7 @@
  (:file "t/app/infrastructure-collectors-test")
  (:file "t/app/application-loop-test")
  (:file "t/app/application-loop-input-test")
+ (:file "t/app/infrastructure-terminal-input-test")
  (:file "t/app/infrastructure-terminal-test")
  (:file "t/app/application-compose-actions-test")
  (:file "t/app/application-compose-test")

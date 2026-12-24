@@ -419,7 +419,6 @@ printf "
                                                             t)))
   (let* ((collectors :collectors)
          (clock :clock)
-         (input-stream (make-string-input-stream ""))
          (output-stream (make-string-output-stream))
          (channel :channel)
          (worker
@@ -457,12 +456,10 @@ printf "
        (lambda (received-worker)
          (setf stopped received-worker)
          nil))
-      ((symbol-function 'ntop.app.infrastructure::%make-terminal-input-poller)
-       (lambda (stream)
-         (declare (ignore stream))
-         (lambda (state timeout)
-           (declare (ignore state timeout))
-           nil)))
+      ((symbol-function 'ntop.app.infrastructure::call-with-terminal-input)
+       (lambda (function fd)
+         (declare (ignore fd))
+         (funcall function (constantly nil))))
       ((symbol-function 'cl-tty-kit:terminal-size)
        (lambda (fd)
          (declare (ignore fd))
@@ -475,8 +472,6 @@ printf "
                                        collectors
                                        clock
                                        render
-                                       :input-stream
-                                       input-stream
                                        :output-stream
                                        output-stream
                                        :on-terminal-change
