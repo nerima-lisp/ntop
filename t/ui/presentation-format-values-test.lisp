@@ -155,7 +155,7 @@
                                        :to-equal
                                        expected-unit)))
                    (cl-weave:it-each
-                    ((37.2 :celsius "38°C") (-0.1 :celsius "0°C")
+                    ((37.2 :celsius "38°C") (-0.1 :celsius "0°C") (-5 :celsius "-5°C")
                      (20 :fahrenheit "68°F")
                      (0 :kelvin "274K"))
                     "formats table temperature ~A in ~A"
