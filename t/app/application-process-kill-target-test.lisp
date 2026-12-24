@@ -252,7 +252,26 @@ when DRAW-P. The usage falls from 90 percent unless it is given."
     (cl-weave:expect
      (ntop.process.presentation:process-termination-dialog-state-error-message
       (%kill-target-dialog session))
-     :to-equal "The process no longer exists.")))
+     :to-equal "Error code 3 - the target process did not exist.")))
+ (cl-weave:it
+  "names the process that failed when a group cannot be signalled"
+  (let ((session
+          (%open-kill-target-session
+           :grouped-p t
+           :sender (lambda (pids signal-number)
+                     (declare (ignore signal-number))
+                     (error 'ntop.process.application:process-signal-failure
+                            :pid (second pids) :reason "Error code 3 - gone.")))))
+    (%kill-target-select-beta-group session)
+    (cl-weave:expect (%kill-target-open session) :to-equal '(11 12))
+    (%kill-target-act session :process-terminate :confirm)
+    (%render-table-session session)
+    (cl-weave:expect
+     (loop for row below (cl-tty-kit:screen-height (%table-session-screen session))
+             thereis (search "Failed to kill process beta (12):"
+                             (cl-tty-kit:screen-row-string
+                              (%table-session-screen session) row)))
+     :to-be-truthy)))
  (cl-weave:it
   "leaves the running processes to be signalled"
   (let* ((sent nil)

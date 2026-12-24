@@ -112,25 +112,19 @@
       ((= errno sb-posix:einval)
        "an invalid signal was specified.")
       (t "Unknown error occurred.")))
+  (defun process-signal-error-text (errno)
+    (format nil "Error code ~D - ~A" errno (%process-signal-error-message errno)))
   (defun send-process-signal (target-pids signal-number)
+    "Signal TARGET-PIDS in order and stop at the first one that fails."
     (unless (and (listp target-pids)
                  (every (lambda (pid) (and (integerp pid) (plusp pid)))
                         target-pids))
       (error "Every process signal target must be a positive PID integer."))
     (check-type signal-number integer)
-    (let ((sent-count 0)
-          (target-count (length target-pids)))
-      (dolist (pid target-pids)
-        (handler-case
-            (progn
-              (sb-posix:kill pid signal-number)
-              (incf sent-count))
-          (sb-posix:syscall-error (condition)
-            (let* ((errno (sb-posix:syscall-errno condition))
-                   (message (%process-signal-error-message errno)))
-              (if (> target-count 1)
-                  (error
-                   "PID ~D failed after successfully signaling ~D of ~D targets. Error code ~D - ~A"
-                   pid sent-count target-count errno message)
-                (error "Error code ~D - ~A" errno message))))))
-      t))
+    (dolist (pid target-pids t)
+      (handler-case (sb-posix:kill pid signal-number)
+        (sb-posix:syscall-error (condition)
+          (error 'ntop.process.application:process-signal-failure
+                 :pid pid
+                 :reason (process-signal-error-text
+                          (sb-posix:syscall-errno condition)))))))

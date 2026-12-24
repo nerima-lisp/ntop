@@ -14,6 +14,7 @@
   process-name
   mode
   error-message
+  failed-pid
   pending-digit
   (selection-state (ntop.ui:make-table-state) :type ntop.ui:table-state))
 
@@ -34,6 +35,14 @@
     (setf (process-termination-dialog-state-selection-state copy)
           (copy-structure
            (process-termination-dialog-state-selection-state state)))
+    copy))
+
+(defun fail-process-termination-dialog (state error-message &optional failed-pid)
+  "Return a copy of STATE that shows ERROR-MESSAGE for FAILED-PID.
+Without FAILED-PID, the error is shown for the first target."
+  (let ((copy (copy-process-termination-dialog-state state)))
+    (setf (process-termination-dialog-state-error-message copy) error-message
+          (process-termination-dialog-state-failed-pid copy) failed-pid)
     copy))
 
 (defun %process-sample-signals (sample)

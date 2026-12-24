@@ -27,17 +27,19 @@
                 (setf (ntop.app.domain:app-state-active-dialog state) nil))
                ((or (member result '(:send-failed :no-targets) :test #'eq)
                     (typep result (quote condition)))
-                (let ((copy
-                        (ntop.process.presentation:copy-process-termination-dialog-state
-                         dialog)))
-                  (setf
-                   (ntop.process.presentation:process-termination-dialog-state-error-message
-                    copy)
-                   (cond
-                     ((typep result (quote condition)) (princ-to-string result))
-                     ((eq result :no-targets) "The process no longer exists.")
-                     (t "The process signal could not be sent.")))
-                  (setf (gethash :process-kill states) copy))
+                (setf (gethash :process-kill states)
+                      (ntop.process.presentation:fail-process-termination-dialog
+                       dialog
+                       (cond
+                         ((typep result (quote condition)) (princ-to-string result))
+                         ((eq result :no-targets)
+                          (ntop.process.infrastructure:process-signal-error-text
+                           sb-posix:esrch))
+                         (t "The process signal could not be sent."))
+                       (and (typep result
+                                   'ntop.process.application:process-signal-failure)
+                            (ntop.process.application:process-signal-failure-pid
+                             result))))
                 (setf (ntop.app.domain:app-state-active-dialog state) :process-kill))
                (t
                 (remhash :process-kill states)

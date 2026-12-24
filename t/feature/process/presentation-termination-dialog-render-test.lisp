@@ -196,49 +196,26 @@
       :to-equal
       "Kill process 'ガ' with PID 123? Press ENTER to confirm."))
   (cl-weave:it
-   "shows a failed grouped target without claiming every target failed"
+   "shows a failed grouped target as btm does, in five rows"
    (let* ((sample (%f8b-process-sample))
-          (config
-           (ntop.shared.application:make-application-config
-            :disable-advanced-kill-p t))
-          (dialog
-           (%f8b-opened-termination-dialog
-            '(123 124) "fixture-worker" sample config))
+          (config (ntop.shared.application:make-application-config))
           (target (%f8b-kill-target 120 8)))
-     (setf (ntop.process.presentation:process-termination-dialog-state-error-message
-            dialog)
-           (concatenate (quote string)
-                        "PID 124 failed after successfully signaling 1 of 2 targets. "
-                        "Error code 3 - the target process did not exist."))
-     (%f8b-draw-termination-dialog target 120 8 dialog config sample)
-     (let ((lines (%f8b-kill-lines target)))
-       (cl-weave:expect
-        (not (null
-              (some (lambda (line)
-                      (search
-                       "Signal delivery stopped while killing processes named fixture-worker:"
-                       line))
-                    lines)))
-        :to-be t)
-       (cl-weave:expect
-        (not (null
-              (some (lambda (line)
-                      (search "PID 124 failed after successfully signaling 1 of 2 targets."
-                              line))
-                    lines)))
-        :to-be t)
-       (cl-weave:expect
-        (not (some (lambda (line)
-                     (search "Failed to kill 2 processes" line))
-                   lines))
-        :to-be t)
-       (cl-weave:expect
-        (not (null
-              (some (lambda (line)
-                      (search "Please press ENTER or ESC to close this dialog."
-                              line))
-                    lines)))
-        :to-be t))))
+     (%f8b-draw-termination-dialog
+      target 120 8
+      (ntop.process.presentation:fail-process-termination-dialog
+       (%f8b-opened-termination-dialog '(123 124) "fixture-worker" sample config)
+       "Error code 3 - the target process did not exist." 124)
+      config sample)
+     (cl-weave:expect
+      (loop for line in (%f8b-kill-lines target)
+            for text = (string-trim " │" line)
+            unless (or (string= text "") (find #\─ text)) collect text)
+      :to-equal '("Failed to kill process fixture-worker (124):"
+                  "Error code 3 - the target process did not exist."
+                  "Please press ENTER or ESC to close this dialog."))
+     (cl-weave:expect
+      (count-if (lambda (line) (find #\│ line)) (%f8b-kill-lines target))
+      :to-be 5)))
   (cl-weave:it
  "identifies the single failed process and leaves the error visible"
  (let* ((sample (%f8b-process-sample))
@@ -259,11 +236,6 @@
       :to-be t)
      (cl-weave:expect
       (not (null (some (lambda (line) (search "permission denied" line)) lines)))
-      :to-be t)
-     (cl-weave:expect
-      (not (some (lambda (line)
-                   (search "Signal delivery stopped while killing processes" line))
-                 lines))
       :to-be t))))
   (cl-weave:it-each
   ((0 4) (120 2))

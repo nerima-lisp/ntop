@@ -73,13 +73,15 @@
    #:process-termination-state-target-pids
    #:process-termination-state-send-status
    #:update-process-termination-targets #:select-process-signal
-   #:send-process-termination))
+   #:send-process-termination
+   #:process-signal-failure #:process-signal-failure-pid))
 
 (define-ntop-package #:ntop.process.infrastructure
     (:documentation "Process data and signals.")
   (:export
    ;; F8a: process data collection.
-   #:process-collector #:make-process-collector #:send-process-signal))
+   #:process-collector #:make-process-collector #:send-process-signal
+   #:process-signal-error-text))
 
 (define-ntop-package #:ntop.process.presentation (:documentation "Process tables and dialogs.")
   (:export
@@ -112,4 +114,5 @@
    #:confirm-process-termination-dialog #:enter-process-termination-dialog-digit
    #:process-termination-dialog-page-size #:process-termination-dialog-simple-p
    #:process-termination-dialog-state-error-message
+   #:fail-process-termination-dialog
    #:copy-process-termination-dialog-state))

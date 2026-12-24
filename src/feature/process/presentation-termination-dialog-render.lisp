@@ -238,15 +238,14 @@
              (ntop.ui:table-state-selected-index selection-state)))))))
 
 (defun %process-termination-error-lines (state error-message)
-  (let ((pids (ntop.process.application:process-termination-state-target-pids
-               (process-termination-dialog-state-termination-state state)))
-        (name (process-termination-dialog-state-process-name state)))
-    (list (if (= (length pids) 1)
-              (format nil "Failed to kill process ~A (~D):" name (first pids))
-              (format nil "Signal delivery stopped while killing processes named ~A:"
-                      name))
-          error-message
-          "Please press ENTER or ESC to close this dialog.")))
+  (list (format nil "Failed to kill process ~A (~D):"
+                (process-termination-dialog-state-process-name state)
+                (or (process-termination-dialog-state-failed-pid state)
+                    (first
+                     (ntop.process.application:process-termination-state-target-pids
+                      (process-termination-dialog-state-termination-state state)))))
+        error-message
+        "Please press ENTER or ESC to close this dialog."))
 
 (defun %draw-process-termination-error-dialog (target rectangle state error-message)
   (let* ((width (%process-dialog-inner-width rectangle))
