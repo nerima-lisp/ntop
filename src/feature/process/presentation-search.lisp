@@ -133,123 +133,63 @@
   (%move-process-search-cursor state query cursor)
   (%compile-process-search-field-state state))
 
+(defun %process-search-edit (query cursor previous next action value)
+  "Return the query and the cursor after the edit ACTION, or NIL when nothing is edited.
+PREVIOUS and NEXT are the cluster boundaries around CURSOR."
+  (flet ((without (start end)
+           (values (concatenate 'string (subseq query 0 start) (subseq query end))
+                   start)))
+    (case action
+      ((:insert-text :insert-paste) (%process-search-insert query cursor value))
+      (:backspace (when (plusp cursor) (without previous cursor)))
+      (:delete-forward (when (< cursor (length query)) (without cursor next)))
+      (:delete-previous-word
+       (let ((start (ntop.ui:previous-word-cursor query cursor)))
+         (unless (= start cursor) (without start cursor))))
+      (:clear (values "" 0)))))
+
+(defun %process-search-moved-cursor (query cursor previous next action value)
+  (case action
+    ((:backspace :delete-forward :delete-previous-word) cursor)
+    (:move-left previous)
+    (:move-right next)
+    (:move-word-left (ntop.ui:previous-word-cursor query cursor))
+    (:move-word-right (ntop.ui:next-word-cursor query cursor))
+    (:move-home 0)
+    (:move-end (length query))
+    (:set-cursor
+     (check-type value (integer 0 *))
+     (min (length query) value))
+    (otherwise (error "Unknown process search field action ~S." action))))
+
+(defun %process-search-toggle-option (state action)
+  "Toggle the option ACTION names, and return true when it names one."
+  (macrolet ((toggle (place) `(progn (setf ,place (not ,place)) t)))
+    (case action
+      (:toggle-case-sensitive
+       (toggle (process-search-field-state-case-sensitive-p state)))
+      (:toggle-whole-word
+       (toggle (process-search-field-state-whole-word-p state)))
+      (:toggle-regex
+       (toggle (process-search-field-state-regex-p state))))))
+
 (defun transition-process-search-field (state action &optional value)
   (check-type state process-search-field-state)
   (let* ((query (%process-search-query state))
          (cursor (process-search-field-state-cursor-index state))
          (previous (ntop.ui:previous-text-cursor query cursor))
-         (next (ntop.ui:next-text-cursor query cursor))
-         (next-query query)
-         (next-cursor cursor)
-         (recompile-p nil))
-    (case action
-      ((:insert-text :insert-paste)
-        (multiple-value-setq (next-query next-cursor) (%process-search-insert
-                                                       query
-                                                       cursor
-                                                       value))
-        (setf
-          recompile-p
-          t))
-      (:backspace
-       (when
-         (plusp cursor)
-         (setf
-           next-query
-           (concatenate (quote string)
-                        (subseq query 0 previous)
-                        (subseq query cursor))
-           next-cursor
-           previous
-           recompile-p
-           t)))
-      (:delete-forward
-       (when
-         (< cursor (length query))
-         (setf
-           next-query
-           (concatenate (quote string)
-                        (subseq query 0 cursor)
-                        (subseq query next))
-           recompile-p
-           t)))
-      (:delete-previous-word
-       (let ((start (ntop.ui:previous-word-cursor query cursor)))
-         (unless (= start cursor)
-           (setf
-             next-query
-             (concatenate (quote string)
-                          (subseq query 0 start)
-                          (subseq query cursor))
-             next-cursor
-             start
-             recompile-p
-             t))))
-      (:move-left
-       (setf
-         next-cursor
-         previous))
-      (:move-right
-       (setf
-         next-cursor
-         next))
-      (:move-word-left
-       (setf
-         next-cursor
-         (ntop.ui:previous-word-cursor query cursor)))
-      (:move-word-right
-       (setf
-         next-cursor
-         (ntop.ui:next-word-cursor query cursor)))
-      (:move-home
-       (setf
-         next-cursor
-         0))
-      (:move-end
-       (setf
-         next-cursor
-         (length query)))
-      (:set-cursor
-        (check-type value (integer 0 *))
-        (setf
-          next-cursor
-          (min (length query) value)))
-      (:clear
-       (setf
-         next-query
-         ""
-         next-cursor
-         0
-         recompile-p
-         t))
-      (:toggle-case-sensitive
-       (setf
-         (process-search-field-state-case-sensitive-p state)
-         (not (process-search-field-state-case-sensitive-p state))
-         recompile-p
-         t))
-      (:toggle-whole-word
-       (setf
-         (process-search-field-state-whole-word-p state)
-         (not (process-search-field-state-whole-word-p state))
-         recompile-p
-         t))
-      (:toggle-regex
-       (setf
-         (process-search-field-state-regex-p state)
-         (not (process-search-field-state-regex-p state))
-         recompile-p
-         t))
-      (:focus
-       (setf
-         (process-search-field-state-focused-p state)
-         t))
-      (:blur
-       (setf
-         (process-search-field-state-focused-p state)
-         nil))
-      (otherwise (error "Unknown process search field action ~S." action)))
-    (if recompile-p
-        (%process-search-replace-query state next-query next-cursor)
-      (%move-process-search-cursor state next-query next-cursor))
+         (next (ntop.ui:next-text-cursor query cursor)))
+    (multiple-value-bind (next-query next-cursor)
+        (%process-search-edit query cursor previous next action value)
+      (cond
+        (next-query (%process-search-replace-query state next-query next-cursor))
+        ((%process-search-toggle-option state action)
+         (%process-search-replace-query state query cursor))
+        ((member action '(:focus :blur))
+         (setf (process-search-field-state-focused-p state) (eq action :focus))
+         (%move-process-search-cursor state query cursor))
+        (t
+         (%move-process-search-cursor
+          state query
+          (%process-search-moved-cursor query cursor previous next action value)))))
     state))
