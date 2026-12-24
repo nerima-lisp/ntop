@@ -123,121 +123,121 @@
               (incf next-position))))
         (values (list :compare field operator value) next-position)))))
 (defparameter *process-search-duration-units*
-  '(("ns" . 1d-9)
-    ("nsec" . 1d-9)
-    ("nsecs" . 1d-9)
-    ("nanosecond" . 1d-9)
-    ("nanoseconds" . 1d-9)
-    ("us" . 1d-6)
-    ("usec" . 1d-6)
-    ("usecs" . 1d-6)
-    ("microsecond" . 1d-6)
-    ("microseconds" . 1d-6)
-    ("ms" . 1d-3)
-    ("msec" . 1d-3)
-    ("msecs" . 1d-3)
-    ("millisecond" . 1d-3)
-    ("milliseconds" . 1d-3)
-    ("s" . 1d0)
-    ("sec" . 1d0)
-    ("secs" . 1d0)
-    ("second" . 1d0)
-    ("seconds" . 1d0)
-    ("m" . 60d0)
-    ("min" . 60d0)
-    ("mins" . 60d0)
-    ("minute" . 60d0)
-    ("minutes" . 60d0)
-    ("h" . 3600d0)
-    ("hr" . 3600d0)
-    ("hrs" . 3600d0)
-    ("hour" . 3600d0)
-    ("hours" . 3600d0)
-    ("d" . 86400d0)
-    ("day" . 86400d0)
-    ("days" . 86400d0)
-    ("w" . 604800d0)
-    ("week" . 604800d0)
-    ("weeks" . 604800d0)))
-(defun %signal-missing-process-search-duration-unit (state token start end)
-  (let* ((text (%process-search-token-value token))
-         (digits-end (or (position-if-not #'%process-search-ascii-digit-p text
-                                          :start start)
-                         end)))
-    (%signal-process-search-token-error
-     state token
-     (cond
-       ((= start digits-end) (format nil "expected number at ~d" start))
-       ((< end (length text)) (format nil "invalid character at ~d" end))
-       (t (format nil "time unit needed, for example ~asec or ~:*~ams"
-                  (subseq text start digits-end)))))))
-(defun %signal-unknown-process-search-duration-unit (state token unit)
-  (%signal-process-search-token-error
-   state token
-   (format nil "unknown time unit ~s, supported units: ~a" unit
-           "ns, us, ms, sec, min, hours, days, weeks (and few variations)")))
+  '((1 "nanos" "nsec" "ns")
+    (1000 "usec" "us" "µs")
+    (1000000 "millis" "msec" "ms")
+    (1000000000 "seconds" "second" "secs" "sec" "s")
+    (60000000000 "minutes" "minute" "min" "mins" "m")
+    (3600000000000 "hours" "hour" "hr" "hrs" "h")
+    (86400000000000 "days" "day" "d")
+    (604800000000000 "weeks" "week" "wk" "wks" "w")
+    (2630016000000000 "months" "month" "M")
+    (31557600000000000 "years" "year" "yr" "yrs" "y"))
+  "Nanoseconds and names of each unit that humantime 2.3.0 reads.")
+(defun %process-search-duration-unit-character-p (character)
+  (or (char<= #\a character #\z)
+      (char<= #\A character #\Z)
+      (char= character #\µ)))
+(defun %process-search-duration-integer (digits)
+  "Return the value of DIGITS, or NIL when it does not fit in 64 bits."
+  (let ((significant (string-left-trim "0" digits)))
+    (when (<= (length significant) 20)
+      (let ((value (if (string= significant "") 0 (parse-integer significant))))
+        (and (< value (expt 2 64)) value)))))
+(defun %process-search-duration-part (numerator denominator unit tick)
+  "Return NUMERATOR/DENOMINATOR of UNIT in nanoseconds, or NIL when unsupported.
+The result must be a whole number of TICK, and 64 bits must hold its dividend."
+  (let ((dividend (* numerator (floor unit tick))))
+    (and (< dividend (expt 2 64))
+         (zerop (mod dividend denominator))
+         (* tick (floor dividend denominator)))))
+(defun %process-search-duration-nanoseconds (integer fraction unit)
+  "Return the nanoseconds of the digits INTEGER.FRACTION of UNIT, or NIL."
+  (let* ((second 1000000000)
+         (whole (%process-search-duration-integer integer))
+         (numerator (%process-search-duration-integer fraction))
+         (denominator (expt 10 (length fraction)))
+         (whole-part
+           (and whole
+                (%process-search-duration-part
+                 whole 1 unit (if (>= unit second) second 1))))
+         (fraction-part
+           (cond ((string= fraction "") 0)
+                 ((or (= unit 1) (null numerator) (>= denominator (expt 2 64)))
+                  nil)
+                 (t (%process-search-duration-part
+                     numerator denominator unit
+                     (if (>= unit (* 3600 second)) second 1))))))
+    (and whole-part fraction-part (+ whole-part fraction-part))))
 (defun %parse-process-search-duration (state token)
+  "Return the seconds TOKEN names, read by the rules of humantime 2.3.0."
   (let* ((text (%process-search-token-value token))
          (length (length text))
          (cursor 0)
-         (total 0d0)
-         (segments 0))
-    (when (> length 128)
-      (%signal-process-search-token-error
-       state token "Duration value exceeds the supported length."))
-    (loop while (< cursor length)
-          do (let ((number-start cursor))
-               (loop while (and (< cursor length)
-                                (%process-search-ascii-digit-p
-                                 (char text cursor)))
-                     do (incf cursor))
-               (when (and (< cursor length)
-                          (char= (char text cursor) #\.))
-                 (incf cursor)
-                 (loop while (and (< cursor length)
-                                  (%process-search-ascii-digit-p
-                                   (char text cursor)))
-                       do (incf cursor)))
-               (when (= cursor number-start)
-                 (%signal-process-search-token-error
-                  state token
-                  (format nil "~:[invalid character~;expected number~] at ~d"
-                          (zerop number-start) number-start)))
-               (let* ((number-end cursor)
-                      (unit-start cursor))
-                 (loop while (and (< cursor length)
-                                  (or (char<= #\a (char text cursor) #\z)
-                                      (char<= #\A (char text cursor) #\Z)))
-                       do (incf cursor))
-                 (when (= cursor unit-start)
-                   (%signal-missing-process-search-duration-unit
-                    state token number-start number-end))
-                 (let* ((number-text (subseq text number-start number-end))
-                        (number-token
-                          (cl-parser-kit:make-token
-                           :type :word
-                           :text number-text
-                           :value number-text
-                           :start (+ (cl-parser-kit:token-start token)
-                                     number-start)
-                           :end (+ (cl-parser-kit:token-start token)
-                                   number-end)))
-                        (number (%parse-process-search-decimal state number-token))
-                        (unit (subseq text unit-start cursor))
-                        (multiplier
-                          (cdr (assoc unit *process-search-duration-units*
-                                      :test #'string-equal))))
-                   (unless multiplier
-                     (%signal-unknown-process-search-duration-unit
-                      state token unit))
-                   (incf total (* number multiplier))
-                   (incf segments)
-                   (when (> total 18446744073.709551615d0)
-                     (%signal-process-search-token-error
-                      state token "Duration exceeds the supported range."))))))
-    (when (zerop segments)
-      (%signal-process-search-token-error state token "value was empty"))
-    total))
+         (total 0))
+    (labels ((fail (control &rest arguments)
+               (%signal-process-search-token-error
+                state token (apply #'format nil control arguments)))
+             (fail-at (problem position)
+               (fail "~A at ~D" problem
+                     (length (sb-ext:string-to-octets
+                              text :end position :external-format :utf-8))))
+             (fail-range ()
+               (fail "number is too large or cannot be represented without ~
+                      a lack of precision (values below 1ns are not supported)"))
+             (take (predicate)
+               (let ((start cursor))
+                 (setf cursor (or (position-if-not predicate text :start start)
+                                  length))
+                 (subseq text start cursor)))
+             (take-fraction ()
+               (if (and (< cursor length) (char= (char text cursor) #\.))
+                   (let ((point cursor))
+                     (incf cursor)
+                     (let ((digits (take #'%process-search-ascii-digit-p)))
+                       (when (string= digits "")
+                         (fail-at "invalid character" point))
+                       digits))
+                   ""))
+             (take-unit ()
+               (let ((unit (take #'%process-search-duration-unit-character-p)))
+                 (when (and (< cursor length)
+                            (not (%process-search-ascii-digit-p
+                                  (char text cursor))))
+                   (fail-at "invalid character" cursor))
+                 unit)))
+      (when (zerop length)
+        (fail "value was empty"))
+      (when (string= text "0")
+        (return-from %parse-process-search-duration 0d0))
+      (loop while (< cursor length)
+            do (let ((integer (take #'%process-search-ascii-digit-p)))
+                 (when (string= integer "")
+                   (fail-at "expected number" cursor))
+                 (let* ((whole (or (%process-search-duration-integer integer)
+                                   (fail-range)))
+                        (fraction (take-fraction))
+                        (name (take-unit))
+                        (unit (first (find-if (lambda (names)
+                                                (member name names
+                                                        :test #'string=))
+                                              *process-search-duration-units*
+                                              :key #'rest))))
+                   (cond
+                     ((string= name "")
+                      (fail "time unit needed, for example ~Dsec or ~:*~Dms"
+                            whole))
+                     ((null unit)
+                      (fail "unknown time unit ~S, supported units: ns, us/µs, ~
+                             ms, sec, min, hours, days, weeks, months, years ~
+                             (and few variations)"
+                            name)))
+                   (incf total (or (%process-search-duration-nanoseconds
+                                    integer fraction unit)
+                                   (fail-range)))
+                   (when (>= total (* (expt 2 64) 1000000000))
+                     (fail-range)))))
+      (coerce (/ total 1000000000) 'double-float))))
 (defun %make-process-search-parser (state)
   (cl-parser-kit:make-parser
    :name :process-search
