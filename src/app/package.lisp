@@ -57,6 +57,7 @@
    #:application-composition-on-snapshot
    #:application-composition-on-terminal-change
    #:application-composition-render
+   #:focused-process-panel
    #:focused-table #:process-panel-open-p #:shown-process-display
    #:next-widget-view))
 
@@ -79,4 +80,5 @@
                       #:help-state-query #:help-state-search-active-p
                       #:help-state-sectioned-p #:help-state-scroll-offset
                       #:help-state-transition #:help-dialog-width
+                      #:resolve-selected-process-targets
                       #:draw-application-screen))
