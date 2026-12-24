@@ -370,9 +370,9 @@
                             (bottom (cl-tty-kit:screen-row-string screen 2))
                             (snapshot (cl-tty-kit:screen-to-string screen)))
                         (cl-weave:expect
-                         (list (search (if (= width 40) "RX: 550." "RX: 550.0/s") top)
+                         (list (search (if (= width 40) "RX: 4.4K" "RX: 4.4K/s") top)
                                (search total-rx top)
-                               (search (if (= width 40) "TX: 2.0K" "TX: 2.0K/s") bottom)
+                               (search (if (= width 40) "TX: 16.0" "TX: 16.0K/s") bottom)
                                (search total-tx bottom)
                                (search "Network" snapshot)
                                (find-if
