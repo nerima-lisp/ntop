@@ -138,11 +138,15 @@
  (cl-weave:it-each
   ((:charging 3723 80 "Time to full" "1 hour, 2 minutes, 3 seconds")
      (:charging 3723 32 "To full" "1h 2m 3s")
+     (:charging 3723 54 "To full" "1h 2m 3s")
+     (:charging 3723 55 "To full" "1h 2m 3s")
+     (:charging 3723 56 "Time to full" "1 hour, 2 minutes, 3 seconds")
+     (:charging 3723 57 "Time to full" "1 hour, 2 minutes, 3 seconds")
      (:charging 0 80 "Time to full" "0 minutes, 0 seconds")
      (:discharging 123 80 "Time to empty" "2 minutes, 3 seconds")
      (:discharging 3723 32 "To empty" "1h 2m 3s")
      (:discharging 1 80 "Time to empty" "0 minutes, 1 second"))
-  "chooses the time row for ~A"
+  "chooses the time row for ~A with ~D seconds at width ~D"
   (state seconds width label value)
   (cl-weave:expect
    (ntop.battery.presentation::%battery-time-row

@@ -166,7 +166,7 @@
       (let* ((whole-seconds (floor seconds))
              (long-value (%battery-long-time whole-seconds))
              (short-value (%battery-short-time whole-seconds))
-             (value-width (floor (max 0 (- width 2)) 2)))
+             (value-width (floor width 2)))
         (if (>= value-width (length long-value))
             (list :label long-label :value long-value)
             (list :label short-label :value short-value))))))
