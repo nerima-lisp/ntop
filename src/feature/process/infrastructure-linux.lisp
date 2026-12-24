@@ -24,7 +24,7 @@
     (cdr (assoc key io :test #'string=)))
   (defvar *linux-process-owner-reader*
     (lambda (pid)
-      (let ((pathname (ntop.platform.linux::linux-pathname
+      (let ((pathname (ntop.platform.linux:linux-pathname
                        (format nil "proc/~D/" pid))))
         (handler-case (sb-posix:stat-uid (sb-posix:stat (namestring pathname)))
           (sb-posix:syscall-error () nil))))
@@ -110,10 +110,10 @@
   (defun %read-linux-process-threads (pid thread-ids clock-ticks on-value)
     (let ((threads nil))
       (dolist (thread-id thread-ids)
-        (ntop.platform.linux::read-linux-file
+        (ntop.platform.linux:read-linux-file
          (format nil "proc/~D/task/~D/stat" pid thread-id)
          (lambda (text)
-           (ntop.platform.linux::parse-linux-process-stat
+           (ntop.platform.linux:parse-linux-process-stat
             text
             (lambda (stat)
               (push (%linux-process-thread stat clock-ticks) threads))
@@ -121,7 +121,7 @@
               (declare (ignore reason)))))
          (lambda (reason)
            (declare (ignore reason)))
-         :external-format ntop.platform.linux::+linux-process-external-format+))
+         :external-format ntop.platform.linux:+linux-process-external-format+))
       (funcall on-value (nreverse threads))))
   (defun %linux-process-record
       (pid stat uid user-name io arguments threads boot-time clock-ticks)
@@ -193,7 +193,7 @@
        (funcall on-value nil))))
   (defun %linux-process-pids (entries)
     (loop for entry in entries
-          for pid = (ntop.platform.linux::parse-linux-integer entry)
+          for pid = (ntop.platform.linux:parse-linux-integer entry)
           when (and pid (plusp pid))
             collect pid))
   (defun %linux-passwd-entry (line)
@@ -203,17 +203,17 @@
            (third-colon
              (and second-colon (position #\: line :start (1+ second-colon))))
            (uid (and third-colon
-                     (ntop.platform.linux::parse-linux-integer
+                     (ntop.platform.linux:parse-linux-integer
                       (subseq line (1+ second-colon) third-colon)))))
       (when (and uid first-colon)
         (cons uid (subseq line 0 first-colon)))))
   (defun %linux-passwd-user-names (text)
-    (loop for line in (ntop.platform.linux::split-linux-lines text)
+    (loop for line in (ntop.platform.linux:split-linux-lines text)
           for entry = (%linux-passwd-entry line)
           when entry
             collect entry))
   (defun %read-linux-passwd-user-names (on-value)
-    (ntop.platform.linux::read-linux-file
+    (ntop.platform.linux:read-linux-file
      "etc/passwd"
      (lambda (text)
        (funcall on-value (%linux-passwd-user-names text)))
@@ -234,7 +234,7 @@
                    (second (assoc "btime" system-stat :test (function string=)))))
              (if (not (and (integerp boot-time) (plusp boot-time)))
                  (funcall on-unavailable :read-failed)
-                 (ntop.platform.linux::read-linux-directory
+                 (ntop.platform.linux:read-linux-directory
                   "proc"
                   (lambda (entries)
                     (%read-linux-passwd-user-names

@@ -3,7 +3,7 @@
   ((clock :initarg :clock :reader %process-collector-clock)
    (config :initarg :config :reader %process-collector-config)
    (name-cache
-    :initform (ntop.platform.darwin::make-process-name-cache)
+    :initform (ntop.platform.darwin:make-process-name-cache)
     :reader %process-collector-name-cache)
    (user-names
     :initform (make-hash-table)
