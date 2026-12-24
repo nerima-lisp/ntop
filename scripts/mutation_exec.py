@@ -60,6 +60,8 @@ class RunResult:
     error_stage: str | None = None
     error_message: str | None = None
     returncode: int | None = None
+    compile_file: str | None = None
+    compile_error: str | None = None
     stdout: str = ""
     stderr: str = ""
 
@@ -102,6 +104,11 @@ def _empty_test_copies(root: Path, project_copy: Path, tests: list[Path]) -> Non
 def _last_marker(pattern: str, output: str) -> int | None:
     matches = re.findall(pattern, output, flags=re.MULTILINE)
     return int(matches[-1]) if matches else None
+
+
+def _last_text(pattern: str, output: str) -> str | None:
+    matches = re.findall(pattern, output, flags=re.MULTILINE)
+    return matches[-1] if matches else None
 
 
 def _partial_text(value: str | bytes | None) -> str:
@@ -271,6 +278,8 @@ def _mutant_record(index: int, mutation: Mutation, result: RunResult) -> dict[st
         "outcome": outcome,
         "failure_stage": failure_stage,
         "error_message": result.error_message,
+        "compile_file": result.compile_file,
+        "compile_error": result.compile_error,
         "returncode": result.returncode,
         "selected_test_count": result.selected_count,
         "runnable_test_count": result.runnable_count,
@@ -414,6 +423,8 @@ def _run_mutant(
             stderr=completed.stderr[-5000:],
             error_stage=stage_match[-1] if stage_match else None,
             error_message=error_match[-1] if error_match else None,
+            compile_file=_last_text(r"^MUTATION_COMPILE_FILE=(.+)$", output),
+            compile_error=_last_text(r"^MUTATION_COMPILE_ERROR=(.+)$", output),
         )
         if (
             not empty_test_control

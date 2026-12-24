@@ -203,20 +203,16 @@ The four configuration-path cases are outside the CLI parity specification. ntop
 * Mutation tests
 =t/mutation-targets.json= maps each measured source file to the test files that score it. These results come from =scripts/mutation_test.py= with =--jobs 2= and SBCL 2.6.8 on macOS arm64. The score is killed mutants divided by killed plus surviving mutants. Equivalent survivors stay in the denominator, and runner errors are outside it.
 
-| Source                                   | Generated | Killed | Survived | Runner errors | Score  |
-|------------------------------------------+-----------+--------+----------+---------------+--------|
-| =src/ui/presentation-scroll-bar.lisp=    |        38 |     36 |        2 |             0 | 94.74% |
-| =src/ui/presentation-format-gpu.lisp=    |        24 |     19 |        2 |             3 | 90.48% |
-| =src/app/domain-sample-schedule.lisp=    |         7 |      6 |        1 |             0 | 85.71% |
-
-The GPU run is incomplete: the runner exits 1 because of its three runner errors. Counting those three as survivors would give 79.17%.
+| Source                                   | Generated | Killed | Survived | Runner errors | Score   |
+|------------------------------------------+-----------+--------+----------+---------------+---------|
+| =src/ui/presentation-scroll-bar.lisp=    |        38 |     36 |        2 |             0 | 94.74%  |
+| =src/ui/presentation-format-gpu.lisp=    |        24 |     24 |        0 |             0 | 100.00% |
+| =src/app/domain-sample-schedule.lisp=    |         7 |      6 |        1 |             0 | 85.71%  |
 
 | Surviving mutant                                         | Reason |
 |----------------------------------------------------------+--------|
 | Scroll bar M0017, line 15: =(max 1 ...)= to =(max 2 ...)= | The result differs only when no row is visible and the track is longer than one cell. No caller draws such a bar, and btm 0.15.0 computes a different thumb for that input, so no test fixes the value. |
 | Scroll bar M0038, line 39: =(max 0 ...)= to =(max -1 ...)= | Equivalent. A height of -1 draws no cell, as a height of 0 does. |
-| GPU M0004, line 10: =(integer 0 *)= to =(integer -1 *)=   | Missing test: no test rejects a negative used-memory value. |
-| GPU M0007, line 11: =(integer 0 *)= to =(integer -1 *)=   | Missing test: no test rejects a negative memory capacity. |
 | Schedule M0006, line 3: result type =(integer 0)= to =(integer -1)= | Equivalent. The result is never lower than the nonnegative next index. |
 
-GPU M0001, M0002, and M0005 change =(or null ...)= to =(and null ...)= in the slot types of =gpu-reading=, which leaves a type with no values. SBCL then signals an internal error while compiling the =make-gpu-reading= call in =src/app/application-compose-history.lisp=. The runner counts a compile failure as a kill only when it is a =COMPILE-FILE-ERROR= that names the mutated file, so it reports these three as runner errors.
+Four GPU kills happen while production code loads. The compiler rejects M0014 in the mutated file. M0001, M0002, and M0005 change =(or null ...)= to =(and null ...)= in the slot types of =gpu-reading=, which leaves a type with no values. SBCL 2.6.8 then signals an internal =TYPE-ERROR= while compiling the =make-gpu-reading= call inside a =loop ... collect= in =src/app/application-compose-history.lisp=. The runner counts these three as kills because the unmutated project loads with empty tests and a second run of each mutant repeats the error.

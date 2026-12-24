@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from mutation_confirm import run_confirmed_mutant
 from mutation_exec import (
     MAX_WORKERS,
     RunResult,
@@ -14,7 +15,6 @@ from mutation_exec import (
     _print_mutant,
     _print_run,
     _report_json,
-    _run_mutant,
     _run_summary,
     _selected_files,
 )
@@ -198,7 +198,7 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=arguments.jobs) as executor:
         futures = {
             executor.submit(
-                _run_mutant,
+                run_confirmed_mutant,
                 root,
                 mutation,
                 test_files,

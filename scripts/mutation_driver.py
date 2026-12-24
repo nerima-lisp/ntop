@@ -29,15 +29,24 @@ def _driver_source(
     empty_control = "t" if empty_test_control else "nil"
     return f'''(require "asdf")
 (defparameter *mutation-project-root* {root_form})
-(let ((stage "runner-setup"))
+(let ((stage "runner-setup")
+      (compile-file nil))
   (handler-case
-      (progn
+      (handler-bind ((error (lambda (condition)
+                              (declare (ignore condition))
+                              (setf compile-file *compile-file-truename*))))
         (setf stage "production-load")
         (asdf:load-asd (merge-pathnames "ntop.asd" *mutation-project-root*))
         (asdf:load-system "ntop")
         (setf stage "cl-weave-load")
         (asdf:load-system "cl-weave"))
     (error (condition)
+      (when compile-file
+        (format *error-output* "~&MUTATION_COMPILE_FILE=~A~%"
+                (enough-namestring compile-file *mutation-project-root*))
+        (format *error-output* "MUTATION_COMPILE_ERROR=~S ~A~%"
+                (class-name (class-of condition))
+                (substitute #\\Space #\\Newline (princ-to-string condition))))
       (format *error-output* "MUTATION_RUNNER_ERROR_STAGE=~A~%" stage)
       (format *error-output* "MUTATION_RUNNER_ERROR=~A~%" condition)
       (uiop:quit 20))))

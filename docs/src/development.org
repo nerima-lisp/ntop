@@ -64,7 +64,7 @@ Measured results for the selected source and test pairs:
 | =src/shared/domain-units.lisp= / =t/shared/domain-units-test.lisp=                         | 49        | 43         | 2               | 4                    | 100%           |
 | =src/feature/process/domain-grouping.lisp= / =t/feature/process/domain-grouping-test.lisp= | 13        | 9          | 3               | 1                    | 100%           |
 
-The score counts test failures and production-load compile rejects as kills. The runner reports those outcomes separately and fails a run with runner errors. It excludes only the equivalent survivors from the adjusted score.
+The score counts test failures and production-load compile rejects as kills. A compile error raised in another file under =src/= is a kill only if the unmutated project loads with empty tests and a second run of the mutant repeats the same error in the same file; otherwise it is a runner error. The runner reports those outcomes separately and fails a run with runner errors. It excludes only the equivalent survivors from the adjusted score.
 
 Equivalent survivors are =domain-grouping= M0009, which changes the initial array capacity from 0 to 1 in =(make-array 0 :adjustable t :fill-pointer 0)= at =src/feature/process/domain-grouping.lisp= line 60. The capacity is unobservable through its zero fill pointer and list result. =domain-units= M0041–M0044 change the =0= initforms at lines 30 and 36 of =src/shared/domain-units.lisp=; the =make-quantity= and =make-scaled-quantity= constructors require explicit values, so those initforms are not used by the supported constructors. The empty-test control selected zero tests and left all 8 generated =domain-rate= mutants alive.
 
