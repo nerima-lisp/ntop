@@ -185,7 +185,12 @@
         (values (first best) (second best))
         (let ((graph-context (copy-structure context)))
           (setf (ntop.app.domain:input-context-selected-widget graph-context) :cpu)
-          (find-keymap-binding kind binding graph-context)))))
+          (multiple-value-bind (entry context-label)
+              (find-keymap-binding kind binding graph-context)
+            (unless (and entry
+                         (eq kind :key)
+                         (eq :zoom (third (keymap-entry-action entry context-label))))
+              (values entry context-label)))))))
 
 (defun find-keymap-prefix (key context)
   (let ((best nil))
