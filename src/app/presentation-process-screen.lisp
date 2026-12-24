@@ -204,16 +204,18 @@ A search can test process ages and a sort can order by them."
   (unless (or (%screen-process-search-predicate state)
               (eq (ntop.process.domain:process-sort-state-key sort-state)
                   :runtime-seconds))
-    (list snapshot previous-sample config
+    (list snapshot previous-sample
+          (ntop.shared.application:application-config-unnormalized-cpu-p config)
           (ntop.app.application:shown-process-display state config)
           sort-state)))
 
 (defun %screen-same-process-rows-inputs-p (left right)
-  (destructuring-bind (snapshot previous config display sort-state) left
-    (destructuring-bind (snapshot* previous* config* display* sort-state*) right
+  (destructuring-bind (snapshot previous unnormalized-p display sort-state) left
+    (destructuring-bind (snapshot* previous* unnormalized-p* display* sort-state*)
+        right
       (and (eq snapshot snapshot*)
            (eq previous previous*)
-           (equalp config config*)
+           (eq unnormalized-p unnormalized-p*)
            (equalp display display*)
            (equalp sort-state sort-state*)))))
 
