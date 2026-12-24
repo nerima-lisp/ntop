@@ -1,13 +1,19 @@
 (in-package #:ntop.app.presentation)
 (defun %screen-chart-config (config series-by-widget widget)
   (let* ((widths (cdr (assoc :graph-window-widths series-by-widget)))
-         (width (cdr (assoc widget widths))))
+         (width (cdr (assoc widget widths)))
+         (timer-running-p
+          (member widget
+                  (cdr (assoc :running-time-label-timers series-by-widget)))))
     (if width
         (let ((copy
                 (ntop.shared.application::copy-application-config config)))
           (setf
            (ntop.shared.application:application-config-time-window-seconds copy)
-           width)
+           width
+           (ntop.shared.application:application-config-time-label-timer-running-p
+            copy)
+           (and timer-running-p t))
           copy)
         config)))
 

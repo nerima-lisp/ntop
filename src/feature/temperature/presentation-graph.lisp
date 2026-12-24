@@ -113,14 +113,9 @@
                                 theme
                                 config
                                 graph-series
-                                (and
-                                 (>= (ntop.ui:rectangle-height rectangle) 7)
-                                 (not
-                                  (ntop.shared.application:application-config-hide-time-p
-                                   config))
-                                 (not
-                                  (ntop.shared.application:application-config-auto-hide-time-p
-                                   config)))))
+                                (ntop.shared.application:application-config-time-labels-visible-p
+                                 config
+                                 (1+ (ntop.ui:rectangle-height rectangle)))))
                               (height (ntop.ui:rectangle-height rectangle)))
                          (when (plusp height)
                            (%draw-temperature-graph-title target

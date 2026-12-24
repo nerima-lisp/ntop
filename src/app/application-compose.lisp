@@ -1,5 +1,13 @@
 (in-package #:ntop.app.application)
 
+(defun %graph-history-groups (memory-group)
+  (list (cons :cpu :cpu)
+        (cons :memory memory-group)
+        (cons :gpu :gpu)
+        (cons :network :network)
+        (cons :disk-io-graph :disk-io)
+        (cons :temperature-graph :temperature)))
+
 (defun %composition-series-by-widget (composition snapshot reasons state)
   (let* ((cpu-sample
            (and snapshot (ntop.app.domain:collection-snapshot-cpu-sample snapshot)))
@@ -12,7 +20,7 @@
            (eq (gethash :memory
                         (ntop.app.domain:app-state-widget-v-states state))
                :gpu))
-         (memory-window-group (if gpu-view-p :gpu :memory))
+         (graph-groups (%graph-history-groups (if gpu-view-p :gpu :memory)))
          (temperature-series (%history-series-for composition :temperature :sensor))
          (memory-series
            (append
@@ -69,19 +77,14 @@
      (cons :temperature-graph temperature-series)
      (cons :battery battery-sample)
      (cons :graph-window-widths
-           (list (cons :cpu
-                       (%composition-history-window-width composition :cpu))
-                 (cons :memory
-                       (%composition-history-window-width composition memory-window-group))
-                 (cons :gpu
-                       (%composition-history-window-width composition :gpu))
-                 (cons :network
-                       (%composition-history-window-width composition :network))
-                 (cons :disk-io-graph
-                       (%composition-history-window-width composition :disk-io))
-                 (cons :temperature-graph
-                       (%composition-history-window-width composition
-                                                          :temperature)))))))
+           (loop for (widget . group) in graph-groups
+                 collect (cons widget
+                               (%composition-history-window-width
+                                composition group))))
+     (cons :running-time-label-timers
+           (loop for (widget . group) in graph-groups
+                 when (%time-label-timer-running-p composition group)
+                   collect widget)))))
   (defun %network-visible-samples (composition)
     (let* ((store
             (gethash '(:network :window)
@@ -350,7 +353,8 @@
                  (draw-screen
                    (function ntop.app.presentation:draw-application-screen))
                  (process-signal-sender
-                   (function ntop.process.infrastructure:send-process-signal)))
+                   (function ntop.process.infrastructure:send-process-signal))
+                 (now (function %monotonic-seconds)))
   (check-type config ntop.shared.application:application-config)
   (unless (or (null on-action) (functionp on-action))
     (error "ON-ACTION must be a function or NIL."))
@@ -358,6 +362,8 @@
     (error "DRAW-SCREEN must be a function."))
   (unless (functionp process-signal-sender)
     (error "PROCESS-SIGNAL-SENDER must be a function."))
+  (unless (functionp now)
+    (error "NOW must be a function."))
   (let* ((initial-zoom-seconds
            (ntop.shared.domain:history-store-window-width-seconds
             (%make-composition-history-store config)))
@@ -369,9 +375,11 @@
             :draw-screen draw-screen
             :external-on-action on-action
             :process-signal-sender process-signal-sender
+            :now now
             :process-command-p
             (ntop.shared.application:application-config-process-show-command-p
              config))))
+    (%start-time-label-timers composition *time-label-timer-groups*)
     (setf (application-composition-render composition)
           (lambda (state current-config snapshot columns rows reasons
                    &optional current-time-unix-seconds)

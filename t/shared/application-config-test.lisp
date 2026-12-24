@@ -22,6 +22,7 @@
                      ("zoom-window-seconds" 15)
                      ("hide-time-p" nil)
                      ("auto-hide-time-p" nil)
+                     ("time-label-timer-running-p" nil)
                      ("theme" :default)
                      ("default-widget-type" :process)
                      ("default-widget-count" 1)
