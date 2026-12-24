@@ -151,7 +151,8 @@
     (when (and active-p help-state (%help-action-p action))
       (let* ((columns
               (or (application-composition-screen-columns composition) 80))
-             (rows (or (application-composition-screen-rows composition) 24))
+             (rows (%help-available-rows
+                    state (or (application-composition-screen-rows composition) 24)))
              (search-row-p
               (and
                (ntop.app.presentation:help-state-search-active-p help-state)
@@ -171,6 +172,9 @@
           (setf (ntop.app.domain:app-state-active-dialog state) :help))
         (setf (gethash :help states) help-state)
         t))))
+  (defun %help-available-rows (state rows)
+    "Return the rows left for help above the status line of a frozen screen."
+    (if (ntop.app.domain:app-state-paused-p state) (max 1 (1- rows)) rows))
   (defun %help-dialog-rectangle (columns rows)
     (let* ((width (ntop.app.presentation:help-dialog-width columns))
            (height (min rows 27)))
@@ -188,7 +192,8 @@
                  :selected-widget
                  (ntop.app.domain:app-state-selected-widget state)
                  :sectioned-p t)))
-           (rectangle (%help-dialog-rectangle columns rows))
+           (rectangle (%help-dialog-rectangle
+                       columns (%help-available-rows state rows)))
            (theme (ntop.shared.application:application-config-theme config)))
       (setf (gethash :help states) help-state)
       (cl-tty-kit:screen-fill-rect

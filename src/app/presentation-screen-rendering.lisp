@@ -352,6 +352,8 @@
                                                       snapshot
                                                       columns
                                                       content-rows)))
-      (when paused-p
+      (when (and paused-p
+                 (not (member (ntop.app.domain:app-state-active-dialog state)
+                              '(:process-kill :help :help-search) :test #'eq)))
         (draw-freeze-indicator rows))
       clickable-areas)))
