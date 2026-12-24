@@ -237,6 +237,31 @@
       '("k10temp" "nvme0 (nvme)")))))
 
  (cl-weave:it
+  "names a sensor by its own name when its device link is not UTF-8"
+  (%call-with-file-tree
+   (%linux-hwmon-files 0 "name" "nvme" "temp1_input" "30000")
+   (lambda (root)
+     (let ((link (namestring (merge-pathnames "sys/class/hwmon/hwmon0/device" root))))
+       (cl-weave:expect
+        (sb-alien:alien-funcall
+         (sb-alien:extern-alien
+          "symlink"
+          (function sb-alien:int
+                    (sb-alien:c-string :external-format :latin-1)
+                    sb-alien:c-string))
+         (format nil "nvme~C" (code-char 255))
+         link)
+        :to-equal 0)
+       (unwind-protect
+            (let ((sb-alien::*default-c-string-external-format* :utf-8))
+              (cl-weave:expect
+               (mapcar #'first
+                       (%linux-temperature-rows-in
+                        root (%make-linux-temperature-test-collector)))
+               :to-equal '("nvme")))
+         (sb-posix:unlink link))))))
+
+ (cl-weave:it
   "reads device links from the file system by default"
   (%call-with-file-tree
    '(("plain" "text"))

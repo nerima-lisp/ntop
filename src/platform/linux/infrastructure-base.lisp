@@ -7,7 +7,7 @@
 (defvar *linux-readlink-function*
   (lambda (path)
     (handler-case (sb-posix:readlink path)
-      (sb-posix:syscall-error () nil)))
+      ((or sb-posix:syscall-error sb-int:character-decoding-error) () nil)))
   "Returns the target of the symbolic link at PATH, or NIL when it is not a readable link.")
 
 (defconstant +linux-file-character-limit+
