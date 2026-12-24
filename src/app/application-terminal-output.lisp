@@ -11,7 +11,13 @@ over PREVIOUS and would expose a blank screen."
         (subseq diff (length clear))
         diff)))
 
+(defun %zero-width-graphic-char-p (character)
+  (and (char> character (code-char #x9F))
+       (zerop (cl-tty-kit:char-width character))))
+
 (defun %write-terminal-diff (diff output)
+  "Write DIFF to OUTPUT so that every screen cell covers its own terminal column.
+A zero-width character owns a cell but moves no cursor, so a blank replaces it."
   (loop for previous = #\Nul then character
         for character across diff
         do (cond
@@ -20,4 +26,6 @@ over PREVIOUS and would expose a blank screen."
               (write-char character output))
              ((and (char= character #\Space)
                    (= 2 (cl-tty-kit:char-width previous))))
+             ((%zero-width-graphic-char-p character)
+              (write-char #\Space output))
              (t (write-char character output)))))

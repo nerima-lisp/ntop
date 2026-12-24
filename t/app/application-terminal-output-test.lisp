@@ -22,6 +22,16 @@
       (text previous expected)
     (cl-weave:expect (and (search expected (%terminal-output text previous)) t)
                      :to-be t))
+  (cl-weave:it-each
+      ((#x301 "e" nil) (#x3099 "カ" nil) (#xFE0F "e" nil) (#x200D "e" nil)
+       (#x301 "e" "xyz") (#x3099 "カ" "xyz"))
+      "writes a blank for the cell of a zero-width character"
+      (code base previous)
+    (let ((output (%terminal-output (format nil "~A~Cc" base (code-char code))
+                                    previous)))
+      (cl-weave:expect (find (code-char code) output) :to-be nil)
+      (cl-weave:expect (and (search (format nil "~A c" base) output) t)
+                       :to-be t)))
   (cl-weave:it "adds a carriage return only where one is missing"
     (cl-weave:expect
      (with-output-to-string (output)
@@ -60,6 +70,17 @@ Return the terminal output of each frame and the final composed screen."
       (loop for x from (mod y 2) below (cl-tty-kit:screen-width screen) by 2
             do (cl-tty-kit:screen-put-cell
                 screen x y character :style (list (list :fg color)))))))
+(defun %terminal-row-widths (output)
+  "Return how many columns each line of OUTPUT advances, ignoring CSI sequences."
+  (let ((widths (list 0))
+        (csi-p nil))
+    (loop for character across output
+          do (cond
+               (csi-p (when (alpha-char-p character) (setf csi-p nil)))
+               ((char= character #\Escape) (setf csi-p t))
+               ((char= character #\Newline) (push 0 widths))
+               (t (incf (first widths) (cl-tty-kit:char-width character)))))
+    (nreverse widths)))
 
 (cl-weave:describe "terminal clearing"
   (cl-weave:it "repaints a dense update without clearing the terminal"
@@ -75,6 +96,22 @@ Return the terminal output of each frame and the final composed screen."
         (cl-weave:expect (search clear repaint :start2 1) :to-be nil)
         (cl-weave:expect (second outputs)
                          :to-equal (subseq repaint (length clear))))))
+  (cl-weave:it "covers every column of the previous frame under zero-width characters"
+    (let ((outputs
+           (%composition-test-frames
+            (list (%draw-dense-composition-frame #\a 1)
+                  (lambda (screen)
+                    (funcall (%draw-dense-composition-frame #\b 2) screen)
+                    (cl-tty-kit:screen-write-string
+                     screen 0 3 (format nil "e~C" (code-char #x301)))
+                    (cl-tty-kit:screen-write-string
+                     screen 0 5 (format nil "カ~C~C" (code-char #x3099)
+                                        (code-char #xFE0F)))))
+            '((40 10) (40 10)))))
+      (cl-weave:expect
+       (search (cl-tty-kit:ansi-clear-screen) (second outputs)) :to-be nil)
+      (cl-weave:expect (%terminal-row-widths (second outputs))
+                       :to-equal (loop repeat 10 collect 40))))
   (cl-weave:it "writes only changed cells for a sparse update"
     (let ((outputs
            (%composition-test-frames
@@ -85,8 +122,8 @@ Return the terminal output of each frame and the final composed screen."
             '((40 10) (40 10)))))
       (cl-weave:expect (second outputs)
                        :to-equal
-                       (concatenate 'string (cl-tty-kit:ansi-move-cursor 1 7)
-                                    (cl-tty-kit:ansi-clear-line)))))
+                       (format nil "~A~C[0K" (cl-tty-kit:ansi-move-cursor 1 7)
+                               #\Escape))))
   (cl-weave:it "clears the terminal again after its size changes"
     (let ((outputs
            (%composition-test-frames
