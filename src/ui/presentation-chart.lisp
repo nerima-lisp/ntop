@@ -304,6 +304,13 @@
 
 (defun %draw-chart-legend (target rectangle series theme)
   (let ((style (presentation-theme-style theme :graph-legend)))
+    (cl-tty-kit:screen-fill-rect target
+                                 (rectangle-x rectangle)
+                                 (rectangle-y rectangle)
+                                 (rectangle-width rectangle)
+                                 (rectangle-height rectangle)
+                                 #\Space
+                                 :style (presentation-theme-style theme :general-widget))
     (cl-tty-kit:screen-draw-box target
                                 (rectangle-x rectangle)
                                 (rectangle-y rectangle)
