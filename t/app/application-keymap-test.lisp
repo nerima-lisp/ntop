@@ -329,8 +329,8 @@
                            :to-equal
                            :return-to-now)))))
                    (cl-weave:it
-                    "inserts pasted text only for active process or help search dialogs"
-                    (dolist (dialog '(:process-search :help-search))
+                    "inserts pasted text only for an active process search dialog"
+                    (dolist (dialog '(:process-search))
                       (let ((context
                              (ntop.app.domain::make-input-context
                               :selected-widget
