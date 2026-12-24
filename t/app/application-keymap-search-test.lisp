@@ -55,4 +55,15 @@
               (list (%character-input #\g) (%character-input #\g))
               (ntop.app.domain::make-input-context :selected-widget :process)
               '(5d0 5d0)))
-     :to-be 1)))
+     :to-be 1))
+
+  (cl-weave:it "zooms the CPU graph only while the graph has the focus"
+    (let ((inputs (mapcar #'%character-input '(#\+ #\- #\=))))
+      (cl-weave:expect
+       (%keymap-action-values inputs (ntop.app.domain::make-input-context
+                                      :selected-widget :cpu))
+       :to-equal '((:zoom :in) (:zoom :out) (:zoom :reset)))
+      (cl-weave:expect
+       (%keymap-action-values inputs (ntop.app.domain::make-input-context
+                                      :selected-widget :cpu-legend))
+       :to-equal nil))))
