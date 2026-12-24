@@ -297,6 +297,7 @@
    (:file "t/platform/darwin/infrastructure-sysctl-test")
    (:file "t/ui/presentation-layout-test")
    (:file "t/ui/presentation-layout-grid-test")
+   (:file "t/ui/presentation-basic-layout-test")
    (:file "t/ui/presentation-chart-test-support")
    (:file "t/ui/presentation-chart-model-test")
    (:file "t/ui/presentation-chart-legend-test")
@@ -381,6 +382,7 @@
    (:file "t/app/presentation-screen-config-test")
    (:file "t/app/presentation-process-screen-test")
    (:file "t/app/presentation-process-sort-layout-test")
+   (:file "t/app/presentation-basic-mode-test")
 
    ;; WP13: CLI parity parser and configuration tests.
    (:file "t/cli/presentation-cli-test")

@@ -112,7 +112,7 @@
         (append widget-differences coordinate-differences)))))
 
 (cl-weave:describe "layout solver edge cases"
-  (cl-weave:it "compresses CPU-first basic rows when the screen is too short"
+  (cl-weave:it "gives a short basic screen to its table as btm 0.15.0 does"
   (let ((layout
           (ntop.ui:layout-widgets 40 4
                                   :mode :basic
@@ -127,11 +127,11 @@
        (layout-test-rectangle layout :basic-table-arrows))
       (layout-test-rectangle-fields (layout-test-rectangle layout :process)))
      :to-equal
-     (quote ((0 0 40 1)
-             (0 1 20 2)
-             (20 1 20 2)
-             (0 3 40 1)
-             (0 4 40 0))))))
+     (quote ((0 0 40 0)
+             (0 0 20 0)
+             (20 0 20 0)
+             (0 0 40 0)
+             (0 0 40 4))))))
   (cl-weave:it "places CPU-first basic widgets at BTM rows"
   (let ((layout
           (ntop.ui:layout-widgets 40 7
@@ -149,10 +149,10 @@
       (layout-test-rectangle-fields (layout-test-rectangle layout :process)))
      :to-equal
      (quote ((0 0 40 1)
-             (0 1 20 2)
-             (20 1 20 2)
-             (0 3 40 2)
-             (0 5 40 2)))))
+             (0 1 20 0)
+             (20 1 20 0)
+             (0 1 40 1)
+             (0 2 40 5)))))
   (dolist (case (quote ((40 12 3 5) (80 24 5 15))))
     (destructuring-bind (width height cpu-height table-height) case
       (let ((layout

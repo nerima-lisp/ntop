@@ -249,11 +249,11 @@
         :to-be
         nil)
       (cl-weave:expect
-        (search "Case" (cl-tty-kit:screen-row-string wide-screen 3))
+        (search "Case" (cl-tty-kit:screen-row-string wide-screen 2))
         :to-be
         1)
       (cl-weave:expect
-        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell wide-screen 1 3))
+        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell wide-screen 1 2))
         :to-equal
         (ntop.ui:presentation-theme-style :default :selected-text))
       (let* ((three-screen (cl-tty-kit:make-screen 3 3))

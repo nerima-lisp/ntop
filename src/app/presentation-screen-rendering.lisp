@@ -135,11 +135,12 @@
            (and (eq widget :process-table)
                 (ntop.app.application::focused-process-panel state)))
          (body-selected-p (and widget-selected-p (null focused-panel)))
-         (basic-table-frame-p
-           (and basic-p body-selected-p
+         (basic-table-p
+           (and basic-p
                 (member widget
                         (list :disk :temperature :process-table)
                         :test (function eq))))
+         (basic-table-frame-p (and basic-table-p body-selected-p))
          (old-network-legend-p
            (and (eq widget :network)
                 (not basic-p)
@@ -159,12 +160,12 @@
               (%screen-process-sort-layout body-rectangle config))))
          (widget-rectangle
            (cond
-             ((and sort-layout basic-table-frame-p)
+             ((and sort-layout basic-table-p)
               (%screen-inner-rectangle (third sort-layout) t))
              (sort-layout (first sort-layout))
              (old-network-legend-p rectangle)
-             ((or (not basic-p) basic-table-frame-p)
-              (%screen-inner-rectangle body-rectangle basic-table-frame-p))
+             ((or (not basic-p) basic-table-p)
+              (%screen-inner-rectangle body-rectangle basic-table-p))
              (t body-rectangle)))
          (frame-rectangles
            (cond
@@ -324,7 +325,9 @@
         (let* ((layout-widget (car placement))
                (rectangle (cdr placement))
                (widget (%screen-layout-widget layout-widget state)))
-          (when widget
+          (when (and widget
+                     (or (not (eq mode :default))
+                         (%screen-widget-fits-p rectangle)))
             (setf clickable-areas
                   (nconc clickable-areas
                          (%screen-draw-widget target

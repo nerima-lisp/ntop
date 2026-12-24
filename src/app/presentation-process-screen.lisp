@@ -55,13 +55,11 @@
          (width (ntop.ui:rectangle-width rectangle))
          (height (ntop.ui:rectangle-height rectangle))
          (search-height (min height (if basic-p 3 5)))
-         (body-height (- height search-height))
-         (search-x (+ x (if basic-p 1 0)))
-         (search-width (max 0 (- width (if basic-p 2 0)))))
+         (body-height (- height search-height)))
     (values
      (ntop.ui:make-rectangle :x x :y y :width width :height body-height)
-     (ntop.ui:make-rectangle :x search-x :y (+ y body-height)
-                             :width search-width :height search-height))))
+     (ntop.ui:make-rectangle :x x :y (+ y body-height)
+                             :width width :height search-height))))
 (defun %screen-process-sort-layout (rectangle config)
   (let* ((basic-p
            (ntop.shared.application:application-config-basic-p config))

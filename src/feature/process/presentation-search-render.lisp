@@ -237,6 +237,19 @@
                                         theme
                                         :invalid-query)))))
 
+(defun %draw-process-search-box (target rectangle style)
+  (let ((x (ntop.ui:rectangle-x rectangle))
+        (y (ntop.ui:rectangle-y rectangle))
+        (width (ntop.ui:rectangle-width rectangle)))
+    (cl-tty-kit:screen-draw-box target x y width
+                                (ntop.ui:rectangle-height rectangle)
+                                :border :single
+                                :style style)
+    (when (>= width 16)
+      (cl-tty-kit:screen-write-string target (+ x (- width 15)) y
+                                      " Esc to close "
+                                      :style style))))
+
 (defun %draw-process-search-field (target rectangle state config)
   (let* ((theme (ntop.shared.application:application-config-theme config))
          (error
@@ -256,49 +269,27 @@
               (error :invalid-query)
               (focused-p :highlighted-border)
               (t :border)))))
-    (when
-      (and (plusp width) (plusp height))
-      (cl-tty-kit:screen-draw-box target
-                                  x
-                                  y
-                                  width
-                                  height
-                                  :border
-                                  :single
-                                  :style
-                                  border-style)
-      (when
-        (and (not basic-p) (>= width 16))
-        (cl-tty-kit:screen-write-string target
-                                        (+ x (- width 15))
-                                        y
-                                        " Esc to close "
-                                        :style
-                                        border-style))
-      (when
-        (>= height 3)
-        (%process-search-write-query target
-                                     (1+ x)
-                                     (1+ y)
-                                     width
-                                     state
-                                     theme))
-      (when
-        (>= height 4)
-        (%process-search-write-error target
-                                     (1+ x)
-                                     (+ y 2)
-                                     (max 0 (- width 2))
-                                     state
-                                     theme))
-      (when
-        (>= height 5)
-        (%process-search-write-options target
-                                       (1+ x)
-                                       (+ y 3)
-                                       (max 0 (- width 2))
-                                       state
-                                       theme)))))
+    (when (and (plusp width) (plusp height))
+      (if basic-p
+          (when focused-p
+            (dolist (edge (list x (+ x width -1)))
+              (dotimes (row height)
+                (cl-tty-kit:screen-write-string target edge (+ y row) "│"
+                                                :style border-style))))
+          (%draw-process-search-box target rectangle border-style))
+      (loop for write in (list
+                          (lambda (row)
+                            (%process-search-write-query
+                             target (1+ x) row width state theme))
+                          (lambda (row)
+                            (%process-search-write-error
+                             target (1+ x) row (max 0 (- width 2)) state theme))
+                          (lambda (row)
+                            (%process-search-write-options
+                             target (1+ x) row (max 0 (- width 2)) state theme)))
+            for row from (if basic-p 0 1)
+              below (if basic-p height (1- height))
+            do (funcall write (+ y row))))))
 
 (ntop.ui:define-widget :process-search
                        (target rectangle state config series)

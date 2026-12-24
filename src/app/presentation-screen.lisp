@@ -71,6 +71,32 @@
                             :height
                             (- bottom-edge y))))
 
+(defun %screen-widget-fits-p (rectangle)
+  (and (>= (ntop.ui:rectangle-width rectangle) 2)
+       (>= (ntop.ui:rectangle-height rectangle) 2)))
+
+(defun %screen-basic-memory-rows (sample config)
+  "Return how many rows the memory gauges of the basic layout need."
+  (flet ((gauge-rows (used total)
+           (if (and (realp used) (realp total) (plusp total)) 1 0)))
+    (max (if sample
+             (+ 1
+                (gauge-rows
+                 (ntop.memory.domain:memory-sample-swap-used-bytes sample)
+                 (ntop.memory.domain:memory-sample-swap-total-bytes sample))
+                (gauge-rows
+                 (ntop.memory.domain:memory-sample-cache-used-bytes sample)
+                 (ntop.memory.domain:memory-sample-cache-total-bytes sample))
+                (gauge-rows
+                 (ntop.memory.domain:memory-sample-arc-used-bytes sample)
+                 (ntop.memory.domain:memory-sample-arc-total-bytes sample)))
+             1)
+         (if (and config
+                  (ntop.shared.application:application-config-network-show-packets-p
+                   config))
+             4
+             2))))
+
 (defun %screen-layout-placements (columns rows state mode
                                          &optional snapshot config)
   (let* ((selected (ntop.app.domain:app-state-selected-widget state))
@@ -83,45 +109,11 @@
                 (%screen-effective-widget selected state)))
          (memory-rows
            (if (and (eq mode :basic) snapshot)
-               (let ((memory-sample
-                       (ntop.app.domain:collection-snapshot-memory-sample
-                        snapshot)))
-                 (max
-                  (+ 1
-                     (if (and memory-sample
-                              (realp
-                               (ntop.memory.domain:memory-sample-swap-used-bytes
-                                memory-sample))
-                              (realp
-                               (ntop.memory.domain:memory-sample-swap-total-bytes
-                                memory-sample)))
-                         1
-                         0)
-                     (if (and memory-sample
-                              (realp
-                               (ntop.memory.domain:memory-sample-cache-used-bytes
-                                memory-sample))
-                              (realp
-                               (ntop.memory.domain:memory-sample-cache-total-bytes
-                                memory-sample)))
-                         1
-                         0)
-                     (if (and memory-sample
-                              (realp
-                               (ntop.memory.domain:memory-sample-arc-used-bytes
-                                memory-sample))
-                              (realp
-                               (ntop.memory.domain:memory-sample-arc-total-bytes
-                                memory-sample)))
-                         1
-                         0))
-                  (if (and config
-                           (ntop.shared.application:application-config-network-show-packets-p
-                            config))
-                      4
-                      2)))
+               (%screen-basic-memory-rows
+                (ntop.app.domain:collection-snapshot-memory-sample snapshot)
+                config)
                2))
-         (requested-cpu-height
+         (cpu-height
            (if (and (eq mode :basic) snapshot)
                (let* ((cpu-sample
                         (ntop.app.domain:collection-snapshot-cpu-sample
@@ -142,12 +134,6 @@
                                cpu-sample)))))
                  (max 1 (+ (ceiling core-count 4) (if average-row-p 1 0))))
                1))
-         (cpu-height
-           (if (eq mode :basic)
-               ;; Preserve the process table's five-row minimum when the screen is short.
-               (min requested-cpu-height
-                    (max 1 (- rows memory-rows 2 5)))
-               requested-cpu-height))
          (placements
            (let ((cpu-left-legend-p
                    (and config
@@ -261,6 +247,7 @@
        (:header :table-header)
        (:selected :selected-text)
        (:title :widget-title)
+       (:border :border)
        (otherwise :text))
      no-color-p))
   (defmethod ntop.ui:draw-table-text ((target cl-tty-kit:screen) x y text role)

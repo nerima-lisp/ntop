@@ -144,9 +144,9 @@
        :to-equal
        (list
         (list (list 2 6 40 3) (list 2 9 40 5))
-        (list (list 4 10 50 5) (list 5 15 48 3))
+        (list (list 4 10 50 5) (list 4 15 50 3))
         (list (list 3 20 30 0) (list 3 20 30 2))
-        (list (list 7 8 24 0) (list 8 8 22 1))))))))
+        (list (list 7 8 24 0) (list 7 8 24 1))))))))
  (cl-weave:it
   "draws the centered process termination dialog and returns its choices"
   (let* ((state (ntop.app.domain:make-app-state))

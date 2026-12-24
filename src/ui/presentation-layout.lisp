@@ -191,64 +191,63 @@
                ((:percentage :ratio) (constraint-target-size total constraint))
                (otherwise (error "Unknown layout constraint ~S." constraint))))
            constraints))
-         (fixed-total
-          (loop for size in minimums
-                for flexible in flexible-p
-                unless flexible
-                  sum size))
          (flexible-minimum-total
           (loop for size in minimums
                 for flexible in flexible-p
                 when flexible
                   sum size))
-         (flexible-indices
-          (loop for flexible in flexible-p
-                for index from 0
-                when flexible
-                  collect index))
+         (fixed-sizes
+          (capped-even-sizes
+           (max 0 (- total flexible-minimum-total))
+           (loop for size in minimums
+                 for flexible in flexible-p
+                 unless flexible
+                   collect size)))
          (flexible-weights
-          (mapcar
-           (lambda (index)
-             (if (eq (first (nth index constraints)) :min)
-                 1
-                 (max 1
-                      (layout-value (second (nth index constraints)) parameters))))
-           flexible-indices))
-         (sizes (copy-list minimums)))
-    (cond
-      ((> fixed-total total)
-       (setf sizes (compressed-fixed-sizes total sizes flexible-p)))
-      ((> (+ fixed-total flexible-minimum-total) total)
-       (let ((shares
-              (proportional-sizes (- total fixed-total) flexible-weights)))
-         (loop for index in flexible-indices
-               for share in shares
-               do (setf (nth index sizes) share))))
-      (flexible-indices
-       (let* ((extra (- total fixed-total flexible-minimum-total))
-              (shares (proportional-sizes extra flexible-weights)))
-         (loop for index in flexible-indices
-               for share in shares
-               do (incf (nth index sizes) share)))))
-    sizes))
+          (loop for constraint in constraints
+                for flexible in flexible-p
+                when flexible
+                  collect (if (eq (first constraint) :min)
+                              1
+                              (max 1
+                                   (layout-value (second constraint) parameters)))))
+         (flexible-total (- total (reduce #'+ fixed-sizes)))
+         (flexible-extra (max 0 (- flexible-total flexible-minimum-total)))
+         (shares
+          (when flexible-weights
+            (proportional-sizes (if (plusp flexible-extra)
+                                    flexible-extra
+                                    flexible-total)
+                                flexible-weights))))
+    (loop for minimum in minimums
+          for flexible in flexible-p
+          collect (cond
+                    ((not flexible) (pop fixed-sizes))
+                    ((plusp flexible-extra) (+ minimum (pop shares)))
+                    (t (pop shares))))))
 
-(defun compressed-fixed-sizes (total sizes flexible-p)
-  (let* ((indices
-          (loop for flexible in flexible-p
-                for index from 0
-                unless flexible
-                  collect index))
-         (weights
-          (mapcar
-           (lambda (index)
-             (max 1 (nth index sizes)))
-           indices))
-         (shares (proportional-sizes total weights))
-         (result (make-list (length sizes) :initial-element 0)))
-    (loop for index in indices
-          for share in shares
-          do (setf (nth index result) share))
-    result))
+(defun capped-even-sizes (total limits)
+  "Share TOTAL evenly without exceeding any of LIMITS, rounding each boundary half up."
+  (let* ((level (even-share-level total limits))
+         (endpoint 0)
+         (previous 0))
+    (mapcar
+     (lambda (limit)
+       (incf endpoint (min limit level))
+       (let ((boundary (rounded-boundary 1 endpoint 1)))
+         (prog1
+           (- boundary previous)
+           (setf previous boundary))))
+     limits)))
+
+(defun even-share-level (total limits)
+  (loop with remaining = total
+        for (limit . larger) on (sort (copy-list limits) #'<)
+        for share = (/ remaining (1+ (length larger)))
+        when (> limit share)
+          return share
+        do (decf remaining limit)
+        finally (return total)))
 
 (defun target-ratio-sizes (total constraints)
   (let* ((fractions (mapcar #'constraint-fraction constraints))

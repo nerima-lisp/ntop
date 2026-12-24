@@ -172,7 +172,8 @@
                (total (if initial-ram-p 0 raw-total)))
           (when (and (< row-index (ntop.ui:rectangle-height rectangle))
                      (%memory-counter-p used)
-                     (%memory-counter-p total))
+                     (%memory-counter-p total)
+                     (or (eq role :ram) (plusp total)))
             (ntop.ui:draw-basic-memory-gauge
              target
              (ntop.ui:make-rectangle

@@ -1,0 +1,82 @@
+(in-package #:ntop.test)
+
+(defun %basic-session-row (session row)
+  (string-right-trim " " (cl-tty-kit:screen-row-string
+                          (%table-session-screen session) row)))
+
+(defun %basic-search-session (&rest keys)
+  (apply #'%table-session-press
+         (%open-table-session :process :basic-p t :columns 80 :rows 24)
+         keys))
+
+(defun %basic-memory-lines (swap-used swap-total)
+  (let ((screen (cl-tty-kit:make-screen 40 4))
+        (config (ntop.shared.application:make-application-config :basic-p t)))
+    (ntop.ui:draw-widget
+     :memory screen (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 4)
+     nil config
+     (list :ram-used-bytes 1024 :ram-total-bytes 4096
+           :swap-used-bytes swap-used :swap-total-bytes swap-total))
+    (loop for row below 4
+          for text = (string-trim " " (cl-tty-kit:screen-row-string screen row))
+          unless (string= text "")
+            collect (subseq text 0 3))))
+
+(cl-weave:describe "Basic mode like btm 0.15.0"
+  (cl-weave:it "draws the swap gauge only when the machine has swap"
+    (cl-weave:expect (%basic-memory-lines 0 0) :to-equal '("RAM"))
+    (cl-weave:expect (%basic-memory-lines 0 2048) :to-equal '("RAM" "SWP")))
+  (cl-weave:it-each
+      ((0 0 2) (0 2048 3))
+      "counts the gauge rows for swap ~D of ~D"
+      (used total expected)
+    (cl-weave:expect
+     (ntop.app.presentation::%screen-basic-memory-rows
+      (ntop.memory.domain:make-memory-sample
+       :sampled-at 0d0 :ram-used-bytes 1 :ram-total-bytes 2
+       :swap-used-bytes used :swap-total-bytes total
+       :cache-used-bytes 1 :cache-total-bytes 2)
+      nil)
+     :to-equal expected))
+  (cl-weave:it "shows the search text and its options between two side lines"
+    (let ((session (%basic-search-session "/" "p")))
+      (cl-weave:expect (%basic-session-row session 21)
+                       :to-equal (format nil "│> p~79T│"))
+      (cl-weave:expect (%basic-session-row session 22)
+                       :to-equal (format nil "│~79T│"))
+      (cl-weave:expect
+       (search "│Case" (%basic-session-row session 23)) :to-equal 0)
+      (cl-weave:expect
+       (char (cl-tty-kit:screen-row-string (%table-session-screen session) 23) 79)
+       :to-equal #\│)))
+  (cl-weave:it "keeps the table text in place when a panel takes the keys"
+    (dolist (key '("/" "s"))
+      (let ((session (%basic-search-session key)))
+        (multiple-value-bind (x y)
+            (%table-session-find-text session :process "proc00")
+          (let ((row (cl-tty-kit:screen-row-string
+                      (%table-session-screen session) y))
+                (left (if (string= key "/") 0 11)))
+            (cl-weave:expect (char row left) :to-equal #\Space)
+            (cl-weave:expect (char row 79) :to-equal #\Space)
+            (%table-session-click session :process :select-row 1)
+            (cl-weave:expect
+             (multiple-value-list
+              (%table-session-find-text session :process "proc00"))
+             :to-equal (list x y))
+            (cl-weave:expect
+             (char (cl-tty-kit:screen-row-string
+                    (%table-session-screen session) y)
+                   left)
+             :to-equal #\│))))))
+  (cl-weave:it "draws the unfocused search text without side lines"
+    (let ((session (%basic-search-session "/" "p")))
+      (%table-session-click session :process :select-row 1)
+      (cl-weave:expect (%basic-session-row session 21) :to-equal " > p"))))
+
+(cl-weave:describe "Widgets that do not fit"
+  (cl-weave:it "leaves a one-row widget blank as btm 0.15.0 does"
+    (let ((session (%open-table-session :process :columns 20 :rows 6)))
+      (cl-weave:expect (%basic-session-row session 2) :to-equal "")
+      (cl-weave:expect (char (%basic-session-row session 3) 0) :to-equal #\┌)
+      (cl-weave:expect (char (%basic-session-row session 5) 0) :to-equal #\└))))
