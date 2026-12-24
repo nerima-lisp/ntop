@@ -1,6 +1,7 @@
 (in-package #:ntop.test)
 
-(defun %battery-session-collect (session count)
+(defun %battery-session-receive (session count)
+  "Store a sample of COUNT batteries without drawing it."
   (funcall (ntop.app.application:application-composition-on-snapshot
             (%table-session-composition session))
            (ntop.app.domain:make-collection-snapshot
@@ -8,7 +9,10 @@
             :battery-sample
             (%battery-test-sample
              (loop for index below count
-                   collect (%battery-test-device :charge (+ 11 (* 11 index)))))))
+                   collect (%battery-test-device :charge (+ 11 (* 11 index))))))))
+
+(defun %battery-session-collect (session count)
+  (%battery-session-receive session count)
   (%render-table-session session))
 
 (defun %battery-session (count mode)
@@ -93,6 +97,12 @@
       (%table-session-press session "Right" "Right")
       (%battery-session-collect session 2)
       (cl-weave:expect (%battery-session-shown session) :to-equal '((1) (1)))
+      (%table-session-press session "Left")
+      (cl-weave:expect (%battery-session-shown session) :to-equal '((0) (0)))))
+  (cl-weave:it "moves from the last battery left when a key arrives before the next frame"
+    (let ((session (%battery-session 3 :default)))
+      (%table-session-press session "Right" "Right")
+      (%battery-session-receive session 2)
       (%table-session-press session "Left")
       (cl-weave:expect (%battery-session-shown session) :to-equal '((0) (0)))))
   (cl-weave:it "keeps the battery while help is open or another widget has the focus"
