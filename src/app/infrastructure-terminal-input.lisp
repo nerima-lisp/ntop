@@ -28,12 +28,22 @@
   (and (typep event 'cl-tty-kit:key-event)
        (eql (cl-tty-kit:key-event-code event) (code-char #xFFFD))))
 
+(defun %crossterm-key-event (event)
+  "Return EVENT as crossterm reports it: ESC ESC is one Escape without Alt."
+  (if (and (typep event 'cl-tty-kit:key-event)
+           (eql (cl-tty-kit:key-event-code event) #\Esc)
+           (equal (cl-tty-kit:key-event-modifiers event) '(:alt)))
+      (cl-tty-kit:make-key-event :type :special :code :escape)
+      event))
+
 (defun %make-terminal-input-poller (next-chunk)
   "Return a poller that decodes every octet vector NEXT-CHUNK has ready.
 NEXT-CHUNK returns the bytes of one terminal read, or NIL when none is waiting.
 An ESC that ends a read is the Escape key unless a paste is open or the read
-filled its buffer."
-  (let ((decoder (cl-tty-kit:make-input-decoder :collect-bracketed-paste t))
+filled its buffer. A paste may have any length."
+  (let ((decoder (cl-tty-kit:make-input-decoder
+                  :collect-bracketed-paste t
+                  :max-pending most-positive-fixnum))
         (incomplete (vector))
         (recent "")
         (paste-open-p nil))
@@ -50,12 +60,15 @@ filled its buffer."
                (setf incomplete (subseq octets end)
                      recent (subseq marked (max 0 (- (length marked) 5)))
                      paste-open-p (%paste-open-p marked paste-open-p))
-               (delete-if #'%undecodable-key-p
-                          (cl-tty-kit:decode-input-chunk
-                           decoder text
-                           :eof (and (not paste-open-p)
-                                     (< (length chunk) +terminal-read-size+)
-                                     (= (aref chunk (1- (length chunk))) 27)))))))
+               (mapcar #'%crossterm-key-event
+                       (delete-if #'%undecodable-key-p
+                                  (cl-tty-kit:decode-input-chunk
+                                   decoder text
+                                   :eof (and (not paste-open-p)
+                                             (< (length chunk)
+                                                +terminal-read-size+)
+                                             (= (aref chunk (1- (length chunk)))
+                                                27))))))))
       (lambda (state timeout)
         (declare (ignore state timeout))
         (loop for chunk = (funcall next-chunk)
