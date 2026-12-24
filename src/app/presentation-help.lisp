@@ -29,7 +29,8 @@
 
 (defun %help-query-after-action (query cursor value)
   "Return QUERY and its CURSOR after the edit or cursor move VALUE."
-  (let ((end (length query)))
+  (let ((previous (ntop.ui:previous-text-cursor query cursor))
+        (next (ntop.ui:next-text-cursor query cursor)))
     (flet ((replace-range (start end text)
              (values (concatenate 'string (subseq query 0 start) text
                                   (subseq query end))
@@ -38,14 +39,14 @@
           (replace-range cursor cursor value)
           (case value
             (:clear (values "" 0))
-            (:delete-backward (replace-range (max 0 (1- cursor)) cursor ""))
-            (:delete-forward (replace-range cursor (min end (1+ cursor)) ""))
+            (:delete-backward (replace-range previous cursor ""))
+            (:delete-forward (replace-range cursor next ""))
             (:delete-word-backward
              (replace-range (%help-previous-word-start query cursor) cursor ""))
             (:cursor-start (values query 0))
-            (:cursor-end (values query end))
-            (:left (values query (max 0 (1- cursor))))
-            (:right (values query (min end (1+ cursor))))
+            (:cursor-end (values query (length query)))
+            (:left (values query previous))
+            (:right (values query next))
             (otherwise (values query cursor)))))))
 
 (defun %help-scroll-offset-after-action
@@ -262,19 +263,21 @@
   "Draw the query from its start and clip it at WIDTH, even past the cursor."
   (let* ((query (help-state-query state))
          (cursor (help-state-cursor-index state))
+         (cursor-end (ntop.ui:next-text-cursor query cursor))
          (limit (+ x width))
          (column x))
     (flet ((put (text style)
-             (loop for character across text
-                   for next = (+ column (cl-tty-kit:char-width character))
+             (loop for grapheme in (cl-tty-kit:string-graphemes text)
+                   for cells = (ntop.ui:grapheme-cell-text grapheme)
+                   for next = (+ column (ntop.ui:chart-text-width cells))
                    while (<= next limit)
-                   do (%help-write target column y (string character) style)
+                   do (%help-write target column y cells style)
                       (setf column next))))
       (put "Search: " title-style)
       (put (subseq query 0 cursor) text-style)
       (cond ((< cursor (length query))
-             (put (string (char query cursor)) selected-style)
-             (put (subseq query (1+ cursor)) text-style))
+             (put (subseq query cursor cursor-end) selected-style)
+             (put (subseq query cursor-end) text-style))
             (t (put " " selected-style)))
       (when (string= query "")
         (put " " text-style)
