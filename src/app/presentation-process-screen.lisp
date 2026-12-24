@@ -260,19 +260,21 @@ A tree is built from all ROWS so that it can keep the relatives of a match."
 (defun %screen-draw-process-rows (snapshot state config sort-state process-series
                                   &optional current-time-unix-seconds)
   "Return the rows to draw and keep them for the row movements that follow."
-  (let ((rows (%screen-process-rows snapshot state config sort-state process-series
-                                    current-time-unix-seconds)))
+  (multiple-value-bind (rows matching-rows)
+      (%screen-process-rows snapshot state config sort-state process-series
+                            current-time-unix-seconds)
     (setf (gethash :process-shown-rows (ntop.app.domain:app-state-widget-v-states state))
           (cons (%screen-process-rows-inputs
                  snapshot state config sort-state
                  (getf process-series :previous-sample))
-                rows))
+                (list rows matching-rows)))
     rows))
 
 (defun %screen-process-rows-to-move-in
     (snapshot state config sort-state process-series)
-  "Return the rows a row movement walks: those last drawn, unless an input changed.
-The clock is not an input, so a movement follows the rows on the screen."
+  "Return what %SCREEN-PROCESS-ROWS returned for the draw on the screen, or build it
+anew when an input changed. The clock is not an input, so a movement or a kill acts on
+the rows the user sees."
   (let ((drawn (gethash :process-shown-rows
                         (ntop.app.domain:app-state-widget-v-states state))))
     (if (and drawn
@@ -281,9 +283,8 @@ The clock is not an input, so a movement follows the rows on the screen."
               (%screen-process-rows-inputs
                snapshot state config sort-state
                (getf process-series :previous-sample))))
-        (cdr drawn)
-        (values (%screen-process-rows
-                 snapshot state config sort-state process-series)))))
+        (values-list (cdr drawn))
+        (%screen-process-rows snapshot state config sort-state process-series))))
 
 (defun %screen-process-gpu-memory-total (snapshot)
   (let* ((sample
@@ -301,12 +302,16 @@ The clock is not an input, so a movement follows the rows on the screen."
     (state config snapshot previous-process-sample)
   (let ((sort-state (%screen-process-sort-state config state)))
     (multiple-value-bind (displayed-rows matching-rows)
-        (%screen-process-rows
+        (%screen-process-rows-to-move-in
          snapshot
          state
          config
          sort-state
-         (list :previous-sample previous-process-sample) nil)
+         (list :previous-sample previous-process-sample))
+      (ntop.app.application::%reconcile-process-row-selection
+       state displayed-rows
+       (nth-value 1 (%screen-process-widget-config
+                     snapshot state config t sort-state)))
       (multiple-value-bind (table-state table-config)
           (%screen-process-widget-config snapshot
                                          state
