@@ -191,6 +191,7 @@
  (:file "t/app/presentation-process-rows-test")
  (:file "t/app/application-process-kill-target-test")
  (:file "t/app/application-process-selection-test")
+ (:file "t/app/application-process-startup-display-test")
  (:file "t/app/application-process-command-test")
  (:file "t/app/presentation-process-sort-layout-test")
  (:file "t/app/presentation-basic-mode-test")

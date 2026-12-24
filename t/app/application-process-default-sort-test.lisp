@@ -5,9 +5,10 @@
       (ntop.cli::%config-from-invocation (cli-test-parse arguments))
     (unless (eql status 0)
       (error "Arguments ~S ended with status ~S." arguments status))
-    (setf (ntop.shared.application:application-config-process-default-grouped-p
-           config)
-          (and (member "--group_processes" arguments :test #'string=) t))
+    (unless (intersection '("--group_processes" "--tree") arguments :test #'string=)
+      (setf (ntop.shared.application:application-config-process-default-grouped-p
+             config)
+            nil))
     (%open-table-session :process :config config :columns 200)))
 
 (cl-weave:describe "Process default sort"
