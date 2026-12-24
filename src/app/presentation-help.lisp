@@ -16,17 +16,6 @@
   scroll-offset
   sectioned-p)
 
-(defun %help-previous-word-start (query cursor)
-  "Return where the word before CURSOR in QUERY starts."
-  (flet ((space-before-p (index)
-           (find (char query (1- index)) '(#\Space #\Tab))))
-    (let ((start cursor))
-      (loop while (and (plusp start) (space-before-p start))
-            do (decf start))
-      (loop while (and (plusp start) (not (space-before-p start)))
-            do (decf start))
-      start)))
-
 (defun %help-query-after-action (query cursor value)
   "Return QUERY and its CURSOR after the edit or cursor move VALUE."
   (let ((previous (ntop.ui:previous-text-cursor query cursor))
@@ -46,7 +35,7 @@
             (:delete-backward (replace-range previous cursor ""))
             (:delete-forward (replace-range cursor next ""))
             (:delete-word-backward
-             (replace-range (%help-previous-word-start query cursor) cursor ""))
+             (replace-range (ntop.ui:previous-word-cursor query cursor) cursor ""))
             (:cursor-start (values query 0))
             (:cursor-end (values query (length query)))
             (:left (values query previous))
