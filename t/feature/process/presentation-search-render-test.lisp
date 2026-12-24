@@ -27,11 +27,7 @@
     (ntop.process.presentation::transition-process-search-field state
                                                                 :insert-text
                                                                 "worker")
-    (let ((ntop.process.presentation::*process-search-option-labels*
-            (mapcar (lambda (label option) (cons label (rest option)))
-                    '("Case(F1)" "Whole(F2)" "Regex(F3)")
-                    ntop.process.presentation::*process-search-option-labels*)))
-      (ntop.ui:draw-widget :process-search screen rectangle state config nil))
+    (ntop.ui:draw-widget :process-search screen rectangle state config nil)
     (values screen (%f8b-process-search-screen-lines screen))))
 
 (cl-weave:describe
@@ -109,6 +105,9 @@
     "matches the deterministic search field golden"
     (multiple-value-bind (screen lines) (%f8b-render-process-search-golden)
       (let ((golden (%f8b-process-search-golden-lines)))
+        ;; The golden holds the macOS key names; the next test covers each system.
+        #-darwin
+        (setf (nth 3 golden) (nth 3 lines))
         (cl-weave:expect
           (length golden)
           :to-be
@@ -121,6 +120,18 @@
           lines
           :to-equal
           golden))))
+  (cl-weave:it
+    "names the key of each option on this system"
+    (let ((screen (cl-tty-kit:make-screen 60 5)))
+      (ntop.ui:draw-widget
+       :process-search screen
+       (ntop.ui:make-rectangle :x 0 :y 0 :width 60 :height 5)
+       nil (ntop.shared.application:make-application-config) nil)
+      (cl-weave:expect
+        (string-trim "│ " (cl-tty-kit:screen-row-string screen 3))
+        :to-equal
+        #+darwin "Case(F1)  Whole(F2)  Regex(F3)"
+        #-darwin "Case(Alt+C)  Whole(Alt+W)  Regex(Alt+R)")))
   (cl-weave:it
     "renders nonzero syntax spans and focused cursor styles"
     (let* ((config

@@ -63,3 +63,35 @@
      (cl-weave:expect
       (ntop.process.domain:process-signal-name (first signals))
       :to-equal "SIGHUP"))))
+(cl-weave:it
+ "asks before each Darwin sample whether to read command lines"
+ (let* ((command-p nil)
+        (uid (sb-posix:getuid))
+        (collector
+          (ntop.process.infrastructure:make-process-collector
+           nil (ntop.shared.application:make-application-config)
+           :command-p (lambda () command-p)))
+        (commands nil))
+   (cl-weave:with-mocked-functions
+    (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+      (lambda (on-value on-unavailable &key include-threads-p name-cache)
+        (declare (ignore on-unavailable include-threads-p name-cache))
+        (funcall on-value (list (list :pid 41 :uid uid :ruid uid :name "worker")))))
+     ((symbol-function 'host-kit:run-program)
+      (lambda (program arguments &rest options)
+        (declare (ignore program options))
+        (host-kit::make-process-result
+         :exit-code 0
+         :stdout (format nil "41 3.5 8~:[~; /bin/worker --flag~]~%"
+                         (find "command=" arguments :test #'search))))))
+    (dolist (shown-p '(nil t nil))
+      (setf command-p shown-p)
+      (ntop.process.infrastructure::read-darwin-process-data
+       collector
+       (lambda (processes signals)
+         (declare (ignore signals))
+         (push (ntop.process.domain:process-record-command (first processes))
+               commands))
+       (lambda (reason) (error "The sample failed: ~S" reason)))))
+   (cl-weave:expect (nreverse commands)
+                    :to-equal '(nil "/bin/worker --flag" nil))))

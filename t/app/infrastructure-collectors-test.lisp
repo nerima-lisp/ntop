@@ -1,10 +1,11 @@
 (in-package #:ntop.test)
 
-(defun %mock-platform-collector-assembly (config clock)
+(defun %mock-platform-collector-assembly
+    (config clock &optional (process-command-p (constantly nil)))
   (let ((calls nil)
         (collectors nil))
-    (labels ((record-collector (key received-clock &optional settings)
-               (push (list key received-clock settings) calls)
+    (labels ((record-collector (key received-clock &rest settings)
+               (push (list* key received-clock settings) calls)
                (lambda (&rest arguments)
                  (declare (ignore arguments))
                  nil)))
@@ -40,11 +41,10 @@
            (record-collector :battery clock)))
         ((symbol-function 'ntop.process.infrastructure:make-process-collector)
          (lambda (clock config &key command-p)
-           (declare (ignore command-p))
-           (record-collector :process clock config))))
+           (record-collector :process clock config command-p))))
        (setf collectors (ntop.app.infrastructure:make-platform-collectors config
                                                                           clock
-                                                                          (constantly nil))))
+                                                                          process-command-p)))
       (values collectors (nreverse calls)))))
 
 (cl-weave:describe "platform collector assembly"
@@ -101,6 +101,19 @@
        (not (null (assoc :linux-temperature calls)))
        :to-be
        t)))
+                   (cl-weave:it
+                    "hands the command switch to the process collector"
+                    (let ((command-p (lambda () t)))
+                      (cl-weave:expect
+                       (fourth
+                        (find :process
+                              (nth-value
+                               1
+                               (%mock-platform-collector-assembly
+                                (ntop.shared.application:make-application-config)
+                                (list :clock) command-p))
+                              :key #'first))
+                       :to-be command-p)))
                    (cl-weave:it
                     "does not create disabled GPU or battery collectors"
                     (let* ((clock (list :clock))
