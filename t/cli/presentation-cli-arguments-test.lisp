@@ -15,11 +15,18 @@
                      ("+60000" 60000) ("+60s" nil) ("++1" nil) ("+" nil) ("-5" nil)
                      (" 60000" nil) ("60 s" 60000) (" 1m 30s " 90000) ("1m30" nil)
                      ("1M" 2630016000) ("1y" 31557600000) ("2wks" 1209600000)
+                     ("1 000ms" 1000) ("1 m 3 0 s" 90000) ("1 0" nil) ("500 " nil)
                      ("5millis" 5) ("1500us" 1) ("999999nanos" 0) ("2µs" 0)
                      ("1.5s" nil) ("" nil) ("s" nil) ("0" 0))
       "reads the duration ~S as ~A milliseconds"
       (text expected)
     (cl-weave:expect (ntop.cli::%parse-duration-ms text) :to-equal expected))
+
+  (cl-weave:it "skips every whitespace character around a duration"
+    (dolist (code '(9 10 13 32 160 12288))
+      (cl-weave:expect
+       (ntop.cli::%parse-duration-ms (format nil "~C1~:*~Cs~:*~C" (code-char code)))
+       :to-equal 1000)))
 
   (cl-weave:it-each ((("--retention" "99999999999999999999999") 1)
                      (("-t" "60S") 1) (("-t" "+60000") 0) (("-t=60s") 0)
