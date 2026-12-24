@@ -313,7 +313,7 @@
      (let ((row (first (ntop.disk.domain:disk-sample-rows
                         (%linux-disk-mapper-sample 10d0 100)
                         (%linux-disk-mapper-sample 12d0 300)))))
-       (cl-weave:expect (getf row :read-rate) :to-equal 51200d0)
+       (cl-weave:expect (getf row :read-rate) :to-equal 51200)
        (cl-weave:expect (getf row :disk) :to-equal "/dev/dm-0")
        (cl-weave:expect (getf row :io-key) :to-equal "dm-0"))))))
 

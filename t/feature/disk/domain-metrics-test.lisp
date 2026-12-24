@@ -360,3 +360,28 @@
                              (getf (second rows) :write-rate))
                        :to-equal
                        '(0 30 0 nil)))))
+
+(defun %f5-single-device-rate (elapsed bytes)
+  "Return the read rate of a device that reads BYTES in ELAPSED seconds."
+  (flet ((sample (sampled-at read)
+           (%f5-disk-sample
+            sampled-at
+            :mounts (list (%f5-disk-mount :filesystem "apfs" :io-key "disk1"))
+            :devices (list (%f5-disk-device :name "disk1" :read read :write 0)))))
+    (getf (first (ntop.disk.domain:disk-sample-rows (sample 0 0) (sample elapsed bytes)))
+          :read-rate)))
+
+(cl-weave:describe "disk rates in whole bytes"
+  (cl-weave:it-each
+   ((10 9997 1000 "1KB/s" "  1000.0B/s") (10 9994 999 "999B/s" "   999.0B/s")
+    (10 9999996 1000000 "1MB/s" " 976.6KiB/s") (2 1 1 "1B/s" "     1.0B/s")
+    (2.0d0 3 2 "2B/s" "     2.0B/s") (10 4 0 "0B/s" "     0.0B/s"))
+   "rounds the rate over ~A seconds of ~A bytes before choosing its unit"
+   (elapsed bytes expected-rate expected-cell expected-legend)
+   (let ((rate (%f5-single-device-rate elapsed bytes)))
+     (cl-weave:expect
+      (list rate
+            (ntop.ui:format-disk-io-rate rate)
+            (ntop.ui:format-disk-io-legend-rate rate))
+      :to-equal
+      (list expected-rate expected-cell expected-legend)))))

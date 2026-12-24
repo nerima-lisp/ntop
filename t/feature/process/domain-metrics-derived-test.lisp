@@ -24,7 +24,9 @@
                                (%wp4-metrics-sample 0 before)
                                (%wp4-metrics-sample elapsed after)
                                81)))
-                        (cl-weave:expect actual :to-equal (/ increment elapsed)))))
+                        (cl-weave:expect actual
+                                         :to-equal
+                                         (values (floor increment elapsed))))))
                    (cl-weave:it-property
                     "WP4 reset read counters never produce negative rates"
                     ((values
@@ -185,3 +187,16 @@
          (round (ntop.process.domain:process-row-cpu-percent
                  (first (ntop.process.domain:group-process-domain-rows rows :name))))
          :to-be 75)))))
+
+(cl-weave:describe "process I/O rates in whole bytes"
+  (cl-weave:it-each
+   ((10 9997 999 "999B/s") (10 9999996 999999 "1000KB/s") (2 1 0 "0B/s")
+    (2.0d0 3 1 "1B/s"))
+   "drops the fraction of the rate over ~A seconds of ~A bytes"
+   (elapsed bytes expected-rate expected-cell)
+   (let ((rate (%wp4-read-bytes-per-second
+                (%wp4-metrics-sample 0 (%wp4-metrics-record 91 :read-bytes 0))
+                (%wp4-metrics-sample elapsed (%wp4-metrics-record 91 :read-bytes bytes))
+                91)))
+     (cl-weave:expect (list rate (ntop.ui:format-process-io-rate rate))
+                      :to-equal (list expected-rate expected-cell)))))
