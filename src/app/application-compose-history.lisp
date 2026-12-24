@@ -340,7 +340,11 @@
           (error "Network samples must arrive in chronological order."))
         (if (and last-time (= sampled-at last-time))
             (setf (aref samples (1- (length samples))) sample)
-            (vector-push-extend sample samples)))))
+            (vector-push-extend (if last-sample
+                                    (ntop.network.domain:share-network-interfaces
+                                     sample last-sample)
+                                    sample)
+                                samples)))))
   (defun %record-disk-history (composition record sample)
     (let ((rows
             (ntop.disk.domain:disk-sample-rows
