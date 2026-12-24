@@ -146,33 +146,44 @@
 (defun %draw-chart-series (target plot config series x-range)
   (let* ((width (rectangle-width plot))
          (height (rectangle-height plot))
-         (dot-width (* width 2))
-         (dot-height (* height 4))
-         (dots (make-array (list dot-width dot-height) :initial-element 0))
-         (markers (make-array (list width height) :initial-element nil))
+         (dot-marker-p (chart-config-dot-marker-p config))
+         (cell-width (if dot-marker-p 1 2))
+         (cell-height (if dot-marker-p 1 4))
+         (dots (make-array (list (* width cell-width) (* height cell-height))
+                           :initial-element 0))
          (styles (make-array (list width height) :initial-element nil)))
     (dolist (item series)
-      (%rasterize-chart-series item config x-range width height dots markers styles))
+      (%rasterize-chart-series item config x-range dots styles))
     (loop for y below height
           do (loop for x below width
-                   for marker = (aref markers x y)
-                   for bits = (%cell-braille-bits dots x y)
-                   when (or marker (plusp bits))
+                   for bits = (if dot-marker-p
+                                  (aref dots x y)
+                                  (%cell-braille-bits dots x y))
+                   when (plusp bits)
                      do (cl-tty-kit:screen-write-string
                          target
                          (+ (rectangle-x plot) x)
                          (+ (rectangle-y plot) y)
-                         (string (or marker (code-char (+ #x2800 bits))))
+                         (string (if dot-marker-p #\• (code-char (+ #x2800 bits))))
                          :style (or (aref styles x y)
                                     (presentation-theme-style
                                      (chart-config-theme-name config)
                                      :graph)))))))
- (defun %rasterize-chart-series (series config x-range width height dots markers styles)
-  (let ((style (or (chart-series-style series)
-                   (presentation-theme-style
-                    (chart-config-theme-name config)
-                    :graph)))
-        (previous nil))
+
+(defun %chart-cell-size (dots styles)
+  "Return how many dots of DOTS one cell of STYLES spans across and down."
+  (values (floor (array-dimension dots 0) (array-dimension styles 0))
+          (floor (array-dimension dots 1) (array-dimension styles 1))))
+
+(defun %rasterize-chart-series (series config x-range dots styles)
+  (let* ((style (or (chart-series-style series)
+                    (presentation-theme-style
+                     (chart-config-theme-name config)
+                     :graph)))
+         (cell-size (multiple-value-list (%chart-cell-size dots styles)))
+         (point-arguments (list* config x-range
+                                 (append (array-dimensions styles) cell-size)))
+         (previous nil))
     (loop for sample across (chart-series-samples series)
           for value = (ntop.shared.domain:history-sample-value sample)
           do (when (and previous value)
@@ -180,20 +191,17 @@
                    (%clip-chart-segment previous sample x-range)
                  (when start-time
                    (multiple-value-bind (x0 y0)
-                       (%chart-point start-time start-value config x-range width height)
+                       (apply #'%chart-point start-time start-value point-arguments)
                      (multiple-value-bind (x1 y1)
-                         (%chart-point end-time end-value config x-range width height)
+                         (apply #'%chart-point end-time end-value point-arguments)
                        (%draw-braille-line dots styles x0 y0 x1 y1 style))))))
              (when value
                (let ((timestamp
                        (ntop.shared.domain:history-sample-sampled-at sample)))
                  (when (<= (first x-range) timestamp (second x-range))
                    (multiple-value-bind (x y)
-                       (%chart-point timestamp value config x-range width height)
-                     (%set-chart-dot dots styles x y style)
-                     (when (chart-config-dot-marker-p config)
-                       (setf (aref markers (floor x 2) (floor y 4)) #\•
-                             (aref styles (floor x 2) (floor y 4)) style))))))
+                       (apply #'%chart-point timestamp value point-arguments)
+                     (%set-chart-dot dots styles x y style)))))
              (setf previous (and value sample)))))
 
 (defun %clip-chart-segment (left right x-range)
@@ -222,7 +230,8 @@
          (* (/ (- time start-time) (- end-time start-time))
             (- end-value start-value)))))
 
-(defun %chart-point (timestamp value config x-range width height)
+(defun %chart-point (timestamp value config x-range width height
+                     &optional (cell-width 2) (cell-height 4))
   (let* ((x-span (- (second x-range) (first x-range)))
          (x-ratio (if (zerop x-span)
                       1d0
@@ -233,10 +242,10 @@
          (y-ratio (if (= minimum maximum)
                       0d0
                       (/ (- scaled minimum) (- maximum minimum))))
-         (x (floor (+ (* (max 0d0 (min 1d0 x-ratio)) (1- (* width 2)))
+         (x (floor (+ (* (max 0d0 (min 1d0 x-ratio)) (1- (* width cell-width)))
                       0.5d0)))
          (y (floor (+ (* (- 1d0 (max 0d0 (min 1d0 y-ratio)))
-                         (1- (* height 4)))
+                         (1- (* height cell-height)))
                       0.5d0))))
     (values x y)))
 
@@ -287,18 +296,19 @@
     (values)))
 
 (defun %set-chart-dot (dots styles x y style)
-  (let* ((dot-x (floor x 2))
-         (dot-y (floor y 4))
-         (bit (aref +braille-dot-bits+ (mod y 4) (mod x 2))))
-    (unless (equal (aref styles dot-x dot-y) style)
-      (loop for column below 2
-            do (loop for row below 4
-                     for cell-x = (+ (* dot-x 2) column)
-                     for cell-y = (+ (* dot-y 4) row)
-                     do (setf (aref dots cell-x cell-y) 0)))
-      (setf (aref styles dot-x dot-y) style))
-    (setf (aref dots x y) 1)
-    bit))
+  (multiple-value-bind (cell-width cell-height) (%chart-cell-size dots styles)
+    (let ((dot-x (floor x cell-width))
+          (dot-y (floor y cell-height))
+          (bit (aref +braille-dot-bits+ (mod y 4) (mod x 2))))
+      (unless (equal (aref styles dot-x dot-y) style)
+        (loop for column below cell-width
+              do (loop for row below cell-height
+                       for cell-x = (+ (* dot-x cell-width) column)
+                       for cell-y = (+ (* dot-y cell-height) row)
+                       do (setf (aref dots cell-x cell-y) 0)))
+        (setf (aref styles dot-x dot-y) style))
+      (setf (aref dots x y) 1)
+      bit)))
 
 (defun %cell-braille-bits (dots cell-x cell-y)
   (loop for column below 2
