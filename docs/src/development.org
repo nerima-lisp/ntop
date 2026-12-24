@@ -1,6 +1,6 @@
 #+TITLE: Development
 * Local checks
-Run =python3 scripts/check-local.py --root . --sbcl sbcl= from the repository root. It scans =ntop.asd=, =run-tests.lisp=, and =.asd=, =.lisp=, and =.py= files under =src=, =t=, and =scripts=, limiting each to 500 lines and 100 columns per line. Every =NTOP.*= package must have exactly =COMMON-LISP= in its =:use= list. The check also tests that a timed-out command and its children are terminated, and limits the SBCL package check to 60 seconds.
+Run =python3 scripts/check-local.py --root . --sbcl sbcl= from the repository root. It scans =ntop.asd=, =run-tests.lisp=, and =.asd=, =.lisp=, and =.py= files under =src=, =t=, and =scripts=, limiting each to 500 lines and 100 columns per line. Every =NTOP.*= package must have exactly =COMMON-LISP= in its =:use= list. Under =src=, it also rejects a =defun=, =defmacro=, =defmethod=, or =defgeneric= form longer than 80 lines (=definition-length=), a =(progn= at the start of a line unless the previous line is a =#+= or =#-= condition (=top-level-progn=), and a =::= reference to another =NTOP.*= package (=internal-symbol=). The check also tests that a timed-out command and its children are terminated, and limits the SBCL package check to 60 seconds.
 
 The macOS executable build command is documented in [[file:getting-started.org][Getting started]]. The test and coverage commands for this reconciliation are below.
 
