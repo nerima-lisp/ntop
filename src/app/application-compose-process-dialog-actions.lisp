@@ -105,7 +105,7 @@
             (eq kind :sort-processes)
             (not (member value '(:apply :temperature-name :temperature-value)
                          :test #'eq)))
-       (%process-direct-sort-action state action config))
+       (%process-direct-sort-action state action config snapshot))
       ((%process-display-action composition state action)
        t)
       (t nil))))

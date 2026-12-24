@@ -134,3 +134,36 @@
                       (cl-weave:expect (member :battery (mapcar #'first calls))
                                        :to-equal
                                        nil))))
+
+(defclass %battery-presence-collector ()
+  ((reason :initarg :reason :reader %battery-presence-reason)))
+
+(defmethod ntop.shared.application:collect-battery-sample
+    ((collector %battery-presence-collector) on-sample on-unavailable)
+  (let ((reason (%battery-presence-reason collector)))
+    (case reason
+      ((nil) (funcall on-sample :sample))
+      (:signals (error "The battery API is unavailable."))
+      (otherwise (funcall on-unavailable reason)))))
+
+(cl-weave:describe "Battery view of a machine without a battery"
+  (cl-weave:it-each
+      ((t nil t) (t :not-present nil) (t :read-failed t)
+       (t :permission-denied t) (t :signals t) (nil :not-present nil))
+      "requested ~A with reason ~A shows the view ~A"
+      (requested reason expected)
+    (let* ((config (ntop.shared.application:make-application-config
+                    :battery-p requested))
+           (result (ntop.app.infrastructure:config-for-present-battery
+                    config nil
+                    :make-collector
+                    (lambda (clock)
+                      (declare (ignore clock))
+                      (make-instance '%battery-presence-collector
+                                     :reason reason)))))
+      (cl-weave:expect
+       (ntop.shared.application:application-config-battery-p result)
+       :to-be expected)
+      (cl-weave:expect
+       (ntop.shared.application:application-config-battery-p config)
+       :to-be requested))))

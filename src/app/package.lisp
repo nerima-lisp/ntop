@@ -68,6 +68,7 @@
    #:stop-collection-worker #:call-with-terminal-session
    #:run-application
    ;; WP13: application startup wiring.
+   #:config-for-present-battery
    #:make-platform-collectors
    ))
 

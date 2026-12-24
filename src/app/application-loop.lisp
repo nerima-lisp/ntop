@@ -22,18 +22,6 @@
                :test (function eq)))))))
 
 (progn
-  (defun %contextualize-application-action (action context)
-    (let ((kind (ntop.app.domain:app-action-kind action))
-          (value (ntop.app.domain:app-action-value action)))
-      (if (and (eq kind :navigation)
-               (member value (list :left :right) :test (function eq))
-               (eq (ntop.app.domain:input-context-selected-widget context)
-                   :battery)
-               (null (ntop.app.domain:input-context-active-dialog context)))
-          (ntop.app.domain:make-app-action
-           :kind :select
-           :value (list :battery-tab value))
-          action)))
   (defun %dispatch-input (raw-event state keymap-state config now on-action)
     (let ((result nil)
           (context (%input-context-for-state state config)))
@@ -45,13 +33,11 @@
           keymap-state
           meaning
           context
-          (lambda (dispatched-action)
-            (let ((action
-                    (%contextualize-application-action dispatched-action context)))
-              (when (eq (ntop.app.domain:app-action-kind action) :quit)
-                (setf result :quit))
-              (when on-action
-                (funcall on-action state action))))
+          (lambda (action)
+            (when (eq (ntop.app.domain:app-action-kind action) :quit)
+              (setf result :quit))
+            (when on-action
+              (funcall on-action state action)))
           (lambda (unhandled)
             (declare (ignore unhandled)))
           :now

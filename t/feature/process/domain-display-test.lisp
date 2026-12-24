@@ -5,7 +5,7 @@
 
 (cl-weave:describe "Process display"
   (cl-weave:it-each
-      (((:tree-p t :grouped-p t) t nil)
+      (((:tree-p t :grouped-p t) nil t)
        ((:tree-p t) t nil)
        ((:grouped-p t) nil t)
        (() nil nil))

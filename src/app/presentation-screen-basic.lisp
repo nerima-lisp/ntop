@@ -1,19 +1,50 @@
 (in-package #:ntop.app.presentation)
 
+(defparameter *basic-table-names*
+  '((:disks . "Disks")
+    (:process . "Processes")
+    (:temperature . "Temperature")
+    (:battery . "Battery")))
+
+(defun %screen-basic-tables (config)
+  "Return the tables of the basic layout from left to right."
+  (append '(:disks :process :temperature)
+          (when (and config
+                     (ntop.shared.application:application-config-battery-p config))
+            '(:battery))))
+
 (defun %screen-basic-table-selection (state)
+  "Return the table that the basic layout shows."
   (let ((selection
           (gethash :basic-table-selection
                    (ntop.app.domain:app-state-widget-v-states state))))
-    (if (member selection (quote (:disks :process :temperature))
-                :test (function eq))
+    (if (assoc selection *basic-table-names* :test #'eq)
         selection
         :process)))
 
-(defun %screen-basic-table-heading (state)
-  (case (%screen-basic-table-selection state)
-    (:disks (list "◄ Temperature" "Processes ►"))
-    (:process (list "◄ Disks" "Temperature ►"))
-    (:temperature (list "◄ Processes" "Disks ►"))))
+(defun %screen-basic-focus (state)
+  "Return the widget of the basic layout that takes the keys, shown or not."
+  (let ((selected (ntop.app.domain:app-state-selected-widget state)))
+    (if (member selected '(:cpu :memory :network :battery) :test #'eq)
+        selected
+        (%screen-basic-table-selection state))))
+
+(defun %screen-basic-table-focused-p (state)
+  (and (eq (%screen-basic-focus state) (%screen-basic-table-selection state))
+       (not (eq (ntop.app.application::focused-process-panel state)
+                :process-search))))
+
+(defun %screen-basic-table-heading (state &optional config)
+  "Return the names of the tables to the left and right of the shown table."
+  (let* ((tables (%screen-basic-tables config))
+         (index (or (position (%screen-basic-table-selection state) tables
+                              :test #'eq)
+                    0)))
+    (flet ((name (offset)
+             (cdr (assoc (nth (mod (+ index offset) (length tables)) tables)
+                         *basic-table-names* :test #'eq))))
+      (list (format nil "◄ ~A" (name -1))
+            (format nil "~A ►" (name 1))))))
 
 (ntop.ui:define-widget :basic-table-arrows
     (target rectangle state config series)
@@ -37,7 +68,7 @@
              (style
                (ntop.ui:presentation-theme-style
                 (ntop.shared.application:application-config-theme config)
-                :highlighted-border)))
+                (if (third series) :highlighted-border :text))))
         (loop for (text x offset) in (list (list left-text left-x -1)
                                            (list right-text right-x 1))
               unless (zerop (length text))

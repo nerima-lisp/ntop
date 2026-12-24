@@ -59,15 +59,15 @@
 
 (defun %process-search-query-style (state theme start end index)
   (cond
-    ((and (>= index start) (< index end))
-     (ntop.ui:presentation-theme-style
-       theme
-       :invalid-query))
     ((and (process-search-field-state-focused-p state)
           (= index (process-search-field-state-cursor-index state)))
      (ntop.ui:presentation-theme-style
        theme
        :selected-text))
+    ((and (>= index start) (< index end))
+     (ntop.ui:presentation-theme-style
+       theme
+       :invalid-query))
     (t
      (ntop.ui:presentation-theme-style
        theme
@@ -155,12 +155,7 @@
                                         :style
                                         (ntop.ui:presentation-theme-style
                                           theme
-                                          (if (and (>= error-start 0)
-                                                   (= error-start
-                                                      error-end)
-                                                   (= error-start cursor))
-                                              :invalid-query
-                                            :selected-text)))))))
+                                          :selected-text))))))
 
 (defun %process-search-write-options (target x y width state theme)
   (loop

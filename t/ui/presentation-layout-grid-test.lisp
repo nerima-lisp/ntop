@@ -141,7 +141,7 @@
                     (width height core-count cpu-height expected-right-start)
                     (let* ((state
                              (ntop.app.domain:make-app-state
-                              :selected-widget :cpu
+                              :selected-widget :process
                               :basic-mode-p t))
                            (config
                              (ntop.shared.application:make-application-config))
@@ -316,7 +316,7 @@
                                (- height cpu-height 4))))
                       (cl-weave:expect
                        (ntop.app.domain:app-state-selected-widget state)
-                       :to-equal :cpu)))
+                       :to-equal :disks)))
                    (cl-weave:it-each
                     ((40 12) (80 24))
                     "renders BTM basic network values at ~Ax~A"

@@ -96,7 +96,7 @@
       (cl-weave:expect
         (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 4 1))
         :to-equal
-        theme)
+        (ntop.ui:presentation-theme-style :default :selected-text))
       (cl-weave:expect
         (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 2))
         :to-equal
@@ -378,3 +378,28 @@
                  width))
                :to-equal
                expected))))
+
+(cl-weave:describe "Search cursor on an invalid query"
+  (cl-weave:it-each
+      (("cpu >" 0 7) ("(" 0 3) ("cpu > nope" 1 11))
+      "marks the cursor of ~S moved left ~D times at column ~D"
+      (query moves column)
+    (let* ((config (ntop.shared.application:make-application-config
+                    :theme :default))
+           (state (ntop.process.presentation::make-process-search-field-state
+                   :config config))
+           (screen (cl-tty-kit:make-screen 40 5)))
+      (ntop.process.presentation::transition-process-search-field
+       state :insert-text query)
+      (setf (ntop.process.presentation::process-search-field-state-cursor-index
+             state)
+            (- (length query) moves))
+      (ntop.ui:draw-widget
+       :process-search screen
+       (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 5) state config nil)
+      (cl-weave:expect
+       (loop for x from 3 below 39
+             when (equal (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen x 1))
+                         (ntop.ui:presentation-theme-style :default :selected-text))
+               collect x)
+       :to-equal (list (1+ column))))))

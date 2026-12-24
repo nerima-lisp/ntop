@@ -10,13 +10,16 @@
            ("normal" "process sort" "help" "kill dialog")
            "Exits unless search is active."
            ("src/event.rs:125-132"))
-   ("Open help" ("?") ("normal") "Shows help." ("src/app.rs:1169-1171"))
-   ("Freeze updates" ("f") ("normal") "Toggles collection freeze." ("src/app.rs:1073-1075"))
+   ("Open help" ("?") ("normal" "process sort") "Shows help." ("src/app.rs:1169-1171"))
+   ("Freeze updates" ("f")
+                     ("normal" "process sort")
+                     "Toggles collection freeze."
+                     ("src/app.rs:1073-1075"))
    ("Expand widget" ("e")
-                    ("normal")
+                    ("normal" "process sort")
                     "Expands/restores unless basic or process search."
                     ("src/app.rs:1195-1198; src/app.rs:1264-1285"))
-   ("Reset collection" ("Ctrl+R") ("normal") "Resets collected data." ("src/event.rs:106-108"))
+   ("Reset collection" ("Ctrl+R") ("all") "Resets collected data." ("src/event.rs:106-108"))
    ("Move widget selection left" ("Ctrl+Left" "Shift+Left" "H" "A")
                                  ("normal")
                                  "Moves selection left."

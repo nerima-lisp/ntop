@@ -74,7 +74,7 @@
         (funcall on-action
                  state
                  (ntop.app.domain:make-app-action
-                  :kind :navigation :value :down))
+                  :kind :navigation :value :next-row))
         (cl-weave:expect
          (ntop.ui:table-state-selected-index
           (gethash :process-sort

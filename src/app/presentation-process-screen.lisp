@@ -6,9 +6,7 @@
 
 (defun %screen-default-process-sort (config display)
   "Return the sort key DISPLAY starts with and its order, or NIL for the key's default."
-  (let* ((tree-p
-           (ntop.shared.application:application-config-process-default-tree-p
-            config))
+  (let* ((tree-p (ntop.process.domain:process-display-tree display))
          (options
            (ntop.process.presentation:process-table-sort-options
             (ntop.process.presentation:make-process-table-config

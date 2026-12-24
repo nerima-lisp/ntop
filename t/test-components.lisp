@@ -186,6 +186,8 @@
  (:file "t/app/presentation-process-screen-test")
  (:file "t/app/presentation-process-sort-layout-test")
  (:file "t/app/presentation-basic-mode-test")
+ (:file "t/app/application-widget-focus-test")
+ (:file "t/app/application-process-panel-keys-test")
  (:file "t/cli/presentation-cli-test")
  (:file "t/cli/presentation-screen-cli-test")
  (:file "t/cli/presentation-cli-config-test")

@@ -46,9 +46,6 @@
           (screen-layout
            (ntop.app.presentation::%screen-layout-placements
             80 24 state :default))
-          (navigation-layout
-           (ntop.app.application::%layout-widgets-for-state
-            state config 80 24))
           (expected
             (quote ((:cpu 0 0 53 6)
                     (:memory 53 0 27 6)
@@ -66,9 +63,8 @@
                          (ntop.ui:rectangle-width rectangle)
                          (ntop.ui:rectangle-height rectangle))))
                placements)))
-       (cl-weave:expect (layout-values screen-layout) :to-equal expected)
-       (cl-weave:expect (layout-values navigation-layout) :to-equal expected))
-     (ntop.app.application::%select-layout-neighbor state config 80 24 :down)
+       (cl-weave:expect (layout-values screen-layout) :to-equal expected))
+     (ntop.app.application::%move-widget-focus state config 80 24 :down)
      (cl-weave:expect
       (ntop.app.domain:app-state-selected-widget state)
       :to-equal
@@ -154,15 +150,13 @@
        :to-equal
        (list (list state :select (list :battery-tab :left))
              (list state :select (list :battery-tab :right))))))
-  (cl-weave:it "leaves battery navigation unchanged while a dialog is active"
-               (let* ((context
-                       (ntop.app.domain:make-input-context
-                        :selected-widget :battery :active-dialog :help))
-                      (action
-                       (ntop.app.domain:make-app-action :kind :navigation :value :left)))
-                 (cl-weave:expect
-                  (ntop.app.application::%contextualize-application-action action context)
-                  :to-be action)))
+  (cl-weave:it "leaves the battery tab alone while a dialog is active"
+    (cl-weave:expect
+     (ntop.app.application::find-keymap-binding
+      :key "Left"
+      (ntop.app.domain:make-input-context
+       :selected-widget :battery :active-dialog :help))
+     :to-be nil))
 
   (cl-weave:it "toggles and explicitly sets basic and expanded modes"
     (let ((state (ntop.app.domain:make-app-state)))

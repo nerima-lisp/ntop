@@ -102,7 +102,11 @@
                (push (%make-process-search-token source type start end value)
                      tokens))
              (delimiter-p (character)
-               (find character '(#\= #\> #\< #\! #\( #\) #\"))))
+               (find character '(#\= #\> #\< #\! #\( #\) #\")))
+             (not-equal-end (bang)
+               (let ((next (position-if-not #'%process-search-whitespace-p source
+                                            :start (1+ bang))))
+                 (and next (char= (char source next) #\=) (1+ next)))))
       (loop while (< index length)
             for character = (char source index)
             do (cond
@@ -130,11 +134,10 @@
                  ((char= character #\))
                   (emit :right-paren index (1+ index))
                   (incf index))
-                 ((and (char= character #\!)
-                       (< (1+ index) length)
-                       (char= (char source (1+ index)) #\=))
-                  (emit :not-equal index (+ index 2))
-                  (incf index 2))
+                 ((and (char= character #\!) (not-equal-end index))
+                  (let ((end (not-equal-end index)))
+                    (emit :not-equal index end)
+                    (setf index end)))
                  ((delimiter-p character)
                   (emit (case character
                           (#\= :equal)

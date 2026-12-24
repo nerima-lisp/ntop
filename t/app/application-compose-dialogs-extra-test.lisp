@@ -231,7 +231,7 @@
        (list
         (ntop.process.presentation:process-table-config-gpu-available-p table-config)
         (ntop.process.presentation:process-table-config-grouped-p table-config))
-       (list nil nil))
+       (list nil t))
       (setf
        (ntop.shared.application:application-config-process-default-memory-value-p
         config)
@@ -258,10 +258,16 @@
          (ntop.app.application::%process-sort-dialog-state state table-config)
          menu))
       (dolist (entry
-               (list (list :cpu :cpu-percent) (list :memory :memory)
-                     (list :gpu-utilization :gpu-usage-percent)
-                     (list :gpu-memory :gpu-memory)))
-        (check (sort-key (first entry) table-config) (second entry)))
+               (list (list :cpu :cpu-percent nil) (list :memory :memory nil)
+                     (list :gpu-utilization nil nil) (list :gpu-memory nil nil)
+                     (list :gpu-utilization :gpu-usage-percent t)
+                     (list :gpu-memory :gpu-memory t)))
+        (check
+         (sort-key (first entry)
+                   (ntop.process.presentation:make-process-table-config
+                    :column-ids '(:cpu :memory :gpu-memory :gpu-util)
+                    :gpu-available-p (third entry)))
+         (second entry)))
       (dolist (entry
                (list
                 (list :pid-or-count
@@ -452,10 +458,10 @@
       (check (send (%d-action :dialog :process-kill)) t)
       (check (send (%d-action :process-terminate :confirm)) t)
       (check (send (%d-action :navigation :next-row)) t)
-      (dolist (value (list :cpu :memory :gpu-utilization
-                           :gpu-memory :pid-or-count :name))
+      (dolist (value (list :cpu :memory :pid-or-count :name))
         (check (send (%d-action :sort-processes value)) t))
-      (dolist (value (list :apply :temperature-name :temperature-value :unknown))
+      (dolist (value (list :gpu-utilization :gpu-memory
+                           :apply :temperature-name :temperature-value :unknown))
         (check (send (%d-action :sort-processes value)) nil))
       (progn
   (setf

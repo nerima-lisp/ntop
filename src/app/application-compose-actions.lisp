@@ -115,7 +115,13 @@
          (row (and idle-p (%clicked-table-row composition x y)))
          (column
            (and idle-p (%clicked-table-value composition :sort-column x y)))
-         (focus (if (and (eq clicked :cpu) (integerp row)) :cpu-legend clicked))
+         (focus
+           (cond
+             ((and (eq clicked :cpu) (integerp row)) :cpu-legend)
+             ((and (eq clicked :temperature)
+                   (ntop.app.domain:app-state-basic-mode-p state))
+              (ntop.app.presentation::%screen-basic-table-selection state))
+             (t clicked)))
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
     (when (and table (integerp row)
@@ -139,10 +145,12 @@
       (:process-sort
        (focus-process-panel state nil)))))
 
-(defun %step-basic-table (state offset)
-  (let* ((tables '(:disks :process :temperature))
-         (index (position (ntop.app.presentation::%screen-basic-table-selection state)
-                          tables :test #'eq)))
+(defun %step-basic-table (state config offset)
+  (let* ((tables (ntop.app.presentation::%screen-basic-tables config))
+         (index (or (position
+                     (ntop.app.presentation::%screen-basic-table-selection state)
+                     tables :test #'eq)
+                    0)))
     (setf (gethash :basic-table-selection
                    (ntop.app.domain:app-state-widget-v-states state))
           (nth (mod (+ index offset) (length tables)) tables))))
@@ -191,11 +199,10 @@
           (arrow
            (%blur-process-panels state)
            (%focus-clicked-widget
-            composition state (%step-basic-table state arrow) x y))
-          ((and (or (eq marker :basic-mode-widget)
-                    (and marker (ntop.app.domain:app-state-basic-mode-p state)))
-                (null (widget-table clicked states)))
-           action)
+            composition state
+            (%step-basic-table
+             state (application-composition-config composition) arrow)
+            x y))
           (clicked
            (%blur-process-panels state)
            (%focus-clicked-widget composition state clicked x y))
@@ -266,7 +273,7 @@
 
 (defun %transition-help (state action)
   (declare (ignore action))
-  (setf (ntop.app.domain:app-state-active-dialog state) :help)
+  (open-help-dialog state)
   (values state nil nil))
 
 (defun %transition-search (state action)
@@ -288,8 +295,12 @@
       ((and (consp value) (eq (first value) :close))
        (when (eq (second value)
                  (ntop.app.domain:app-state-active-dialog state))
-         (setf (ntop.app.domain:app-state-active-dialog state)
-               (if (eq (second value) :help-search) :help nil)))
+         (case (second value)
+           (:help-search
+            (setf (ntop.app.domain:app-state-active-dialog state) :help))
+           (:help (close-help-dialog state))
+           (otherwise
+            (setf (ntop.app.domain:app-state-active-dialog state) nil))))
        (values state nil nil))
       ((eq value :close-process-panels)
        (close-process-panels state)

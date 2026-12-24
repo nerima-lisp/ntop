@@ -43,7 +43,9 @@
        (setf (getf series :unavailability-reason) unavailability-reason)
        (values nil config series)))
     (:basic-table-arrows
-     (values nil config (%screen-basic-table-heading state)))
+     (values nil config
+             (append (%screen-basic-table-heading state config)
+                     (list (%screen-basic-table-focused-p state)))))
     (:network
      (values (ntop.network.presentation:make-network-presentation-state)
              config
@@ -154,13 +156,15 @@
          (focused-panel
            (and (eq widget :process-table)
                 (ntop.app.application::focused-process-panel state)))
-         (body-selected-p (and widget-selected-p (null focused-panel)))
+         (expanded-p (ntop.shared.application:application-config-expanded-p config))
+         (body-selected-p
+           (and widget-selected-p (or expanded-p (null focused-panel))))
          (basic-table-p
            (and basic-p
                 (member widget
-                        (list :disk :temperature :process-table)
+                        (list :disk :temperature :battery :process-table)
                         :test (function eq))))
-         (basic-table-frame-p (and basic-table-p body-selected-p))
+         (basic-frame-p (and basic-p body-selected-p))
          (old-network-legend-p
            (and (eq widget :network)
                 (not basic-p)
@@ -192,15 +196,16 @@
              (sort-layout
               (list*
                (list (fourth sort-layout)
-                     (and widget-selected-p (eq focused-panel :process-sort))
+                     (and widget-selected-p
+                          (or expanded-p (eq focused-panel :process-sort)))
                      nil)
-               (when (or (not basic-p) basic-table-frame-p)
+               (when (or (not basic-p) basic-frame-p)
                  (list (list (third sort-layout) body-selected-p
-                             basic-table-frame-p)))))
+                             basic-frame-p)))))
              (old-network-legend-p
               (%screen-old-network-legend-frames rectangle body-selected-p))
-             ((or (not basic-p) basic-table-frame-p)
-              (list (list body-rectangle body-selected-p basic-table-frame-p)))
+             ((or (not basic-p) basic-frame-p)
+              (list (list body-rectangle body-selected-p basic-frame-p)))
              (t nil)))
          (clickable-areas nil))
     (multiple-value-bind (widget-state widget-config widget-series)
@@ -302,7 +307,7 @@
            (selected-widget
              (%screen-widget-base
               (if (eq mode :basic)
-                  (%screen-basic-table-selection state)
+                  (%screen-basic-focus state)
                   (ntop.app.domain:app-state-selected-widget state))))
            (paused-p (ntop.app.domain:app-state-paused-p state))
            (content-rows (if paused-p (max 0 (1- rows)) rows))

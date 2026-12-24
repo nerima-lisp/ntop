@@ -337,13 +337,15 @@
     (let ((config (ntop.shared.application:make-application-config)))
       (let* ((screen (cl-tty-kit:make-screen 40 1))
              (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 1)))
-        (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config nil)
+        (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config
+                             (list "◄ Disks" "Temperature ►"))
         (let ((row (cl-tty-kit:screen-row-string screen 0)))
           (cl-weave:expect (not (null (search "◄ Disks" row))) :to-be t)
           (cl-weave:expect (not (null (search "Temperature ►" row))) :to-be t)))
       (let* ((screen (cl-tty-kit:make-screen 2 1))
              (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 2 :height 1)))
-        (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config nil)
+        (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config
+                             (list "◄ Disks" "Temperature ►"))
         (progn
           (cl-weave:expect (cl-tty-kit:screen-row-string screen 0)
                            :to-equal "  ")
@@ -357,7 +359,8 @@
               (cl-tty-kit:screen-write-string screen 0 1 "sentinel")
               (let ((before (list (cl-tty-kit:screen-row-string screen 0)
                                   (cl-tty-kit:screen-row-string screen 1))))
-                (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config nil)
+                (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config
+                             (list "◄ Disks" "Temperature ►"))
                 (cl-weave:expect
                  (list (cl-tty-kit:screen-row-string screen 0)
                        (cl-tty-kit:screen-row-string screen 1))

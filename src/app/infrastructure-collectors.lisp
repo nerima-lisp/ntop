@@ -33,3 +33,28 @@
      (list :process
            (ntop.process.infrastructure:make-process-collector
             clock config :command-p process-command-p)))))
+
+(defun %battery-absent-p (collector)
+  "Return true only when COLLECTOR reports that the machine has no battery."
+  (handler-case
+      (ntop.shared.application:collect-battery-sample
+       collector
+       (constantly nil)
+       (lambda (reason) (eq reason :not-present)))
+    (error () nil)))
+
+(defun %make-startup-battery-collector (clock)
+  #+darwin
+  (ignore-errors (ntop.platform.darwin:load-darwin-iohid-api))
+  (ntop.battery.infrastructure:make-battery-collector clock))
+
+(defun config-for-present-battery
+    (config clock &key (make-collector #'%make-startup-battery-collector))
+  "Return CONFIG, without the battery view when the machine has no battery.
+A battery that cannot be read keeps its view, which then reports the failure."
+  (if (and (ntop.shared.application:application-config-battery-p config)
+           (%battery-absent-p (funcall make-collector clock)))
+      (let ((copy (ntop.shared.application::copy-application-config config)))
+        (setf (ntop.shared.application:application-config-battery-p copy) nil)
+        copy)
+      config))

@@ -143,14 +143,18 @@
       (cl-weave:expect (%table-session-index session widget) :to-equal 3)
       (%table-session-press session "j")
       (cl-weave:expect (%table-session-index session widget) :to-equal 4)))
-  (cl-weave:it "leaves the focus alone when a basic graph is clicked"
+  (cl-weave:it "focuses a clicked basic graph and keeps the shown table"
     (let ((session (%open-table-session :disks :basic-p t)))
       (let ((rectangle (%table-session-widget-rectangle session :memory)))
         (%table-session-mouse session "left-button-down"
                               (ntop.ui:rectangle-x rectangle)
                               (ntop.ui:rectangle-y rectangle)))
       (cl-weave:expect (%table-session-focus-id session)
-                       :to-equal '(:disks :disks))))
+                       :to-equal '(:memory :memory))
+      (cl-weave:expect
+       (ntop.app.presentation::%screen-basic-table-selection
+        (%table-session-state session))
+       :to-be :disks)))
   (cl-weave:it "keeps the row of every other table"
     (let ((session (%open-table-session :disks)))
       (%table-session-press session "j")

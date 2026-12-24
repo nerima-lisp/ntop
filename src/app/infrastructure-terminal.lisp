@@ -222,6 +222,7 @@
          (selected
           (cond
             ((not (eq requested :battery)) requested)
+            ((and basic-p battery-p) :battery)
             (basic-p :process)
             (battery-p :temperature)
             (t :cpu)))

@@ -16,6 +16,8 @@
 #+(or darwin linux)
 (defun %run-application (config)
   (let* ((clock (ntop.app.infrastructure:make-system-clock))
+         (config
+           (ntop.app.infrastructure:config-for-present-battery config clock))
          (composition
            (ntop.app.application:make-application-composition config))
          (collectors

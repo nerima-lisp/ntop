@@ -96,6 +96,21 @@
      application-state)
     copy))
 
+(defun %reset-open-dialogs (state)
+  "Close help and the kill dialog and clear the search text, as btm does on reset."
+  (let* ((states (ntop.app.domain:app-state-widget-v-states state))
+         (field (gethash :process-search states)))
+    (when field
+      (let ((copy (%copy-process-search-field field)))
+        (ntop.process.presentation:transition-process-search-field copy :clear)
+        (setf (gethash :process-search states) copy)))
+    (case (ntop.app.domain:app-state-active-dialog state)
+      ((:help :help-search) (close-help-dialog state))
+      (:process-kill
+       (remhash :process-kill states)
+       (setf (ntop.app.domain:app-state-active-dialog state) nil)))
+    state))
+
 (defun %blur-process-search-field (state field)
   (let ((copy (%copy-process-search-field field)))
     (ntop.process.presentation:transition-process-search-field copy :blur)
@@ -186,23 +201,25 @@
   sort-state)
 
 (defun %process-sort-action-key (value sort-config)
-  (or
-   (cdr (assoc value *process-sort-action-rules* :test #'eq))
-   (case value
-     (:pid-or-count
-      (if (ntop.process.presentation:process-table-config-grouped-p sort-config)
-          :count
-          :pid))
-     (:name
-      (if (ntop.process.presentation:process-table-config-show-command-p
-           sort-config)
-          :command
-          :name))
-     (otherwise
-      (let* ((menu (ntop.process.presentation:process-table-sort-options
-                    sort-config))
-             (choice (and (member value menu :key #'car :test #'eq) value)))
-        choice)))))
+  "Return the column VALUE asks for, or NIL when the table does not show it."
+  (let ((key
+          (or
+           (cdr (assoc value *process-sort-action-rules* :test #'eq))
+           (case value
+             (:pid-or-count
+              (if (ntop.process.presentation:process-table-config-grouped-p
+                   sort-config)
+                  :count
+                  :pid))
+             (:name
+              (if (ntop.process.presentation:process-table-config-show-command-p
+                   sort-config)
+                  :command
+                  :name))
+             (otherwise value)))))
+    (car (assoc key (ntop.process.presentation:process-table-sort-options
+                     sort-config)
+                :test #'eq))))
 
 (defun %apply-process-sort-choice (state config snapshot index)
   (let* ((sort-state (%process-sort-state state config))
@@ -356,10 +373,10 @@
            t))
         (t nil)))))
 
-(defun %process-direct-sort-action (state action config)
+(defun %process-direct-sort-action (state action config snapshot)
   (let* ((value (ntop.app.domain:app-action-value action))
          (sort-state (%process-sort-state state config))
-         (sort-config (%process-dialog-table-config config nil sort-state state))
+         (sort-config (%process-dialog-table-config config snapshot sort-state state))
          (key (%process-sort-action-key value sort-config)))
     (when key
       (%store-process-sort-state

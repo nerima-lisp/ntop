@@ -211,8 +211,9 @@
         (cl-weave:expect (%panel-session-list-open-p session) :to-be t)
         (cl-weave:expect (%panel-session-list-index session) :to-equal index)
         (cl-weave:expect (%table-session-index session :process) :to-equal 2))))
-  (cl-weave:it "ignores a graph clicked in basic mode"
+  (cl-weave:it "moves the keys from the search box to a clicked basic graph"
     (let ((session (%open-panel-session '("/" "p") :basic-p t)))
       (%panel-session-click-widget session :memory)
       (%table-session-press session "r")
-      (cl-weave:expect (%panel-session-query session) :to-equal "pr"))))
+      (cl-weave:expect (%panel-session-query session) :to-equal "p")
+      (cl-weave:expect (%panel-session-search-open-p session) :to-be t))))

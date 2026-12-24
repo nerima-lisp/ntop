@@ -246,7 +246,9 @@
                         (cl-weave:expect pids :to-equal (list 100 101))
                         (cl-weave:expect name :to-equal "alpha"))
                       (setf (ntop.shared.application:application-config-process-default-tree-p
-                             config) t)
+                             config) t
+                            (ntop.shared.application:application-config-process-default-grouped-p
+                             config) nil)
                       (multiple-value-bind (rows raw-rows)
                           (ntop.app.presentation::%screen-process-rows snapshot
                                                                        state

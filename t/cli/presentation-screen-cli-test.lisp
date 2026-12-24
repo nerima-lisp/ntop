@@ -174,10 +174,14 @@
    ("temperature" :temperature "◄ Processes" "Disks ►")
    ("proc" :process-table "◄ Disks" "Temperature ►")
    ("cpu" :process-table "◄ Disks" "Temperature ►")
-   ("batt" :process-table "◄ Disks" "Temperature ►"))
+   ("batt" :process-table "◄ Disks" "Temperature ►")
+   ("disk" :disk "◄ Battery" "Processes ►" "--battery")
+   ("temp" :temperature "◄ Processes" "Battery ►" "--battery")
+   ("proc" :process-table "◄ Disks" "Temperature ►" "--battery")
+   ("batt" :process-table "◄ Disks" "Temperature ►" "--battery"))
   "opens the basic table for ~A"
-  (value widget left right)
-  (dolist (extra '(() ("--battery")))
+  (value widget left right &rest extra)
+  (progn
     (multiple-value-bind (state config)
         (apply (function %cli-startup-state)
                "--basic" "--default-widget-type" value extra)

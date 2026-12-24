@@ -336,6 +336,7 @@
         (%apply-history-intent composition state history-intent)
         (when (and (eq kind :navigation)
                    (eq value :reset-collection))
+          (%reset-open-dialogs state)
           (%reset-composition-history composition state))
         (when (and forwarded-action
                    (not help-handled-p)

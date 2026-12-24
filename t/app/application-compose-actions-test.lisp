@@ -217,7 +217,7 @@
                                  (ntop.app.domain:make-app-state
                                   :selected-widget
                                   selected)))
-                            (ntop.app.application::%select-layout-neighbor state
+                            (ntop.app.application::%move-widget-focus state
                                                                            config
                                                                            80
                                                                            24
@@ -226,11 +226,6 @@
                              (ntop.app.domain:app-state-selected-widget state)
                              :to-be
                              expected))))
-                      (cl-weave:expect
-                       (ntop.app.application::%navigation-score-before-p '(0 20)
-                                                                         '(0 30))
-                       :to-be
-                       t)
                       (dolist
                           (case '((:help nil nil :navigation :right)
                                   (nil t nil :navigation :right)

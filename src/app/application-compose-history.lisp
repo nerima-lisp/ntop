@@ -185,6 +185,8 @@
           (application-composition-network-samples composition)
           (make-array 0 :adjustable t :fill-pointer 0)
           (application-composition-latest-snapshot composition) nil
+          (application-composition-paused-p composition) nil
+          (ntop.app.domain:app-state-paused-p state) nil
           (application-composition-frozen-snapshot composition) nil
           (application-composition-frozen-previous-process-sample composition) nil
           (application-composition-previous-disk-sample composition) nil

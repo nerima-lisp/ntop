@@ -14,11 +14,11 @@
   (name-share 3/10 :type (member 3/10 1/2) :read-only t))
 
 (defun make-process-display (&key tree-p tree-collapsed-p grouped-p command-p bytes-p)
-  "Return the display the options ask for. A tree takes precedence over grouping."
+  "Return the display the options ask for. Grouping takes precedence over a tree."
   (%make-process-display
    (cond
-     (tree-p (make-process-tree-state :default-collapsed-p tree-collapsed-p))
      (grouped-p :grouped)
+     (tree-p (make-process-tree-state :default-collapsed-p tree-collapsed-p))
      (t :flat))
    (and command-p t)
    (if bytes-p :bytes :percent)

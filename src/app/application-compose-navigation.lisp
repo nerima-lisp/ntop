@@ -21,22 +21,35 @@
   (defun %widget-center-y (rectangle)
     (+ (ntop.ui:rectangle-y rectangle) (/ (ntop.ui:rectangle-height rectangle) 2)))
 
+  (defun %same-row-p (left right)
+    (< (max (ntop.ui:rectangle-y left) (ntop.ui:rectangle-y right))
+       (min (+ (ntop.ui:rectangle-y left) (ntop.ui:rectangle-height left))
+            (+ (ntop.ui:rectangle-y right) (ntop.ui:rectangle-height right)))))
+
+  (defun %column-gap (source target)
+    "Return how far the center of SOURCE lies outside the columns of TARGET."
+    (let ((center (%widget-center-x source))
+          (left (ntop.ui:rectangle-x target)))
+      (max 0
+           (- left center)
+           (- center (+ left (ntop.ui:rectangle-width target))))))
+
   (defun %navigation-score (source target direction)
     (let ((dx (- (%widget-center-x (cdr target)) (%widget-center-x (cdr source))))
           (dy (- (%widget-center-y (cdr target)) (%widget-center-y (cdr source)))))
       (case direction
         (:left
-         (when (minusp dx)
+         (when (and (minusp dx) (%same-row-p (cdr source) (cdr target)))
            (list (abs dy) (- dx))))
         (:right
-         (when (plusp dx)
+         (when (and (plusp dx) (%same-row-p (cdr source) (cdr target)))
            (list (abs dy) dx)))
         (:up
          (when (minusp dy)
-           (list (abs dx) (- dy))))
+           (list (%column-gap (cdr source) (cdr target)) (abs dx))))
         (:down
          (when (plusp dy)
-           (list (abs dx) dy))))))
+           (list (%column-gap (cdr source) (cdr target)) (abs dx)))))))
 
   (defun %navigation-score-before-p (left right)
     (or (< (first left) (first right))
@@ -72,11 +85,20 @@
                    :key (lambda (entry)
                           (%layout-widget-base (car entry)))
                    :test #'eq))
+           (list-side
+             (and (eq selected :cpu)
+                  (eq (gethash :screen-selection-id
+                               (ntop.app.domain:app-state-widget-v-states state))
+                      :cpu-legend)
+                  (%cpu-list-side state config columns rows)))
            (origin
              (and source
                   (cons (car source)
-                        (%navigation-origin
-                         (cdr source) (focused-process-panel state) direction))))
+                        (if list-side
+                            (%navigation-origin (cdr source) :cpu-legend list-side)
+                            (%navigation-origin
+                             (cdr source) (focused-process-panel state)
+                             direction)))))
            (candidate nil)
            (candidate-score nil))
       (when source
@@ -199,18 +221,39 @@
                     (%above-process-sort-p state config columns rows before))
            (%focus-process-part state config :process-sort))))))
 
+  (defun %basic-focus-neighbor (state direction)
+    "Return the widget above or beside the focus in basic mode, or NIL.
+Left and right of a table are other tables, which %STEP-BASIC-TABLE shows."
+    (let ((table (ntop.app.presentation::%screen-basic-table-selection state)))
+      (case (ntop.app.presentation::%screen-basic-focus state)
+        (:cpu (and (eq direction :down) :memory))
+        (:memory (case direction (:up :cpu) (:right :network) (:down table)))
+        (:network (case direction (:up :cpu) (:left :memory) (:down table)))
+        (otherwise (and (eq direction :up) :memory)))))
+
+  (defun %focus-basic-widget (state widget)
+    (%blur-process-panels state)
+    (setf (ntop.app.domain:app-state-selected-widget state) widget
+          (gethash :screen-selection-id
+                   (ntop.app.domain:app-state-widget-v-states state))
+          widget))
+
   (defun %move-basic-focus (state config direction)
-    (let* ((table (ntop.app.presentation::%screen-basic-table-selection state))
+    (let* ((focus (ntop.app.presentation::%screen-basic-focus state))
            (panel (focused-process-panel state))
-           (part (and (eq table :process)
-                      (%process-focus-neighbor state direction))))
+           (part (and (eq focus :process)
+                      (%process-focus-neighbor state direction)))
+           (neighbor (%basic-focus-neighbor state direction)))
       (cond
         (part (%focus-process-part state config part))
-        ((member direction '(:left :right) :test #'eq)
-         (%blur-process-panels state)
-         (%step-basic-table state (if (eq direction :left) -1 1))
+        (neighbor (%focus-basic-widget state neighbor))
+        ((and (member direction '(:left :right) :test #'eq)
+              (not (member focus '(:cpu :memory :network) :test #'eq)))
+         (%focus-basic-widget
+          state
+          (%step-basic-table state config (if (eq direction :left) -1 1)))
          (when (and (null panel)
-                    (eq table :disks)
+                    (eq focus :disks)
                     (eq direction :right)
                     (process-panel-open-p state :process-sort))
            (%focus-process-part state config :process-sort))))))

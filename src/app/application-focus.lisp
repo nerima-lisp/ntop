@@ -1,6 +1,6 @@
 (in-package #:ntop.app.application)
 
-(declaim (ftype function ntop.app.presentation::%screen-basic-table-selection))
+(declaim (ftype function ntop.app.presentation::%screen-basic-focus))
 
 (defun widget-table (widget states)
   (let ((view (gethash widget states)))
@@ -20,7 +20,7 @@
                (ntop.shared.application:application-config-basic-p config))))
     (widget-table
      (cond
-       (basic-p (ntop.app.presentation::%screen-basic-table-selection state))
+       (basic-p (ntop.app.presentation::%screen-basic-focus state))
        ((and (eq selected :cpu)
              (eq (gethash :screen-selection-id states) :cpu-legend))
         :cpu-legend)
@@ -58,6 +58,23 @@
       (when panel
         (remhash (background-flag panel) states)))
     (setf (ntop.app.domain:app-state-active-dialog state) panel)
+    state))
+
+(defun open-help-dialog (state)
+  "Show help over STATE. Closing it gives the keys back to an open sort list."
+  (when (eq (ntop.app.domain:app-state-active-dialog state) :process-sort)
+    (setf (gethash :help-over-process-sort-p
+                   (ntop.app.domain:app-state-widget-v-states state))
+          t))
+  (setf (ntop.app.domain:app-state-active-dialog state) :help)
+  state)
+
+(defun close-help-dialog (state)
+  (let* ((states (ntop.app.domain:app-state-widget-v-states state))
+         (over-sort-p (gethash :help-over-process-sort-p states)))
+    (remhash :help-over-process-sort-p states)
+    (setf (ntop.app.domain:app-state-active-dialog state)
+          (and over-sort-p :process-sort))
     state))
 
 (defun close-process-panels (state)
