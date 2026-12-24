@@ -258,7 +258,8 @@
                         (concatenate
                          (quote string)
                          "Error code 1 - the calling process does not have the permissions "
-                         "to terminate the target process(es).")
+                         "to terminate the target")
+                        "process(es)."
                         "Please press ENTER or ESC to close this dialog."))
            (cl-weave:expect
             (not (null (search line error-text :test (function char-equal))))
