@@ -176,7 +176,8 @@
                           :height
                           (if side-borders-only-p
                               (ntop.ui:rectangle-height rectangle)
-                              (max 0 (1- (ntop.ui:rectangle-height rectangle))))))
+                              (min (ntop.ui:rectangle-height rectangle)
+                                   (max 1 (1- (ntop.ui:rectangle-height rectangle)))))))
 
 (progn
   (defvar *screen-selection-active-p* nil)
@@ -222,6 +223,16 @@
            (loop for y from (1+ top) below bottom
                  do (cl-tty-kit:screen-write-string target x y "│" :style style))
            (cl-tty-kit:screen-write-string target x bottom "└" :style style)))
+        ((and (= (ntop.ui:rectangle-height rectangle) 1)
+              (>= (ntop.ui:rectangle-width rectangle) 2))
+         (cl-tty-kit:screen-write-string
+          target
+          (ntop.ui:rectangle-x rectangle)
+          (ntop.ui:rectangle-y rectangle)
+          (format nil "┌~A┐"
+                  (make-string (- (ntop.ui:rectangle-width rectangle) 2)
+                               :initial-element #\─))
+          :style style))
         (t
          (cl-tty-kit:screen-draw-box target
                                      (ntop.ui:rectangle-x rectangle)

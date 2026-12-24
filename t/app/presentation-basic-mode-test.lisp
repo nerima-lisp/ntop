@@ -79,4 +79,12 @@
     (let ((session (%open-table-session :process :columns 20 :rows 6)))
       (cl-weave:expect (%basic-session-row session 2) :to-equal "")
       (cl-weave:expect (char (%basic-session-row session 3) 0) :to-equal #\┌)
-      (cl-weave:expect (char (%basic-session-row session 5) 0) :to-equal #\└))))
+      (cl-weave:expect (char (%basic-session-row session 5) 0) :to-equal #\└)))
+  (cl-weave:it "keeps the title of a process table that has one row left"
+    (let ((session (%table-session-press
+                    (%open-table-session :process :columns 40 :rows 12) "/")))
+      (cl-weave:expect
+       (%basic-session-row session 6)
+       :to-equal (format nil "┌ Processes ~27,,,'─A┐" ""))
+      (cl-weave:expect (char (%basic-session-row session 7) 0)
+                       :to-equal #\┌))))
