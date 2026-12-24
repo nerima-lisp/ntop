@@ -183,3 +183,30 @@
     (cl-weave:expect
      (ntop.e2e::%route-observer-modal-p route subcase expanded expanded)
      :to-be nil))))
+
+(cl-weave:describe
+ "Completion of Escape from an expanded widget"
+ (cl-weave:it
+  "completes only when the expanded frame is replaced by drawn frames"
+  (let* ((route
+          (find "key-36" (ntop.e2e::route-catalog)
+                :key (function ntop.e2e::route-id)
+                :test (function string=)))
+         (subcase (nth 4 (ntop.e2e::%route-subcases-expanded route)))
+         (completion (getf subcase :observer-completion))
+         (expanded (ntop.e2e:make-terminal-grid :rows 12 :cols 40))
+         (dashboard (ntop.e2e:make-terminal-grid :rows 12 :cols 40))
+         (blank (ntop.e2e:make-terminal-grid :rows 12 :cols 40)))
+    (loop for (grid bottom right) in (list (list expanded 11 39)
+                                           (list dashboard 5 19))
+          do (ntop.e2e.test::criterion-test-write grid 0 0 "0" "┌")
+             (ntop.e2e.test::criterion-test-write grid 0 right "0" "┐")
+             (ntop.e2e.test::criterion-test-write grid bottom 0 "0" "└")
+             (ntop.e2e.test::criterion-test-write grid bottom right "0" "┘"))
+    (flet ((completed-p (before after)
+             (ntop.e2e::%route-observer-completion-p
+              completion subcase before after)))
+      (cl-weave:expect (completed-p expanded dashboard) :to-be t)
+      (cl-weave:expect (completed-p expanded expanded) :to-be nil)
+      (cl-weave:expect (completed-p expanded blank) :to-be nil)
+      (cl-weave:expect (completed-p dashboard dashboard) :to-be nil)))))

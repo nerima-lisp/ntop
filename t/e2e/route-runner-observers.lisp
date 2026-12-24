@@ -10,8 +10,8 @@
      cause)))
 (defun %route-observer-completion-p (completion subcase initial grid)
   (case completion
-    (:expanded-widget-restored
-     (%route-expanded-widget-restored-p grid initial))
+    (:expanded-widget-closed
+     (%route-expanded-widget-closed-p grid initial))
     (:help-section-transition
      (%route-help-section-transition-p subcase initial grid))
     (:help-content-section
