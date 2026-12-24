@@ -106,18 +106,21 @@
 (defun draw-basic-cpu-gauges (target rectangle gauges)
   (let* ((items (coerce gauges 'list))
          (column-count 4)
-         (base-width (floor (rectangle-width rectangle) column-count))
-         (extra-width (mod (rectangle-width rectangle) column-count))
+         (column-widths
+           (split-sizes (rectangle-width rectangle)
+                        (make-list column-count
+                                   :initial-element '(:percentage 25))
+                        nil))
          (label-limit (cond
-                        ((>= base-width 12) :none)
-                        ((>= base-width 10) :bars)
+                        ((>= (first column-widths) 12) :none)
+                        ((>= (first column-widths) 10) :bars)
                         (t :start-label))))
     (loop with index = 0
           with remaining = (length items)
           with x-offset = 0
           for column from 0 below column-count
           for columns-left = (- column-count column)
-          for column-width = (+ base-width (if (< column extra-width) 1 0))
+          for column-width in column-widths
           for row-count = (min (rectangle-height rectangle)
                                (ceiling remaining columns-left))
           do (loop repeat row-count

@@ -254,6 +254,28 @@
                       (cl-weave:expect
                        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 5 0))
                        :to-equal style)))
+                   (cl-weave:it-each
+                    ((90 (1 24 46 69) (21 43 66 88))
+                     (47 (1 13 25 36) (10 22 33 45)))
+                    "rounds basic CPU column boundaries at ~A columns as btm does"
+                    (width expected-starts expected-ends)
+                    (let ((screen (cl-tty-kit:make-screen width 1)))
+                      (ntop.ui:draw-basic-cpu-gauges
+                       screen (%chart-test-rectangle 0 0 width 1)
+                       (loop repeat 4
+                             collect (ntop.ui:make-gauge-value
+                                      :start-label "C" :inner-label ""
+                                      :ratio 0d0)))
+                      (let ((row (cl-tty-kit:screen-row-string screen 0)))
+                        (flet ((columns-of (character)
+                                 (loop for column from 0
+                                       for cell across row
+                                       when (char= cell character)
+                                         collect column)))
+                          (cl-weave:expect
+                           (list (columns-of #\C) (columns-of #\]))
+                           :to-equal
+                           (list expected-starts expected-ends))))))
                    (cl-weave:it-each ((8 2 8) (8 1 4) (0 2 0))
                                      "draws ~A CPU gauges in a ~A-row area"
                                      (gauge-count height expected-visible)
@@ -462,7 +484,7 @@
                                                                   1)
                                                                  gauges)
                                   (cl-weave:expect
-                                   (loop for start in '(1 12 23 34)
+                                   (loop for start in '(1 12 23 33)
                                          collect
                                          (subseq
                                           (cl-tty-kit:screen-row-string screen 0)
