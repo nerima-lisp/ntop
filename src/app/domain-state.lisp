@@ -1,39 +1,39 @@
 (in-package #:ntop.app.domain)
 
-(progn
-  (defstruct (app-state (:constructor make-app-state-raw))
-    selected-widget
-    expanded-p
-    basic-mode-p
-    paused-p
-    zoom-seconds
-    scroll-offset
-    active-dialog
-    widget-v-states)
-  (defun make-app-state (&key (selected-widget :process)
-                              expanded-p
-                              basic-mode-p
-                              paused-p
-                              (zoom-seconds 15)
-                              (scroll-offset 0)
-                              active-dialog
-                              (widget-v-states (make-hash-table :test #'eq)))
-    (make-app-state-raw :selected-widget
-                        selected-widget
-                        :expanded-p
-                        expanded-p
-                        :basic-mode-p
-                        basic-mode-p
-                        :paused-p
-                        paused-p
-                        :zoom-seconds
-                        zoom-seconds
-                        :scroll-offset
-                        scroll-offset
-                        :active-dialog
-                        active-dialog
-                        :widget-v-states
-                        widget-v-states)))
+(defstruct (app-state (:constructor make-app-state-raw))
+  selected-widget
+  expanded-p
+  basic-mode-p
+  paused-p
+  zoom-seconds
+  scroll-offset
+  active-dialog
+  widget-v-states)
+
+(defun make-app-state (&key (selected-widget :process)
+                            expanded-p
+                            basic-mode-p
+                            paused-p
+                            (zoom-seconds 15)
+                            (scroll-offset 0)
+                            active-dialog
+                            (widget-v-states (make-hash-table :test #'eq)))
+  (make-app-state-raw :selected-widget
+                      selected-widget
+                      :expanded-p
+                      expanded-p
+                      :basic-mode-p
+                      basic-mode-p
+                      :paused-p
+                      paused-p
+                      :zoom-seconds
+                      zoom-seconds
+                      :scroll-offset
+                      scroll-offset
+                      :active-dialog
+                      active-dialog
+                      :widget-v-states
+                      widget-v-states))
 
 (defstruct input-context
   selected-widget
