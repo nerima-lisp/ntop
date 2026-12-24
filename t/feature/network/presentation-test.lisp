@@ -424,7 +424,7 @@
                       (cl-weave:expect maximum :to-be 15d0)
                       (cl-weave:expect labels
                                        :to-equal
-                                       (quote (" 0B" "1KB" "1MB" "1GB" "1TB")))))
+                                       (quote (" 0B" "1KB" "1MB" "1GB" "1TB" "1PB")))))
                    (cl-weave:it
                     "omits packet columns from the old legend when packet collection is disabled"
                     (let* ((screen (cl-tty-kit:make-screen 80 4))

@@ -14,7 +14,7 @@
   '((:decimal 6d0 9d0 12d0 15d0) (:binary 20d0 30d0 40d0 50d0)))
 
 (defparameter +network-log-axis-prefixes+
-  '((:decimal "K" "M" "G" "T") (:binary "Ki" "Mi" "Gi" "Ti" "Pi")))
+  '((:decimal "K" "M" "G" "T" "P") (:binary "Ki" "Mi" "Gi" "Ti" "Pi")))
 
 (ntop.ui:define-widget :network
                        (target rectangle state config series)
