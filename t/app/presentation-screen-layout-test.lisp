@@ -335,21 +335,21 @@
 
   (cl-weave:it "draws basic table arrows only when their text fits the pane"
     (let ((config (ntop.shared.application:make-application-config)))
-      (let* ((screen (cl-tty-kit:make-screen 40 1))
-             (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 1)))
+      (let* ((screen (cl-tty-kit:make-screen 40 2))
+             (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 2)))
         (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config
                              (list "◄ Disks" "Temperature ►"))
-        (let ((row (cl-tty-kit:screen-row-string screen 0)))
+        (let ((row (cl-tty-kit:screen-row-string screen 1)))
           (cl-weave:expect (not (null (search "◄ Disks" row))) :to-be t)
           (cl-weave:expect (not (null (search "Temperature ►" row))) :to-be t)))
-      (let* ((screen (cl-tty-kit:make-screen 2 1))
-             (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 2 :height 1)))
+      (let* ((screen (cl-tty-kit:make-screen 2 2))
+             (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 2 :height 2)))
         (ntop.ui:draw-widget :basic-table-arrows screen rectangle nil config
                              (list "◄ Disks" "Temperature ►"))
         (progn
-          (cl-weave:expect (cl-tty-kit:screen-row-string screen 0)
+          (cl-weave:expect (cl-tty-kit:screen-row-string screen 1)
                            :to-equal "  ")
-          (dolist (pane (list (list 0 2) (list 8 0)))
+          (dolist (pane (list (list 0 2) (list 8 0) (list 8 1)))
             (let* ((screen (cl-tty-kit:make-screen 8 2))
                    (rectangle
                      (ntop.ui:make-rectangle :x 0 :y 0
