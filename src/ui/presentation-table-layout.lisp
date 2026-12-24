@@ -90,6 +90,17 @@
           while (<= (+ used cell-width) width)
           do (write-char character output) (incf used cell-width))))
 
+(defun compose-display-text (text)
+  "Return TEXT with each combining character joined to its base where Unicode can.
+A combining character left on its own takes a cell that no terminal gives it."
+  (check-type text string)
+  (if (some (lambda (character)
+              (and (char>= character (code-char #x300))
+                   (zerop (cl-tty-kit:char-width character))))
+            text)
+      (sb-unicode:normalize-string text :nfc)
+      text))
+
 (defun table-column-cell-text (column row)
   (let ((value
          (if (table-column-value-function column)
@@ -97,7 +108,7 @@
              (getf row (table-column-id column)))))
     (typecase value
       (null "")
-      (string value)
+      (string (compose-display-text value))
       (t (princ-to-string value)))))
 
 (defun table-column-header-width (column)
