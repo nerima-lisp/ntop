@@ -201,20 +201,39 @@
                        :to-be
                        t)))
                    (cl-weave:it
-                    "labels an empty disk history and leaves an empty axis at zero"
-                    (let* ((empty-series
-                            (ntop.ui:make-chart-series :name
-                                                       "disk8"
-                                                       :samples
-                                                       #()))
-                           (series
-                            (ntop.disk.presentation::%disk-io-chart-series
-                             (list :read (list empty-series) :write nil)
-                             "default")))
-                      (cl-weave:expect (length series) :to-be 1)
+                    "lists a disk while either rate has a value in the window"
+                    (flet ((names (read-values write-values)
+                             (mapcar
+                              #'ntop.ui:chart-series-name
+                              (ntop.disk.presentation::%disk-io-chart-series
+                               (list :read
+                                     (list (%f5-disk-graph-history
+                                            "disk8" read-values))
+                                     :write
+                                     (list (%f5-disk-graph-history
+                                            "disk8" write-values)))
+                               "default"))))
                       (cl-weave:expect
-                       (search "N/A" (ntop.ui:chart-series-name (first series)))
-                       :to-be-truthy)
+                       (names '(512 nil) '(0 nil))
+                       :to-equal
+                       '("disk8 R:        N/A" "disk8 W:        N/A"))
+                      (cl-weave:expect
+                       (names '(nil nil) '(0 512))
+                       :to-equal
+                       '("disk8 R:        N/A" "disk8 W:   512.0B/s"))
+                      (cl-weave:expect (names '(nil nil) '(nil nil))
+                                       :to-equal nil)
+                      (cl-weave:expect (names '() '()) :to-equal nil)))
+                   (cl-weave:it
+                    "leaves an empty axis at zero without disk series"
+                    (let ((series
+                           (ntop.disk.presentation::%disk-io-chart-series
+                            (list :read
+                                  (list (ntop.ui:make-chart-series
+                                         :name "disk8" :samples #()))
+                                  :write nil)
+                            "default")))
+                      (cl-weave:expect series :to-equal nil)
                       (cl-weave:expect
                        (ntop.ui:chart-series-maximum-value series)
                        :to-be

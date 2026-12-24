@@ -62,6 +62,13 @@
                state (ntop.shared.application:make-application-config)
                snapshot 80 rows reasons))))
 
+(defun %history-disk-mounts (&rest mounts)
+  (loop for (device-name io-key type) in mounts
+        collect (ntop.disk.domain:make-disk-mount
+                 :device-name device-name
+                 :filesystem-type (or type "apfs")
+                 :io-key io-key)))
+
 (defun %composition-test-history-store (composition key)
   (gethash key
            (ntop.app.application::application-composition-history-index

@@ -51,6 +51,10 @@
                                        write-color
                                        name-width)))))
 
+(defun %disk-io-value-in-window-p (series)
+  (some #'ntop.shared.domain:history-sample-value
+        (ntop.ui:chart-series-samples series)))
+
 (defun %disk-io-chart-series (series theme)
   (let* ((read-series (coerce (or (getf series :read) #()) 'list))
          (write-series (coerce (or (getf series :write) #()) 'list))
@@ -59,7 +63,7 @@
            (remove-duplicates
             (loop for item in (append read-series write-series)
                   for name = (ntop.ui:chart-series-name item)
-                  when name
+                  when (and name (%disk-io-value-in-window-p item))
                     collect name)
             :test
             #'equal)

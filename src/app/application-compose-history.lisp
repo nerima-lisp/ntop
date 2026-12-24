@@ -314,6 +314,16 @@
                     name
                     record
                     (getf row :write-rate))))
+        (loop for key across (application-composition-history-keys composition)
+              for (group nil id) = key
+              when (and (eq group :disk-io)
+                        (>= (second id) (gethash (first id) occurrences 0)))
+                do (%append-composition-history
+                    composition
+                    key
+                    (gethash key (application-composition-history-names composition))
+                    record
+                    nil))
         (setf (application-composition-disk-rows composition) rows
               (application-composition-previous-disk-sample composition)
               sample))))
