@@ -43,19 +43,19 @@
   (eq (process-display-shape display) :grouped-by-tab))
 
 (defun process-display-toggle-grouping (display)
-  (etypecase (process-display-shape display)
+  (typecase (process-display-shape display)
     (process-tree-state display)
     ((eql :flat) (%process-display-with-shape display :grouped-by-tab))
-    ((member :grouped :grouped-by-tab) (%process-display-with-shape display :flat))))
+    (t (%process-display-with-shape display :flat))))
 
 (defun process-display-toggle-tree (display collapsed-p)
   "Switch DISPLAY between the flat list and a tree whose branches start COLLAPSED-P."
-  (etypecase (process-display-shape display)
+  (typecase (process-display-shape display)
     (process-tree-state (%process-display-with-shape display :flat))
     ((eql :flat)
      (%process-display-with-shape
       display (make-process-tree-state :default-collapsed-p collapsed-p)))
-    ((member :grouped :grouped-by-tab) display)))
+    (t display)))
 
 (defun process-display-change-branch (display pid change)
   (let ((tree (process-display-tree display)))
