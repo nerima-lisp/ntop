@@ -140,6 +140,107 @@
                          :value
                          value)))
 
+(defun %draw-table-title (target rectangle config selected-index item-count)
+  (let ((title
+          (format-table-title (table-config-title config)
+                              selected-index
+                              item-count
+                              (rectangle-width rectangle)
+                              (table-config-show-scroll-position-p config))))
+    (draw-table-text target
+                     (rectangle-x rectangle)
+                     (rectangle-y rectangle)
+                     (truncate-table-text title (rectangle-width rectangle))
+                     :title)))
+
+(defun %draw-table-header (target rectangle header-y config columns layout)
+  (let ((areas nil))
+    (draw-table-background
+     target
+     (make-rectangle :x (rectangle-x rectangle)
+                     :y header-y
+                     :width (rectangle-width rectangle)
+                     :height 1)
+     :header)
+    (dolist (column-layout layout areas)
+      (let* ((column
+               (find (table-column-layout-id column-layout)
+                     columns
+                     :key
+                     (function table-column-id)
+                     :test
+                     (function eql)))
+             (x (+ (rectangle-x rectangle) (table-column-layout-x column-layout)))
+             (width (table-column-layout-width column-layout)))
+        (draw-table-text target
+                         x
+                         header-y
+                         (table-cell-within-width (table-header-text column config) width nil)
+                         :header)
+        (when (table-column-sortable-p column)
+          (let* ((right-edge (+ (rectangle-x rectangle) (rectangle-width rectangle)))
+                 (click-width (min (1+ width) (- right-edge x))))
+            (push (table-click-area x
+                                    header-y
+                                    click-width
+                                    (table-column-id column)
+                                    :sort-column)
+                  areas)))))))
+
+(defun %draw-table-row (target x y width config columns layout row selected-p)
+  (when selected-p
+    (draw-table-background target
+                           (make-rectangle :x x :y y :width width :height 1)
+                           :selected))
+  (dolist (column-layout layout)
+    (let ((column
+            (find (table-column-layout-id column-layout)
+                  columns
+                  :key
+                  (function table-column-id)
+                  :test
+                  (function eql))))
+      (draw-table-text target
+                       (+ x (table-column-layout-x column-layout))
+                       y
+                       (table-cell-within-width (table-column-cell-text column row)
+                                                (table-column-layout-width column-layout))
+                       (cond
+                         (selected-p :selected)
+                         ((and (table-config-row-disabled-p config)
+                               (funcall (table-config-row-disabled-p config) row))
+                          :disabled)
+                         (t :normal))))))
+
+(defun %draw-table-rows (target body content-width state config rows columns layout)
+  (let ((areas nil))
+    (multiple-value-bind (start-index end-index)
+        (table-visible-window state (length rows) (rectangle-height body))
+      (loop for row-index from start-index below end-index
+            for row in (nthcdr start-index rows)
+            for y from (rectangle-y body)
+            do (%draw-table-row target
+                                (rectangle-x body)
+                                y
+                                content-width
+                                config
+                                columns
+                                layout
+                                row
+                                (and (table-config-selectable-p config)
+                                     (= row-index (table-state-selected-index state))
+                                     (or (table-config-focused-p config)
+                                         (table-config-show-current-entry-when-unfocused-p
+                                          config))))
+               (when (table-config-selectable-p config)
+                 (push (table-click-area (rectangle-x body)
+                                         y
+                                         (rectangle-width body)
+                                         row-index
+                                         :select-row)
+                       areas))))
+    areas))
+
 (defun draw-table (target rectangle state config rows)
   (check-type state table-state)
   (check-type config table-config)
@@ -158,6 +259,11 @@
            (max 0 (- (rectangle-height rectangle)
                      title-height
                      header-height)))
+         (body
+           (make-rectangle :x (rectangle-x rectangle)
+                           :y body-y
+                           :width (rectangle-width rectangle)
+                           :height body-height))
          (content-width
            (if (table-config-scroll-bar-p config)
                (max 0 (1- (rectangle-width rectangle)))
@@ -182,110 +288,28 @@
                                                              title-height)))
                            :normal)
     (when title-row-p
-      (let ((title
-              (format-table-title (table-config-title config)
-                                  selected-index
-                                  (length row-list)
-                                  (rectangle-width rectangle)
-                                  (table-config-show-scroll-position-p config))))
-        (draw-table-text target
-                         (rectangle-x rectangle)
-                         (rectangle-y rectangle)
-                         (truncate-table-text title (rectangle-width rectangle))
-                         :title)))
+      (%draw-table-title target rectangle config selected-index (length row-list)))
     (when header-row-p
-      (let ((header-y (+ (rectangle-y rectangle) title-height)))
-        (draw-table-background
-         target
-         (make-rectangle :x (rectangle-x rectangle)
-                         :y header-y
-                         :width (rectangle-width rectangle)
-                         :height 1)
-         :header)
-        (dolist (column-layout layout)
-          (let* ((column
-                   (find (table-column-layout-id column-layout)
-                         columns
-                         :key
-                         (function table-column-id)
-                         :test
-                         (function eql)))
-                 (x (+ (rectangle-x rectangle) (table-column-layout-x column-layout)))
-                 (width (table-column-layout-width column-layout)))
-            (draw-table-text target
-                             x
-                             header-y
-                             (table-cell-within-width (table-header-text column config) width nil)
-                             :header)
-            (when (table-column-sortable-p column)
-              (let* ((right-edge (+ (rectangle-x rectangle) (rectangle-width rectangle)))
-                     (click-width (min (1+ width) (- right-edge x))))
-                (push (table-click-area x
-                                        header-y
-                                        click-width
-                                        (table-column-id column)
-                                        :sort-column)
-                      areas)))))))
+      (setf areas
+            (%draw-table-header target
+                                rectangle
+                                (+ (rectangle-y rectangle) title-height)
+                                config
+                                columns
+                                layout)))
     (when (and empty-message-p (plusp body-height))
       (draw-table-text target
                        (rectangle-x rectangle)
                        body-y
                        (truncate-table-text empty-message-p content-width)
                        :normal))
-    (multiple-value-bind (start-index end-index)
-        (table-visible-window state (length row-list) body-height)
-      (loop for row-index from start-index below end-index
-            for row in (nthcdr start-index row-list)
-            for y from body-y
-            do (let ((selected-p
-                       (and (table-config-selectable-p config)
-                            (= row-index (table-state-selected-index state))
-                            (or (table-config-focused-p config)
-                                (table-config-show-current-entry-when-unfocused-p config)))))
-                 (when selected-p
-                   (draw-table-background
-                    target
-                    (make-rectangle :x (rectangle-x rectangle)
-                                    :y y
-                                    :width content-width
-                                    :height 1)
-                    :selected))
-                 (dolist (column-layout layout)
-                   (let* ((column
-                            (find (table-column-layout-id column-layout)
-                                  columns
-                                  :key
-                                  (function table-column-id)
-                                  :test
-                                  (function eql)))
-                          (text (table-column-cell-text column row))
-                          (x (+ (rectangle-x rectangle)
-                                (table-column-layout-x column-layout)))
-                          (width (table-column-layout-width column-layout)))
-                     (draw-table-text target
-                                      x
-                                      y
-                                      (table-cell-within-width text width)
-                                      (cond
-                                        (selected-p :selected)
-                                        ((and (table-config-row-disabled-p config)
-                                              (funcall (table-config-row-disabled-p config)
-                                                       row))
-                                         :disabled)
-                                        (t :normal)))))
-                 (when (table-config-selectable-p config)
-                   (push (table-click-area (rectangle-x rectangle)
-                                           y
-                                           (rectangle-width rectangle)
-                                           row-index
-                                           :select-row)
-                         areas)))))
+    (setf areas
+          (nconc (%draw-table-rows target body content-width state config
+                                   row-list columns layout)
+                 areas))
     (when (table-config-scroll-bar-p config)
       (draw-scroll-bar target
-                       (make-rectangle :x (rectangle-x rectangle)
-                                       :y body-y
-                                       :width (rectangle-width rectangle)
-                                       :height body-height)
+                       body
                        (length row-list)
                        body-height
                        (table-state-selected-index state)))
