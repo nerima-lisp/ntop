@@ -57,6 +57,39 @@
            (list :special :escape nil)
            (list :character #\j nil))))
 
+  (cl-weave:it "takes two ESC in one read as one Escape key as crossterm does"
+    (cl-weave:expect
+     (%decoded-terminal-reads (%terminal-octets "~C~Cj" #\Escape #\Escape)
+                              (%terminal-octets "~C~C" #\Escape #\Escape)
+                              (%terminal-octets "~C~C~C"
+                                                #\Escape #\Escape #\Escape))
+     :to-equal
+     (list (list :special :escape nil)
+           (list :character #\j nil)
+           (list :special :escape nil)
+           (list :special :escape nil)
+           (list :special :escape nil))))
+
+  (cl-weave:it "keeps a paste of five million characters out of the keys"
+    (let* ((size 5000000)
+           (chunk (make-array 1000 :element-type '(unsigned-byte 8)
+                                   :initial-element (char-code #\d)))
+           (left (/ size (length chunk)))
+           (reads (list (%terminal-octets "~C[200~~" #\Escape)))
+           (poll (ntop.app.infrastructure::%make-terminal-input-poller
+                  (lambda ()
+                    (cond (reads (pop reads))
+                          ((plusp left)
+                           (when (zerop (decf left))
+                             (push (%terminal-octets "~C[201~~j" #\Escape)
+                                   reads))
+                           chunk)))))
+           (events (funcall poll nil 0)))
+      (cl-weave:expect (mapcar #'cl-tty-kit:key-event-type events)
+                       :to-equal '(:paste :character))
+      (cl-weave:expect (length (cl-tty-kit:key-event-code (first events)))
+                       :to-be size)))
+
   (cl-weave:it "takes ESC and a character in one read as an Alt key"
     (cl-weave:expect
      (%decoded-terminal-reads (%terminal-octets "~Cj" #\Escape))
