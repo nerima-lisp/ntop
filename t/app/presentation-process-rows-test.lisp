@@ -110,7 +110,9 @@
  (cl-weave:it
   "builds the rows once for a key press"
   (dolist (config-args '(() (:process-default-tree-p t)
-                         (:process-default-grouped-p t)))
+                         (:process-default-grouped-p t)
+                         (:process-sort-column :runtime-seconds
+                          :process-columns (:pid-or-count :name-or-command :time))))
     (let ((session (apply #'%row-reuse-session config-args)))
       (cl-weave:expect
        (%row-reuse-builds (lambda () (%table-session-press session #\j #\j)))
@@ -138,15 +140,6 @@
         (%table-session-press session #\G)))
      :to-equal 2)
     (cl-weave:expect (%table-session-index session :process) :to-equal 2)))
- (cl-weave:it
-  "builds the rows for each movement when their order depends on the clock"
-  (let ((session (%row-reuse-session
-                  :process-sort-column :runtime-seconds
-                  :process-columns '(:pid-or-count :name-or-command
-                                     :time))))
-    (cl-weave:expect
-     (%row-reuse-builds (lambda () (%table-session-press session #\j)))
-     :to-equal 2)))
  (cl-weave:it
   "walks a changed display before it is drawn"
   (let ((session (%row-reuse-session)))
@@ -191,7 +184,9 @@
               (%table-session-composition session))
              state config
              (ntop.app.presentation::%screen-process-sort-state config state)
-             (list :previous-sample nil)))))
+             (list :previous-sample
+                   (ntop.app.application::%composition-previous-process-sample
+                    (%table-session-composition session)))))))
 
 (defun %row-walk-selected (session)
   (gethash :process-selected-key (%table-session-states session)))
@@ -229,3 +224,68 @@
                    snapshot state config sort-state (list :previous-sample nil)))))))
       (cl-weave:expect (builds) :to-equal 0)
       (cl-weave:expect (builds :unnormalized-cpu-p t) :to-equal 1)))))
+
+(defun %row-clock-session (&rest config-args)
+  "Show processes 1 to 4, started in an order that differs from their pid order."
+  (let ((session (apply #'%row-reuse-session
+                        :process-columns '(:pid-or-count :name-or-command :time)
+                        :process-default-grouped-p nil
+                        config-args)))
+    (funcall (ntop.app.application:application-composition-on-snapshot
+              (%table-session-composition session))
+             (ntop.app.domain:make-collection-snapshot
+              :sampled-at 3d0
+              :process-sample
+              (ntop.process.domain:make-process-sample
+               :sampled-at 3d0
+               :signals nil
+               :processes
+               (loop for (pid start) in '((1 950) (2 700) (3 800) (4 960))
+                     collect (ntop.process.domain:make-process-record
+                              :pid pid :ppid 0 :name "p" :command "p"
+                              :start-time-unix-seconds start)))))
+    session))
+
+(defun %row-clock-search-session ()
+  "Draw, at time 1000, the processes younger than 100 seconds."
+  (let ((session (%row-clock-session :process-sort-column :pid)))
+    (dolist (value '(:process "time < 100s"))
+      (funcall (ntop.app.application:application-composition-on-action
+                (%table-session-composition session))
+               (%table-session-state session)
+               (ntop.app.domain:make-app-action :kind :search :value value)))
+    (%render-table-session session 1000)))
+
+(cl-weave:describe
+ "process row movement over ages"
+ (cl-weave:it
+  "walks the drawn order of a sort by age"
+  (let ((session (%row-clock-session :process-sort-column :runtime-seconds)))
+    (%render-table-session session 1000)
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 2))
+    (%row-walk-undrawn session #\j #\j)
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 1))
+    (%render-table-session session 2000)
+    (%row-walk-undrawn session #\j)
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 4))))
+ (cl-weave:it
+  "keeps the drawn order when a kill target is resolved in between"
+  (let ((session (%row-clock-session :process-sort-column :runtime-seconds)))
+    (%render-table-session session 1000)
+    (ntop.app.presentation::resolve-selected-process-targets
+     (%table-session-state session) (%table-session-config session)
+     (ntop.app.application::%composition-current-snapshot
+      (%table-session-composition session))
+     nil)
+    (%row-walk-undrawn session #\j #\j)
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 1))))
+ (cl-weave:it
+  "walks the drawn rows of a search by age after they have aged out"
+  (let ((session (%row-clock-search-session)))
+    (cl-weave:expect (%row-walk-pids session) :to-equal '(4 1))))
+ (cl-weave:it
+  "reuses the drawn rows while a search is applied"
+  (let ((session (%row-clock-search-session)))
+    (cl-weave:expect
+     (%row-reuse-builds (lambda () (%row-walk-pids session)))
+     :to-equal 0))))

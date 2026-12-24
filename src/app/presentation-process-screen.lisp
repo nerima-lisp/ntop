@@ -201,23 +201,22 @@ A tree is built from all ROWS so that it can keep the relatives of a match."
         (t (sorted matching-rows))))))
 
 (defun %screen-process-rows-inputs (snapshot state config sort-state previous-sample)
-  "Return what fixes the order of the process rows, or NIL when the clock does too.
-A search can test process ages and a sort can order by them."
-  (unless (or (%screen-process-search-predicate state)
-              (eq (ntop.process.domain:process-sort-state-key sort-state)
-                  :runtime-seconds))
-    (list snapshot previous-sample
-          (ntop.shared.application:application-config-unnormalized-cpu-p config)
-          (ntop.app.application:shown-process-display state config)
-          sort-state)))
+  "Return what, apart from the clock, the process rows are arranged from."
+  (list snapshot previous-sample
+        (ntop.shared.application:application-config-unnormalized-cpu-p config)
+        (%screen-process-search-predicate state)
+        (ntop.app.application:shown-process-display state config)
+        sort-state))
 
 (defun %screen-same-process-rows-inputs-p (left right)
-  (destructuring-bind (snapshot previous unnormalized-p display sort-state) left
-    (destructuring-bind (snapshot* previous* unnormalized-p* display* sort-state*)
+  (destructuring-bind (snapshot previous unnormalized-p predicate display sort-state) left
+    (destructuring-bind
+        (snapshot* previous* unnormalized-p* predicate* display* sort-state*)
         right
       (and (eq snapshot snapshot*)
            (eq previous previous*)
            (eq unnormalized-p unnormalized-p*)
+           (eq predicate predicate*)
            (equalp display display*)
            (equalp sort-state sort-state*)))))
 
@@ -244,26 +243,33 @@ A search can test process ages and a sort can order by them."
       (declare (ignore table-state))
       (ntop.app.application::%reconcile-process-row-selection
        state displayed-rows table-config))
-    (let ((inputs (%screen-process-rows-inputs
-                   snapshot state config sort-state
-                   (getf process-series :previous-sample))))
-      (setf (gethash :process-shown-rows
-                     (ntop.app.domain:app-state-widget-v-states state))
-            (and inputs (cons inputs displayed-rows))))
     (values displayed-rows matching-rows)))
+
+(defun %screen-draw-process-rows (snapshot state config sort-state process-series
+                                  &optional current-time-unix-seconds)
+  "Return the rows to draw and keep them for the row movements that follow."
+  (let ((rows (%screen-process-rows snapshot state config sort-state process-series
+                                    current-time-unix-seconds)))
+    (setf (gethash :process-shown-rows (ntop.app.domain:app-state-widget-v-states state))
+          (cons (%screen-process-rows-inputs
+                 snapshot state config sort-state
+                 (getf process-series :previous-sample))
+                rows))
+    rows))
 
 (defun %screen-process-rows-to-move-in
     (snapshot state config sort-state process-series)
-  "Return the rows a row movement walks: those last arranged from the same inputs.
-Their ages can be older than now, which changes neither their order nor their keys."
-  (let ((stored (gethash :process-shown-rows
-                         (ntop.app.domain:app-state-widget-v-states state)))
-        (inputs (%screen-process-rows-inputs
-                 snapshot state config sort-state
-                 (getf process-series :previous-sample))))
-    (if (and stored inputs
-             (%screen-same-process-rows-inputs-p (car stored) inputs))
-        (cdr stored)
+  "Return the rows a row movement walks: those last drawn, unless an input changed.
+The clock is not an input, so a movement follows the rows on the screen."
+  (let ((drawn (gethash :process-shown-rows
+                        (ntop.app.domain:app-state-widget-v-states state))))
+    (if (and drawn
+             (%screen-same-process-rows-inputs-p
+              (car drawn)
+              (%screen-process-rows-inputs
+               snapshot state config sort-state
+               (getf process-series :previous-sample))))
+        (cdr drawn)
         (values (%screen-process-rows
                  snapshot state config sort-state process-series)))))
 
