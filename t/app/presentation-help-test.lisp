@@ -345,6 +345,14 @@
        (search (first (last end-lines))
                (cl-tty-kit:screen-row-string end-screen 6))
        :to-be 1)))
+ (cl-weave:it-each
+  ((7 ("aaa bbb" "ccc")) (6 ("aaa" "bbb" "ccc")) (8 ("aaa bbb" "ccc"))
+   (3 ("aaa" "bbb" "ccc")) (2 ("aa" "a" "bb" "b" "cc" "c")))
+  "keeps a help word that exactly fills a ~A-column line"
+  (width expected)
+  (cl-weave:expect
+   (ntop.app.presentation::%help-wrap-line "aaa bbb ccc" width)
+   :to-equal expected))
  (cl-weave:it "keeps a wide help character when it exceeds the wrap width"
     (cl-weave:expect
      (ntop.app.presentation::%help-wrap-line "界x" 1)

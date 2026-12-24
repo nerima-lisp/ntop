@@ -168,7 +168,7 @@
                         (if (= end start) (1+ start) end))
             for break-at = (and (< end (length text))
                                 (position #\Space text
-                                          :start start :end end :from-end t))
+                                          :start start :end (1+ end) :from-end t))
             for line-end = (if (and break-at (> break-at start))
                                break-at
                              end)
