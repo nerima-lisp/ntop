@@ -131,36 +131,98 @@
                                    :unavailability-reason)
                              :to-equal :not-present))))))
                    (cl-weave:it
-                    "uses expanded layout from state and config and preserves table state"
-                    (dolist (case (list (list t nil) (list nil t)))
-                      (destructuring-bind (state-expanded config-expanded)
-                          case
-                        (let* ((state
-                                (ntop.app.domain:make-app-state
-                                 :selected-widget :cpu
-                                 :expanded-p state-expanded))
-                               (config (%wp12b-screen-config))
-                               (stored
-                                 (ntop.ui:make-table-state :selected-index 3))
-                               (states
-                                 (ntop.app.domain:app-state-widget-v-states state))
-                               (*wp12b-screen-widget-calls* nil)
-                               (*wp12b-screen-recording-p* t))
-                          (setf
-                           (ntop.shared.application:application-config-expanded-p
-                            config)
-                           config-expanded
-                           (gethash :cpu states)
-                           stored)
+                    "uses expanded layout from state and preserves table state"
+                    (let* ((state
+                             (ntop.app.domain:make-app-state
+                              :selected-widget :cpu
+                              :expanded-p t))
+                           (config (%wp12b-screen-config))
+                           (stored
+                             (ntop.ui:make-table-state :selected-index 3))
+                           (*wp12b-screen-widget-calls* nil)
+                           (*wp12b-screen-recording-p* t))
+                      (setf (gethash :cpu
+                                     (ntop.app.domain:app-state-widget-v-states
+                                      state))
+                            stored)
+                      (cl-weave:expect
+                       (ntop.app.presentation::%screen-layout-mode state config)
+                       :to-be :expanded)
+                      (%wp12b-screen-render 80 24 :state state :config config)
+                      (let ((call
+                             (find :cpu *wp12b-screen-widget-calls*
+                                   :key (function first)
+                                   :test (function eq))))
+                        (cl-weave:expect (fourth call) :to-be stored))))
+                   (cl-weave:it
+                    "leaves the view that --expanded started when Escape is pressed"
+                    (let ((config (%wp12b-screen-config)))
+                      (setf (ntop.shared.application:application-config-expanded-p
+                             config)
+                            t)
+                      (let ((state
+                              (ntop.app.infrastructure::%startup-app-state config)))
+                        (cl-weave:expect
+                         (ntop.app.presentation::%screen-layout-mode state config)
+                         :to-be :expanded)
+                        (let ((next-state
+                                (ntop.app.application::transition-application-state
+                                 state
+                                 (ntop.app.domain:make-app-action
+                                  :kind :dialog :value :clear-expanded))))
                           (cl-weave:expect
-                           (ntop.app.presentation::%screen-layout-mode state config)
-                           :to-be :expanded)
-                          (%wp12b-screen-render 80 24 :state state :config config)
-                          (let ((call
-                                 (find :cpu *wp12b-screen-widget-calls*
-                                       :key (function first)
-                                       :test (function eq))))
-                            (cl-weave:expect (fourth call) :to-be stored))))))
+                           (ntop.app.presentation::%screen-layout-mode
+                            next-state config)
+                           :to-be :default)))))
+                   (cl-weave:it-each
+                    ((:cpu 68) (:process 80) (:disks 80) (:temperature 80)
+                     (:memory 80) (:network 80))
+                    "shows the way back on the border of an expanded ~A"
+                    (widget frame-width)
+                    (flet ((top-row (expanded-p)
+                             (multiple-value-bind (areas screen)
+                                 (%wp12b-screen-render
+                                  80 24
+                                  :state (ntop.app.domain:make-app-state
+                                          :selected-widget widget
+                                          :expanded-p expanded-p))
+                               (declare (ignore areas))
+                               (cl-tty-kit:screen-row-string screen 0))))
+                      (cl-weave:expect
+                       (search " Esc to go back ┐" (top-row t))
+                       :to-be (- frame-width 17))
+                      (cl-weave:expect
+                       (search "Esc to go back" (top-row nil))
+                       :to-be nil)))
+                   (cl-weave:it-each
+                    ((24 "┌ Proce Esc to go back ┐")
+                     (18 "┌ Esc to go back ┐")
+                     (16 "┌sc to go back ┐")
+                     (12 "┌o go back ┐"))
+                    "overlays the way back on a ~A column frame as btm does"
+                    (columns expected)
+                    (multiple-value-bind (areas screen)
+                        (%wp12b-screen-render
+                         columns 12
+                         :state (ntop.app.domain:make-app-state :expanded-p t))
+                      (declare (ignore areas))
+                      (cl-weave:expect (cl-tty-kit:screen-row-string screen 0)
+                                       :to-equal expected)))
+                   (cl-weave:it-each
+                    ((:process :highlighted-border) (:memory :widget-title))
+                    "colors the way back of an expanded ~A as ~A"
+                    (widget role)
+                    (multiple-value-bind (areas screen)
+                        (%wp12b-screen-render
+                         80 24
+                         :state (ntop.app.domain:make-app-state
+                                 :selected-widget widget :expanded-p t))
+                      (declare (ignore areas))
+                      (cl-weave:expect
+                       (cl-tty-kit:cell-style
+                        (cl-tty-kit:screen-cell screen 64 0))
+                       :to-equal
+                       (ntop.ui:presentation-theme-style :default role))))
                    (cl-weave:it
                     "applies saved process, memory, GPU, command grouping, and tree modes"
                     (let* ((fixture (%wp12b-screen-fixture-snapshot))
