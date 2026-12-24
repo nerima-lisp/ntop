@@ -141,6 +141,7 @@
  (:file "t/feature/process/presentation-table-test")
  (:file "t/feature/process/presentation-table-render-test")
  (:file "t/feature/process/presentation-search-test")
+ (:file "t/feature/process/presentation-search-cursor-test")
  (:file "t/feature/process/presentation-search-render-test")
  (:file "t/feature/process/presentation-sort-menu-test")
  (:file "t/feature/process/presentation-termination-dialog-test")

@@ -365,7 +365,7 @@
                                                 (list "abcd"
                                                       2
                                                       0
-                                                      (list 2 2 0))
+                                                      (list 0 0 0))
                                                 (list "abc"
                                                       -5
                                                       5

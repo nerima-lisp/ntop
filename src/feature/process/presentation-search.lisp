@@ -4,6 +4,9 @@
     (process-search-field-state
      (:constructor %make-process-search-field-state))
   (cursor-index 0 :type (integer 0 *))
+  (cursor-direction :right :type (member :left :right))
+  (view-start 0 :type (integer 0 *))
+  (view-width 0 :type (integer 0 *))
   (regex-p nil)
   (case-sensitive-p nil)
   (whole-word-p nil)
@@ -143,19 +146,33 @@
     (incf cursor))
   cursor)
 
+(defun %move-process-search-cursor (state query cursor)
+  "Put the cursor of STATE on the first cluster boundary of QUERY from CURSOR on."
+  (let ((previous (process-search-field-state-cursor-index state))
+        (next (if (plusp cursor)
+                  (ntop.ui:next-text-cursor query (1- cursor))
+                  0)))
+    (setf (process-search-field-state-cursor-index state) next)
+    (cond ((< next previous)
+           (setf (process-search-field-state-cursor-direction state) :left))
+          ((> next previous)
+           (setf (process-search-field-state-cursor-direction state) :right)))
+    state))
+
 (defun %process-search-replace-query (state query cursor)
   (setf
     (ntop.process.application:process-search-state-query
      (process-search-field-state-application-state state))
-    query
-    (process-search-field-state-cursor-index state)
-    (min (length query) (max 0 cursor)))
+    query)
+  (%move-process-search-cursor state query cursor)
   (%compile-process-search-field-state state))
 
 (defun transition-process-search-field (state action &optional value)
   (check-type state process-search-field-state)
   (let* ((query (%process-search-query state))
          (cursor (process-search-field-state-cursor-index state))
+         (previous (ntop.ui:previous-text-cursor query cursor))
+         (next (ntop.ui:next-text-cursor query cursor))
          (next-query query)
          (next-cursor cursor)
          (recompile-p nil))
@@ -174,10 +191,10 @@
          (setf
            next-query
            (concatenate (quote string)
-                        (subseq query 0 (1- cursor))
+                        (subseq query 0 previous)
                         (subseq query cursor))
            next-cursor
-           (1- cursor)
+           previous
            recompile-p
            t)))
       (:delete-forward
@@ -187,7 +204,7 @@
            next-query
            (concatenate (quote string)
                         (subseq query 0 cursor)
-                        (subseq query (1+ cursor)))
+                        (subseq query next))
            recompile-p
            t)))
       (:delete-previous-word
@@ -205,11 +222,11 @@
       (:move-left
        (setf
          next-cursor
-         (max 0 (1- cursor))))
+         previous))
       (:move-right
        (setf
          next-cursor
-         (min (length query) (1+ cursor))))
+         next))
       (:move-word-left
        (setf
          next-cursor
@@ -268,7 +285,5 @@
       (otherwise (error "Unknown process search field action ~S." action)))
     (if recompile-p
         (%process-search-replace-query state next-query next-cursor)
-      (setf
-        (process-search-field-state-cursor-index state)
-        next-cursor))
+      (%move-process-search-cursor state next-query next-cursor))
     state))
