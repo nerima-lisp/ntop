@@ -39,8 +39,8 @@
                                       (ntop.network.presentation::%network-total-text bytes prefix)
                                       :to-equal
                                       expected))
-                   (cl-weave:it-each ((5 2 "2.5B") (1 2 "0.5B"))
-                                     "shows fractional average packet size ~A"
+                   (cl-weave:it-each ((5 2 "3.0B") (1 2 "1.0B") (2398 2 "1.2KB"))
+                                     "rounds the average packet size to whole bytes as btm does ~A"
                                      (byte-delta packet-delta expected)
                                      (let* ((screen (cl-tty-kit:make-screen 80 8))
                                             (rectangle
@@ -136,13 +136,13 @@
        (mapcar
         (lambda (text) (not (null (search text snapshot))))
         (quote ("550.0/s" "2.0K/s" "2.1KB" "6.0KB"
-                "10pkt/s" "55.0B" "200.0B" "Network")))
+                "10pkt/s" "55.0B" "200.0B" "Avg TX Pkt")))
        :to-equal
        (quote (t t t t t t t t))))
     (cl-weave:expect
-     (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
+     (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
      :to-equal
-     (ntop.ui:presentation-theme-style :default :widget-title))))
+     (ntop.ui:presentation-theme-style :default :rx))))
                    (cl-weave:it
   "uses BTM RX and TX colors for basic rate values without bold"
   (let* ((screen (cl-tty-kit:make-screen 80 8))
@@ -413,7 +413,7 @@
      (cl-weave:expect
       (mapcar
        (lambda (text) (not (null (search text snapshot))))
-       '("RX: 550.0/s" "RX Pkt: 10pkt/s" "Total RX: 2.1KB" "Avg RX: 55.0B"))
+       '("RX: 550.0/s" "RX Pkt: 10pkt/s" "Total RX: 2.1KB" "Avg RX Pkt: 55.0B"))
       :to-equal
       '(t t t t))))
 )
@@ -485,9 +485,8 @@
        :to-equal "1.0K/s")
       (ntop.network.presentation::%draw-network-basic
        screen rectangle nil nil nil packet-config)
-      (let ((snapshot (cl-tty-kit:screen-to-string screen)))
-        (cl-weave:expect (search "Network" snapshot) :to-be-truthy)
-        (cl-weave:expect (search "RX:" snapshot) :to-be-null))
+      (cl-weave:expect (cl-tty-kit:screen-row-string screen 0)
+                       :to-equal "RX: NRX Pk")
       (ntop.network.presentation::%network-write-text
        empty-screen clip-rectangle 4 0 "right edge" 4 style)
       (ntop.network.presentation::%network-write-text

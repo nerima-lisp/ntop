@@ -5,7 +5,35 @@
         collect (subseq (cl-tty-kit:screen-row-string screen row)
                         x (+ x width))))
 
+(defun %basic-packet-lines (width)
+  (let ((screen (cl-tty-kit:make-screen width 4)))
+    (ntop.ui:draw-widget
+     :network screen
+     (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 4)
+     nil
+     (ntop.shared.application:make-application-config
+      :basic-p t :network-show-packets-p t)
+     (vector (%f4-sample 1d0 1000 2000 10 20)
+             (%f4-sample 3d0 81000 6000 30 40)))
+    (mapcar (lambda (line) (string-right-trim " " line))
+            (%network-layout-lines screen 0 0 width 4))))
+
 (cl-weave:describe "network layout"
+  (cl-weave:it-each
+   ((41 ("RX: 40.0K/s          RX Pkt: 10pkt/s"
+         "TX: 2.0K/s           TX Pkt: 10pkt/s"
+         "Total RX: 81.0KB     Avg RX Pkt: 4.0KB"
+         "Total TX: 6.0KB      Avg TX Pkt: 200.0B"))
+    (59 ("RX: 40.0K/s                   RX Pkt: 10pkt/s"
+         "TX: 2.0K/s                    TX Pkt: 10pkt/s"
+         "Total RX: 81.0KB              Avg RX Pkt: 4.0KB"
+         "Total TX: 6.0KB               Avg TX Pkt: 200.0B"))
+    (60 (" RX: 40.0K/s    Total RX: 81.  RX Pkt: 10pkt  Avg RX Pkt: 4"
+         " TX: 2.0K/s     Total TX: 6.0  TX Pkt: 10pkt  Avg TX Pkt: 2"
+         "" "")))
+   "lays out ~A columns of basic packet details as btm does"
+   (width expected)
+   (cl-weave:expect (%basic-packet-lines width) :to-equal expected))
   (cl-weave:it "closes both frames of the old legend and spaces its columns"
     (let ((config (%wp12b-screen-default-config)))
       (setf (ntop.shared.application:application-config-network-use-old-legend-p

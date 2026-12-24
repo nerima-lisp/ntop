@@ -211,139 +211,36 @@
         (format nil "~Dpkt/s" (round rate))
         "N/A")))
 
+(defparameter +network-basic-labels+
+  '("RX" "TX" "Total RX" "Total TX" "RX Pkt" "TX Pkt" "Avg RX Pkt" "Avg TX Pkt"))
+
 (defun %draw-network-basic (target rectangle latest previous baseline config)
   (let* ((theme (ntop.shared.application:application-config-theme config))
          (show-packets-p
            (ntop.shared.application:application-config-network-show-packets-p config))
          (values
            (%network-legend-values latest previous baseline config show-packets-p))
-         (styles (%network-value-styles theme show-packets-p))
-         (x (1+ (ntop.ui:rectangle-x rectangle)))
-         (y (ntop.ui:rectangle-y rectangle))
          (width (ntop.ui:rectangle-width rectangle))
-         (height (ntop.ui:rectangle-height rectangle)))
-    (when (and (plusp width) (plusp height))
-      (if show-packets-p
-          (let* ((content-rectangle (%network-content-rectangle rectangle))
-                 (body-rectangle
-                   (ntop.ui:make-rectangle
-                    :x (1+ (ntop.ui:rectangle-x content-rectangle))
-                    :y (1+ (ntop.ui:rectangle-y content-rectangle))
-                    :width (max 0 (- (ntop.ui:rectangle-width content-rectangle) 2))
-                    :height (max 0 (- (ntop.ui:rectangle-height content-rectangle) 2))))
-                 (content-x (ntop.ui:rectangle-x body-rectangle))
-                 (content-y (ntop.ui:rectangle-y body-rectangle))
-                 (content-width (ntop.ui:rectangle-width body-rectangle))
-                 (content-height (ntop.ui:rectangle-height body-rectangle)))
-            (%draw-network-title target rectangle "Network" theme)
-            (when (and (plusp (ntop.ui:rectangle-width content-rectangle))
-                       (plusp (ntop.ui:rectangle-height content-rectangle)))
-              (cl-tty-kit:screen-draw-box
-               target
-               (ntop.ui:rectangle-x content-rectangle)
-               (ntop.ui:rectangle-y content-rectangle)
-               (ntop.ui:rectangle-width content-rectangle)
-               (ntop.ui:rectangle-height content-rectangle)
-               :border :single
-               :style (ntop.ui:presentation-theme-style theme :border)))
-            (%draw-network-basic-packets target rectangle body-rectangle values styles
-                                         content-x content-y content-width content-height))
-          (let* ((column-width (floor width 2))
-                 (left-content-width (max 0 (- column-width 2)))
-                 (right-column-width (- width column-width))
-                 (right-content-width (max 0 (- right-column-width 2))))
-            (%network-write-text target rectangle x y
-                                 (format nil "RX: ~A" (first values))
-                                 left-content-width (first styles))
-            (%network-write-text target rectangle (+ x column-width) y
-                                 (format nil "Total RX: ~A" (third values))
-                                 right-content-width (third styles))
-            (%network-write-text target rectangle x (1+ y)
-                                 (format nil "TX: ~A" (second values))
-                                 left-content-width (second styles))
-            (%network-write-text target rectangle (+ x column-width) (1+ y)
-                                 (format nil "Total TX: ~A" (fourth values))
-                                 right-content-width (fourth styles)))))))
-
-(defun %draw-network-basic-packets (target layout-rectangle
-                                           text-rectangle
-                                           values
-                                           styles
-                                           content-x
-                                           content-y
-                                           content-width
-                                           content-height)
-  (if (< (ntop.ui:rectangle-width layout-rectangle) 60)
-      (let ((column-width (floor content-width 2)))
-        (loop for left in (subseq values 0 4)
-              for right in (subseq values 4 8)
-              for left-style in (subseq styles 0 4)
-              for right-style in (subseq styles 4 8)
-              for row from 0 below (min content-height 4)
-              do (%network-write-text target
-                                      text-rectangle
-                                      content-x
-                                      (+ content-y row)
-                                      (format nil
-                                              "~A ~A"
-                                              (nth row
-                                                   '("RX:" "TX:" "Total RX:" "Total TX:"))
-                                              left)
-                                      column-width
-                                      left-style) (%network-write-text target
-                                                                       text-rectangle
-                                                                       (+ content-x
-                                                                          column-width)
-                                                                       (+ content-y row)
-                                                                       (format nil
-                                                                               "~A ~A"
-                                                                               (nth row
-                                                                                    '("RX Pkt:"
-                                                                                      "TX Pkt:"
-                                                                                      "Avg RX:"
-                                                                                      "Avg TX:"))
-                                                                               right)
-                                                                       (- content-width
-                                                                          column-width)
-                                                                       right-style)))
-      (let ((column-width (floor content-width 4))
-            (labels '("RX:" "Total RX:" "RX Pkt:" "Avg RX:")))
-        (loop for index below 4
-              for value = (nth (* index 2) values)
-              for label = (nth index labels)
-              for style = (nth (* index 2) styles)
-              for x = (+ content-x (* index column-width))
-              do (%network-write-text target
-                                      text-rectangle
-                                      x
-                                      content-y
-                                      label
-                                      column-width
-                                      style) (%network-write-text target
-                                                                  text-rectangle
-                                                                  x
-                                                                  (+ content-y 1)
-                                                                  value
-                                                                  column-width
-                                                                  style))
-        (loop for index below 4
-              for value = (nth (1+ (* index 2)) values)
-              for label = (nth index '("TX:" "Total TX:" "TX Pkt:" "Avg TX:"))
-              for style = (nth (1+ (* index 2)) styles)
-              for x = (+ content-x (* index column-width))
-              do (%network-write-text target
-                                      text-rectangle
-                                      x
-                                      (+ content-y 2)
-                                      label
-                                      column-width
-                                      style) (%network-write-text target
-                                                                  text-rectangle
-                                                                  x
-                                                                  (+ content-y 3)
-                                                                  value
-                                                                  column-width
-                                                                  style)))))
+         (grid-p (and show-packets-p (< width 60)))
+         (row-count (if grid-p 4 2))
+         (margin (if grid-p 0 1))
+         (column-count (/ (length values) row-count)))
+    (flet ((column-start (column)
+             (floor (+ (/ (* width column) column-count) 1/2))))
+      (loop for value in values
+            for label in +network-basic-labels+
+            for style in (%network-value-styles theme show-packets-p)
+            for index from 0
+            do (multiple-value-bind (column row) (floor index row-count)
+                 (let ((start (column-start column)))
+                   (%network-write-text
+                    target
+                    rectangle
+                    (+ (ntop.ui:rectangle-x rectangle) start margin)
+                    (+ (ntop.ui:rectangle-y rectangle) row)
+                    (format nil "~A: ~A" label value)
+                    (max 0 (- (column-start (1+ column)) start (* 2 margin)))
+                    style)))))))
 
 (defun %network-write-text (target rectangle x y text width style)
   (let* ((left (ntop.ui:rectangle-x rectangle))
