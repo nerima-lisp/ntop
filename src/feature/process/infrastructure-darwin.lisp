@@ -37,7 +37,7 @@
                  (result
                    (host-kit:run-program
                     "/bin/ps"
-                    (list "-ww" "-o" "pid=,pcpu=,pri=" "-p" pid-list)
+                    (list "-ww" "-o" "pid=,pcpu=" "-p" pid-list)
                     :timeout 5
                     :environment (quote ("LC_ALL=C"))
                     :max-output-characters (* 4 1024 1024)))
@@ -52,18 +52,12 @@
               (loop for line = (read-line input nil nil)
                     while line
                     do (let ((fields (%darwin-space-fields line)))
-                         (when (<= 2 (length fields) 3)
+                         (when (= (length fields) 2)
                            (let ((pid (ignore-errors
                                         (parse-integer (first fields))))
-                                 (cpu (%darwin-ps-number (second fields)))
-                                 (priority
-                                   (and (= (length fields) 3)
-                                        (ignore-errors
-                                          (parse-integer (third fields))))))
+                                 (cpu (%darwin-ps-number (second fields))))
                              (when (and pid cpu)
-                               (setf (gethash pid ps-values)
-                                     (list :cpu cpu
-                                           :priority priority))))))))
+                               (setf (gethash pid ps-values) cpu)))))))
             (values ps-values nil))
         (error () (values nil :read-failed)))))
 
@@ -81,10 +75,8 @@
           (setf (gethash uid user-names) (%darwin-user-name uid)))))
 
 (defun %darwin-process-record (row ps-values user-names)
-  (let* ((uid (getf row :uid))
-         (pid (getf row :pid))
-         (process-ps-values (and (hash-table-p ps-values)
-                                 (gethash pid ps-values))))
+  (let ((uid (getf row :uid))
+        (pid (getf row :pid)))
     (ntop.process.domain:make-process-record
      :pid pid
      :ppid (getf row :ppid)
@@ -99,7 +91,7 @@
      :user-name (%darwin-sample-user-name uid user-names)
      :state (getf row :state)
      :start-time-unix-seconds (getf row :start-time-unix-seconds)
-     :priority (or (getf row :priority) (getf process-ps-values :priority))
+     :priority (getf row :priority)
      :nice (getf row :nice)
      :kernel-thread-p (getf row :kernel-thread-p)
      :threads
@@ -113,7 +105,8 @@
          :priority (getf thread-row :priority)
          :nice (getf thread-row :nice)))
       (getf row :threads))
-     :ps-fallback-cpu-percent (getf process-ps-values :cpu))))
+     :ps-fallback-cpu-percent (and (hash-table-p ps-values)
+                                   (gethash pid ps-values)))))
 
   (defun read-darwin-process-data (collector on-value on-unavailable)
   (ntop.platform.darwin::read-darwin-process-rows

@@ -5,7 +5,7 @@
     :proc-pidinfo-bsdinfo 3 :proc-pidinfo-taskallinfo 2
     :proc-pidinfo-listthreads 6 :proc-pidinfo-threadinfo 5
     :proc-rusage-v2 2 :sysctl-kern 1 :sysctl-proc 14
-    :sysctl-proc-pid 1 :sysctl-procargs2 49
+    :sysctl-proc-all 0 :sysctl-proc-pid 1 :sysctl-procargs2 49
     :proc-pidpath-buffer-size 4096 :initial-buffer-size 4096
     :maximum-buffer-size 1048576
     :pid-width 4
@@ -133,6 +133,22 @@
                (/ (%darwin-process-integer
                    octets (getf layout :kinfo-start-usec) 8)
                   1000000d0))))))
+  (defun decode-darwin-kinfo-priorities (octets)
+    "Return a table from PID to priority of an array of kinfo_proc."
+    (check-type octets (vector (unsigned-byte 8)))
+    (let* ((layout +darwin-process-layout+)
+           (size (getf layout :kinfo-size))
+           (pid-offset (getf layout :kinfo-pid))
+           (priority-offset (getf layout :kinfo-priority))
+           (priorities (make-hash-table :test #'eql)))
+      (unless (zerop (mod (length octets) size))
+        (error "Expected an array of 648-byte kinfo_proc buffers."))
+      (loop for start from 0 below (length octets) by size
+            do (setf (gethash (%darwin-process-integer
+                               octets (+ start pid-offset) 4)
+                              priorities)
+                     (aref octets (+ start priority-offset))))
+      priorities))
   (progn
   (defun decode-darwin-taskallinfo
     (octets &optional timebase-numerator timebase-denominator)
@@ -304,6 +320,21 @@
     (handler-case (funcall thunk)
       (error () nil)))
   #+darwin
+  (defun %darwin-priorities ()
+    "Return a table from PID to the kinfo_proc priority of every process.
+The process list can outgrow the buffer between two calls, so try three times."
+    (let* ((layout +darwin-process-layout+)
+           (mib (list (getf layout :sysctl-kern)
+                      (getf layout :sysctl-proc)
+                      (getf layout :sysctl-proc-all))))
+      (or (loop repeat 3
+                  thereis (%darwin-try
+                           (lambda ()
+                             (let ((octets (%darwin-sysctl mib)))
+                               (and octets
+                                    (decode-darwin-kinfo-priorities octets))))))
+          (make-hash-table :test #'eql))))
+  #+darwin
 (progn
   (defun %darwin-pidpath-name (pid)
     (let* ((size (getf +darwin-process-layout+ :proc-pidpath-buffer-size))
@@ -460,6 +491,7 @@
               (names (make-hash-table :test #'eql :size (max 1 (length pids))))
               (timebase-numerator nil)
               (timebase-denominator nil)
+              (priorities (%darwin-priorities))
               (rows nil))
           (handler-case
               (mach-timebase-info
@@ -479,7 +511,11 @@
                              timebase-numerator timebase-denominator
                              known-names names)
                           (error () nil))
-                      when row collect row)
+                      when row
+                        do (let ((priority (gethash pid priorities)))
+                             (when priority
+                               (setf (getf row :priority) priority)))
+                        and collect row)
                 (process-name-cache-records name-cache) names)
           (funcall on-value rows)))))
   #-darwin
