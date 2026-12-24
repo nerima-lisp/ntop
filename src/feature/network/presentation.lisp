@@ -240,14 +240,9 @@
 (defun %network-average-packet-size-text (quantity config)
   (if (null quantity)
       "N/A"
-      (let ((scaled
-             (ntop.network.domain:network-scale-quantity quantity
-                                                         (eq (%network-prefix-system config)
-                                                             :binary))))
-        (format nil
-                "~A~A"
-                (ntop.ui:format-fixed (ntop.shared.domain:scaled-quantity-value scaled) 1)
-                (ntop.shared.domain:scaled-quantity-symbol scaled)))))
+      (%network-total-text
+       (floor (+ (ntop.shared.domain:quantity-value quantity) 1/2))
+       (%network-prefix-system config))))
 
 (defun %network-total-bytes (sample direction baseline config)
   (ntop.network.domain:network-total-bytes sample
