@@ -300,3 +300,19 @@
         (%f8b-kill-lines target)
         :to-equal
         expected-lines))))
+
+(cl-weave:describe "Process dialog frame on a large terminal"
+  (cl-weave:it-each
+      ((99 24 6 (0 8 99 8))
+       (100 24 6 (5 8 90 8))
+       (120 24 6 (10 8 100 8))
+       (80 100 200 (0 5 80 90)))
+      "pads and caps the frame as btm 0.15.0 does at ~Ax~A"
+      (columns rows content-height expected)
+    (let ((frame (ntop.process.presentation::%process-dialog-frame
+                  (ntop.ui:make-rectangle :x 0 :y 0 :width columns :height rows)
+                  content-height)))
+      (cl-weave:expect
+       (list (ntop.ui:rectangle-x frame) (ntop.ui:rectangle-y frame)
+             (ntop.ui:rectangle-width frame) (ntop.ui:rectangle-height frame))
+       :to-equal expected))))

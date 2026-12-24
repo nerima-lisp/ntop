@@ -366,3 +366,13 @@
                        (cl-tty-kit:screen-row-string screen 1))
                  :to-equal before))))))))
  )
+
+(cl-weave:describe "widgets too small for their borders"
+  (cl-weave:it-each ((1 5 nil) (5 1 nil) (2 2 t))
+      "a ~Ax~A area holds a widget: ~A"
+      (width height fits-p)
+    (cl-weave:expect
+     (and (ntop.app.presentation::%screen-widget-fits-p
+           (ntop.ui:make-rectangle :x 0 :y 0 :width width :height height))
+          t)
+     :to-be fits-p)))

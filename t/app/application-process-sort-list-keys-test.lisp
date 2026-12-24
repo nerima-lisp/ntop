@@ -52,3 +52,55 @@
        (list (ntop.process.domain:process-sort-state-key sort-state)
              (ntop.process.domain:process-sort-state-order sort-state))
        :to-equal expected))))
+
+(defun %sort-list-quit-actions (session)
+  "Return the quit actions that q sends from SESSION."
+  (let ((state (%table-session-state session))
+        (actions nil))
+    (ntop.app.application:dispatch-application-input
+     (ntop.app.application:make-application-keymap-state)
+     (ntop.ui:make-input-meaning :kind :key :key "q")
+     (ntop.app.application::%input-context-for-state
+      state (%table-session-config session))
+     (lambda (action) (push (ntop.app.domain:app-action-kind action) actions))
+     (constantly nil)
+     :now 100d0)
+    (remove :quit actions :test-not #'eq)))
+
+(cl-weave:describe "Wheel and q over the sort list and help"
+  (cl-weave:it-each
+      (("wheel-down" 3) ("wheel-up" 1))
+      "moves the sort choice and leaves the process row on ~A"
+      (gesture expected)
+    (let ((session (%sort-list-session "s")))
+      (%table-session-mouse session gesture 1 1)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal expected)
+      (cl-weave:expect (%table-session-index session :process) :to-equal 0)))
+  (cl-weave:it-each (("s") ("?"))
+      "quits with q after ~A"
+      (key)
+    (cl-weave:expect (%sort-list-quit-actions (%sort-list-session key))
+                     :to-equal '(:quit))))
+
+(defun %paged-sort-list-session (&rest keys)
+  "Open every column's sort list beside a short table and press KEYS."
+  (let ((session (%open-table-session
+                  :process :columns 200 :rows 14
+                  :config (ntop.shared.application:make-application-config
+                           :theme :default :process-default-grouped-p nil))))
+    (apply #'%table-session-press session "s" keys)))
+
+(cl-weave:describe "Paging the process sort list"
+  (cl-weave:it "moves by the rows the process table shows, or half of them"
+    (let ((page (length (%table-session-areas-in
+                         (%paged-sort-list-session) :process :select-row)))
+          (last-index (%panel-session-list-index
+                       (%paged-sort-list-session "End"))))
+      (cl-weave:expect (< 1 page last-index) :to-be t)
+      (cl-weave:expect
+       (loop for keys in '(("Home" "PageDown") ("Home" "Ctrl+D")
+                           ("End" "PageUp") ("End" "Ctrl+U"))
+             collect (%panel-session-list-index
+                      (apply #'%paged-sort-list-session keys)))
+       :to-equal (list page (floor page 2)
+                       (- last-index page) (- last-index (floor page 2)))))))

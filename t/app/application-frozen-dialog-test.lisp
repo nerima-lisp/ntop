@@ -20,6 +20,14 @@
        (not (null (search title (cl-tty-kit:screen-to-string screen)))) :to-be t)
       (cl-weave:expect
        (string-trim " " (cl-tty-kit:screen-row-string screen 39)) :to-equal "")))
+  (cl-weave:it "pages help by the rows left above the status line"
+    (let ((session (%table-session-press
+                    (%open-table-session :process :columns 120 :rows 24)
+                    "f" "?" "PageDown")))
+      (cl-weave:expect
+       (ntop.app.presentation:help-state-scroll-offset
+        (gethash :help (%table-session-states session)))
+       :to-equal 21)))
   (cl-weave:it "keeps the help frame above the last row"
     (let ((screen (%table-session-screen
                    (%table-session-press

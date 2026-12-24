@@ -240,3 +240,13 @@
        :to-be t)
       (cl-weave:expect forwarded :to-be nil))))
 
+(cl-weave:describe "application composition guards"
+  (cl-weave:it "rejects a clock that is not a function"
+    (cl-weave:expect
+     (handler-case
+         (progn
+           (ntop.app.application:make-application-composition
+            (ntop.shared.application:make-application-config) :now 0)
+           nil)
+       (error (condition) (princ-to-string condition)))
+     :to-equal "NOW must be a function.")))

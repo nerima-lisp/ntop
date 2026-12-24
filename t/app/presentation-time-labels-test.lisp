@@ -123,3 +123,46 @@
       (incf (first (%time-label-session-clock session)) 60)
       (cl-weave:expect (%time-label-session-labels session)
                        :to-equal '(0 3)))))
+
+(defun %running-time-label-timers (selected view)
+  "Return the graphs whose labels run at startup, after five seconds, and after a zoom."
+  (let* ((clock 100d0)
+         (running nil)
+         (composition
+           (ntop.app.application:make-application-composition
+            (ntop.shared.application:make-application-config)
+            :now (lambda () clock)
+            :draw-screen
+            (lambda (target state config snapshot columns rows reasons series)
+              (declare (ignore target state config snapshot columns rows reasons))
+              (setf running (cdr (assoc :running-time-label-timers series))))))
+         (state (ntop.app.domain:make-app-state :selected-widget selected)))
+    (when view
+      (setf (gethash selected (ntop.app.domain:app-state-widget-v-states state))
+            view))
+    (flet ((shown ()
+             (%render-composition-test-instance composition state nil nil)
+             (sort (copy-list running) #'string< :key #'symbol-name)))
+      (list (shown)
+            (progn (incf clock 5) (shown))
+            (progn
+              (funcall
+               (ntop.app.application:application-composition-on-action composition)
+               state (ntop.app.domain:make-app-action :kind :zoom :value :in))
+              (shown))))))
+
+(cl-weave:describe "graph time label timers"
+  (cl-weave:it-each
+      ((:gpu nil (:gpu))
+       (:memory :gpu (:gpu :memory))
+       (:disk-io-graph nil (:disk-io-graph))
+       (:disks :disk-io-graph (:disk-io-graph))
+       (:temperature-graph nil (:temperature-graph))
+       (:temperature :temperature-graph (:temperature-graph)))
+      "starts the ~A timer at startup and again on zoom with view ~A"
+      (selected view zoomed)
+    (cl-weave:expect
+     (%running-time-label-timers selected view)
+     :to-equal (list '(:cpu :disk-io-graph :gpu :memory :network :temperature-graph)
+                     nil
+                     zoomed))))

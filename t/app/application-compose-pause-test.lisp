@@ -34,3 +34,19 @@
        (ntop.app.application::application-composition-frozen-snapshot composition)
        :to-be nil)))
 )
+
+(cl-weave:describe "resetting a frozen screen"
+  (cl-weave:it "forgets the process sample that was frozen"
+    (let ((session (%open-display-session '())))
+      (%display-session-collect session 5d0 (%display-family))
+      (%table-session-press session "f")
+      (flet ((frozen ()
+               (ntop.app.application::application-composition-frozen-previous-process-sample
+                (%table-session-composition session))))
+        (cl-weave:expect (null (frozen)) :to-be nil)
+        (funcall (ntop.app.application:application-composition-on-action
+                  (%table-session-composition session))
+                 (%table-session-state session)
+                 (ntop.app.domain:make-app-action
+                  :kind :navigation :value :reset-collection))
+        (cl-weave:expect (frozen) :to-be nil)))))

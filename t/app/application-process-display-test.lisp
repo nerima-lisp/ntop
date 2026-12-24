@@ -160,3 +160,18 @@
            :to-be nil)
           (%table-session-press session "Escape")
           (cl-weave:expect (< before (column)) :to-be t))))))
+
+(defun %process-header-row (session)
+  (cl-tty-kit:screen-row-string
+   (%table-session-screen session)
+   (nth-value 1 (%table-session-find-text session :process "PID"))))
+
+(cl-weave:describe "Process columns when the terminal is resized"
+  (cl-weave:it "fits the columns again when the terminal gets narrower"
+    (let ((session (%open-table-session :process :columns 160)))
+      (setf (%table-session-columns session) 80)
+      (%render-table-session session)
+      (cl-weave:expect
+       (%process-header-row session)
+       :to-equal (%process-header-row
+                  (%open-table-session :process :columns 80))))))

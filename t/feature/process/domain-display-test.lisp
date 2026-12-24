@@ -34,6 +34,12 @@
          (ntop.process.domain:process-display-shape
           (funcall toggle (funcall toggle flat)))
          :to-be :flat))))
+  (cl-weave:it "returns to the flat list when Tab is pressed on initial groups"
+    (cl-weave:expect
+     (ntop.process.domain:process-display-shape
+      (ntop.process.domain:process-display-toggle-grouping
+       (ntop.process.domain:make-process-display :grouped-p t)))
+     :to-be :flat))
   (cl-weave:it "changes branches only in a tree and only for a process"
     (let ((flat (ntop.process.domain:make-process-display))
           (tree (ntop.process.domain:make-process-display :tree-p t)))

@@ -57,6 +57,10 @@
       "query ~S reports ~S"
       (query message)
     (cl-weave:expect (%query-error-message query) :to-equal message))
+  (cl-weave:it "reads a number without an integer part as a fraction"
+    (cl-weave:expect
+     (nth-value 0 (ntop.process.domain::parse-process-search "cpu > .5"))
+     :to-equal '(:compare :cpu-percent :greater 0.5d0)))
   (cl-weave:it-each ((">") ("=") ("<") ("!="))
       "searches names for ~S at the start of an expression"
       (query)
