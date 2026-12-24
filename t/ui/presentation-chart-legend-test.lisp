@@ -66,6 +66,25 @@
                           (ntop.ui:chart-legend-layout area series config)
                         (cl-weave:expect legend :to-be nil)
                         (cl-weave:expect visible :to-be nil))))
+                   (cl-weave:it "clears the graph behind a legend as btm does"
+                     (let ((screen (cl-tty-kit:make-screen 9 4)))
+                       (dotimes (row 4)
+                         (cl-tty-kit:screen-write-string
+                          screen 0 row "⣀⣀⣀⣀⣀⣀⣀⣀⣀" :style '((:fg 1))))
+                       (ntop.ui::%draw-chart-legend
+                        screen (%chart-test-rectangle 1 0 7 4)
+                        (list (ntop.ui:make-chart-series :name "CPU")
+                              (ntop.ui:make-chart-series :name "A"))
+                        "default")
+                       (cl-weave:expect
+                        (loop for row below 4
+                              collect (cl-tty-kit:screen-row-string screen row))
+                        :to-equal
+                        '("⣀┌─────┐⣀" "⣀│CPU  │⣀" "⣀│A    │⣀" "⣀└─────┘⣀"))
+                       (cl-weave:expect
+                        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 5 2))
+                        :to-equal
+                        (ntop.ui:presentation-theme-style "default" :general-widget))))
                    (cl-weave:it "omits legends without named series"
                                 (multiple-value-bind (legend visible)
                                     (ntop.ui:chart-legend-layout
