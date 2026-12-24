@@ -147,7 +147,6 @@
    (:file "src/feature/process/presentation-termination-dialog")
    (:file "src/feature/process/presentation-termination-dialog-render")
    (:file "src/app/infrastructure-clock")
-   ;; WP13: platform collector assembly.
    (:file "src/app/infrastructure-collectors")
    (:file "src/app/application-sampler")
    (:file "src/app/infrastructure-collection")
@@ -173,7 +172,6 @@
    (:file "src/app/application-compose-navigation")
    (:file "src/app/application-terminal-output")
    (:file "src/app/application-compose")
-   ;; WP13: CLI option generation, configuration mapping, and process entry point.
    (:file "src/cli/presentation-cli-options")
    (:file "src/cli/presentation-cli-config")
    (:file "src/cli/presentation-cli")
@@ -351,7 +349,6 @@
    (:file "t/app/application-sampler-test")
    (:file "t/app/application-sampler-catch-up-test")
    (:file "t/app/infrastructure-collection-test")
-   ;; WP13: platform collector assembly.
    (:file "t/app/infrastructure-collectors-test")
    (:file "t/app/application-loop-test")
    (:file "t/app/application-loop-input-test")
@@ -388,13 +385,8 @@
    (:file "t/app/presentation-process-screen-test")
    (:file "t/app/presentation-process-sort-layout-test")
    (:file "t/app/presentation-basic-mode-test")
-
-   ;; WP13: CLI parity parser and configuration tests.
    (:file "t/cli/presentation-cli-test")
-   ;; D11: compare CLI flag runs against the fixed screen fixture.
    (:file "t/cli/presentation-screen-cli-test")
-
-   ;; WP13: CLI config conversion coverage.
    (:file "t/cli/presentation-cli-config-test")
    (:file "t/cli/presentation-cli-command-test")
    (:file "t/e2e/btm-version-test")
