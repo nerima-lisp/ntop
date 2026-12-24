@@ -117,6 +117,16 @@
        :to-equal 2)
       (cl-weave:expect (%table-session-index session :process) :to-equal 2))))
  (cl-weave:it
+  "reuses the drawn rows in a view expanded while running"
+  (let ((session (%row-reuse-session)))
+    (%table-session-press session #\e)
+    (cl-weave:expect
+     (ntop.app.domain:app-state-expanded-p (%table-session-state session))
+     :to-be t)
+    (cl-weave:expect
+     (%row-reuse-builds (lambda () (%table-session-press session #\j #\j)))
+     :to-equal 2)))
+ (cl-weave:it
   "builds the rows again for a sample it has not drawn"
   (let ((session (%row-reuse-session)))
     (cl-weave:expect
