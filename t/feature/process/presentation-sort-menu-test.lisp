@@ -126,7 +126,7 @@
         :to-equal
         (list state :unknown-choice))))
   (cl-weave:it
-    "keeps order for the active choice and uses the domain default for a new choice"
+    "reverses the active choice like btm 0.15.0 and uses the domain default for a new choice"
     (let* ((config (%f8b-sort-config :key :cpu-percent :order :ascending))
            (choices
             (ntop.process.presentation::process-table-sort-options config))
@@ -141,9 +141,11 @@
           (ntop.process.presentation::apply-process-sort-menu-choice config
                                                                      state)
         (cl-weave:expect
-          same-state
-          :to-be
-          sort-state)
+          (list (ntop.process.domain:process-sort-state-key same-state)
+                (ntop.process.domain:process-sort-state-order same-state)
+                (ntop.process.domain:process-sort-state-order sort-state))
+          :to-equal
+          '(:cpu-percent :descending :ascending))
         (cl-weave:expect
           result
           :to-be

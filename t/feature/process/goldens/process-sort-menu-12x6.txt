@@ -1,6 +1,6 @@
 Sort By
-PID(p)
-Name(n)
-CPU%(c)
-Mem%(m)
+PID
+Name
+CPU%
+Mem%
 R/s

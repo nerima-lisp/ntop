@@ -35,15 +35,16 @@
          (choice (nth (ntop.ui:table-state-selected-index state) choices)))
     (if (null choice) (values sort-state :no-choice)
       (let ((key (car choice)))
-        (if (eq key
-                (ntop.process.domain:process-sort-state-key sort-state))
-            (values sort-state :selected)
-          (values
-           (ntop.process.domain:process-sort-select-key sort-state key)
-           :selected))))))
+        (values
+         (ntop.process.domain:process-sort-select-key sort-state key)
+         :selected)))))
+
+(defun %process-sort-label (header)
+  "Return HEADER without the key that a table header shows in parentheses."
+  (subseq header 0 (position #\( header)))
 
 (defun %draw-process-sort-choice (target x y width choice selected-p)
-  (let* ((label (cdr choice))
+  (let* ((label (%process-sort-label (cdr choice)))
          (visible (ntop.ui:truncate-table-text label width)))
     (ntop.ui:draw-table-text target
                              x
