@@ -108,12 +108,91 @@
                         (ntop.shared.application:normalize-collector-unavailability-reason
                          reason))))))
 
+(defun %darwin-container-device-row (device-name statistics)
+  (when (and (hash-table-p statistics)
+             (not (nth-value 1 (gethash "Latency Time (Read)" statistics))))
+    (let ((read-bytes (gethash "Bytes (Read)" statistics))
+          (write-bytes (gethash "Bytes (Write)" statistics)))
+      (when (and (typep read-bytes '(integer 0))
+                 (typep write-bytes '(integer 0)))
+        (list :device-name device-name
+              :read-bytes read-bytes
+              :write-bytes write-bytes)))))
+
+(defun %read-darwin-storage-stats (read-block-storage-stats
+                                   read-container-rows
+                                   on-value
+                                   on-unavailable)
+  (let ((container-rows (funcall read-container-rows)))
+    (funcall read-block-storage-stats
+             (lambda (device-rows)
+               (funcall on-value (append device-rows container-rows)))
+             (lambda (reason)
+               (if container-rows
+                   (funcall on-value container-rows)
+                   (funcall on-unavailable reason))))))
+
+#+darwin
+(defconstant +iokit-search-parents-recursively+ 3)
+
+#+darwin
+(defun %read-darwin-container-statistics (service)
+  (ntop.platform.darwin::with-owned-cf-reference
+      (key
+       (ntop.platform.darwin::%cf-string-create-with-c-string
+        (sb-sys:int-sap 0) "Statistics" #x08000100)
+       #'ntop.platform.darwin::%cf-release)
+    (ntop.platform.darwin::with-owned-cf-reference
+        (reference
+         (ntop.platform.darwin::%io-registry-entry-search-cf-property
+          service "IOService" key (sb-sys:int-sap 0)
+          +iokit-search-parents-recursively+)
+         #'ntop.platform.darwin::%cf-release)
+      (ntop.platform.darwin::cf-value-to-lisp reference)
+      nil)
+    nil))
+
+#+darwin
+(defun %read-darwin-container-row (service)
+  (handler-case
+      (let ((device-name
+             (ntop.platform.darwin::%darwin-iokit-device-name service)))
+        (and device-name
+             (%darwin-container-device-row
+              device-name
+              (%read-darwin-container-statistics service))))
+    (error () nil)))
+
+#+darwin
+(defun %read-darwin-container-rows ()
+  (let ((rows nil))
+    (handler-case
+        (ntop.platform.darwin::call-with-iokit-services
+         "AppleAPFSMedia"
+         (lambda (service)
+           (let ((row (%read-darwin-container-row service)))
+             (when row
+               (push row rows))))
+         (lambda () (nreverse rows))
+         (lambda (reason)
+           (declare (ignore reason))
+           nil))
+      (error () nil))))
+
+#+darwin
+(defun %read-darwin-disk-device-rows (on-value on-unavailable)
+  (%read-darwin-storage-stats
+   #'ntop.platform.darwin:read-darwin-block-storage-stats
+   #'%read-darwin-container-rows
+   on-value
+   on-unavailable))
+
 #+darwin
 (defun read-darwin-disk-values (on-value on-unavailable)
   (%read-darwin-disk-values
    #'ntop.platform.darwin:read-darwin-file-system-stats
    #'ntop.platform.darwin:read-darwin-volume-space-used
-   #'ntop.platform.darwin:read-darwin-block-storage-stats
+   #'%read-darwin-disk-device-rows
    on-value
    on-unavailable))
 

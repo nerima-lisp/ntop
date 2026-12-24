@@ -1,7 +1,47 @@
 (in-package #:ntop.test)
 
+(defun %history-disk-mount (device-name io-key &optional (type "apfs"))
+  (ntop.disk.domain:make-disk-mount :device-name device-name
+                                    :filesystem-type type
+                                    :io-key io-key))
+
 (cl-weave:describe
   "application composition history coverage"
+  (cl-weave:it "graphs mounted volumes and follows them when their position changes"
+    (let ((composition (%make-composition-test-instance)))
+      (flet ((record-disks (time bytes &rest mounts)
+               (ntop.app.application::%record-disk-history
+                composition
+                (ntop.shared.domain:make-sample-record :sampled-at time)
+                (ntop.disk.domain:make-disk-sample
+                 :sampled-at time
+                 :mounts (loop for arguments in mounts
+                               collect (apply #'%history-disk-mount arguments))
+                 :devices
+                 (loop for name in '("disk0" "disk1" "disk2" "disk3")
+                       collect (ntop.disk.domain:make-disk-device
+                                :device-name name
+                                :read-bytes bytes
+                                :write-bytes bytes)))))
+             (latest-rates (kind)
+               (loop for series across
+                     (coerce (ntop.app.application::%history-series-for
+                              composition :disk-io kind)
+                             'vector)
+                     for samples = (ntop.ui:chart-series-samples series)
+                     collect
+                     (cons (ntop.ui:chart-series-name series)
+                           (round (ntop.shared.domain:history-sample-value
+                                   (aref samples (1- (length samples)))))))))
+        (record-disks 10d0 100
+                      '("devfs" nil "devfs")
+                      '("/dev/disk1s2" "disk1")
+                      '("/dev/disk3s5" "disk3"))
+        (record-disks 11d0 150 '("/dev/disk3s5" "disk3"))
+        (dolist (kind '(:read :write))
+          (cl-weave:expect (latest-rates kind)
+                           :to-equal
+                           '(("/dev/disk1s2" . 0) ("/dev/disk3s5" . 50)))))))
   (cl-weave:it "records optional history sources and trims expired network samples"
       (let* ((composition (%make-composition-test-instance))
              (empty-composition
@@ -63,9 +103,15 @@
                                                         (ntop.network.domain:make-network-interface
                                                          :name
                                                          "en1"))))
+             (disk-mounts
+              (list (%history-disk-mount "/dev/disk0s1" "disk0")
+                    (%history-disk-mount nil "disk4")
+                    (%history-disk-mount "missing-counter" "missing-counter")))
              (first-disk-sample
               (ntop.disk.domain:make-disk-sample :sampled-at
                                                  10d0
+                                                 :mounts
+                                                 disk-mounts
                                                  :devices
                                                  (list
                                                   (ntop.disk.domain:make-disk-device
@@ -76,6 +122,8 @@
                                                    :write-bytes
                                                    200)
                                                   (ntop.disk.domain:make-disk-device
+                                                   :device-name
+                                                   "disk4"
                                                    :read-bytes
                                                    10
                                                    :write-bytes
@@ -86,6 +134,8 @@
              (second-disk-sample
               (ntop.disk.domain:make-disk-sample :sampled-at
                                                  20d0
+                                                 :mounts
+                                                 disk-mounts
                                                  :devices
                                                  (list
                                                   (ntop.disk.domain:make-disk-device
@@ -96,6 +146,8 @@
                                                    :write-bytes
                                                    600)
                                                   (ntop.disk.domain:make-disk-device
+                                                   :device-name
+                                                   "disk4"
                                                    :read-bytes
                                                    30
                                                    :write-bytes
@@ -231,15 +283,15 @@
             replacement-network-sample)
            :to-be
            t)
-          (cl-weave:expect (values-for (list :disk-io :read (list "disk0" 0)))
+          (cl-weave:expect (values-for (list :disk-io :read (list "/dev/disk0s1" 0)))
                            :to-equal
                            (list 0d0 20d0))
-          (cl-weave:expect (values-for (list :disk-io :write (list nil 1)))
+          (cl-weave:expect (values-for (list :disk-io :write (list nil 0)))
                            :to-equal
                            (list 0d0 4d0))
           (cl-weave:expect
            (nth-value 1
-                      (gethash (list :disk-io :read (list "missing-counter" 2))
+                      (gethash (list :disk-io :read (list "missing-counter" 0))
                                (ntop.app.application::application-composition-history-index
                                 composition)))
            :to-be

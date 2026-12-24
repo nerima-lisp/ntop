@@ -111,7 +111,8 @@
                        (ntop.battery.domain:battery-device-state device)
                        :to-be
                        :charging)))
-                   (cl-weave:it-each ((:charging :charging) (:unknown :unknown))
+                   (cl-weave:it-each ((:charging :charging) (:paused :paused)
+                                      (:unknown :unknown))
                                      "preserves ~S as the battery state"
                                      (value expected)
                                      (let ((device

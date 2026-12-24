@@ -111,6 +111,7 @@
     (:discharging "Discharging")
     (:full "Full")
     (:empty "Empty")
+    (:paused "Paused")
     (:unknown "Unknown")))
 
 (defun %battery-long-time (seconds)
@@ -310,12 +311,9 @@
                (when (< visible-width (length label))
                  (return))
                (when (and (< index (1- device-count)) (< x right))
-                 (let* ((separator " | ")
+                 (let* ((separator " │ ")
                         (separator-width (min (length separator) (- right x)))
-                        (visible-separator
-                          (if (= separator-width 1)
-                              "|"
-                              (subseq separator 0 separator-width))))
+                        (visible-separator (subseq separator 0 separator-width)))
                    (%battery-draw-row target
                                       x
                                       y
@@ -354,6 +352,31 @@
                        (ntop.ui:rectangle-width rectangle)
                        *battery-value-columns*
                        (list :value "No data found for this battery"))))
+
+(defun %battery-draw-title (target rectangle)
+  (let* ((title " Battery ")
+         (visible
+          (subseq title
+                  0
+                  (min (length title)
+                       (max 0 (ntop.ui:rectangle-width rectangle))))))
+    (when (and (plusp (length visible))
+               (plusp (ntop.ui:rectangle-height rectangle)))
+      (ntop.ui:draw-table-text target
+                               (ntop.ui:rectangle-x rectangle)
+                               (ntop.ui:rectangle-y rectangle)
+                               visible
+                               :title))))
+
+(defun %battery-body-rectangle (rectangle)
+  (ntop.ui:make-rectangle :x
+                          (ntop.ui:rectangle-x rectangle)
+                          :y
+                          (1+ (ntop.ui:rectangle-y rectangle))
+                          :width
+                          (ntop.ui:rectangle-width rectangle)
+                          :height
+                          (max 0 (1- (ntop.ui:rectangle-height rectangle)))))
 
 (defun %battery-render (target rectangle state sample)
   (let* ((devices (%battery-device-list sample))
@@ -404,4 +427,8 @@
 (ntop.ui:define-widget :battery
                        (target rectangle state config series)
                        (declare (ignore config))
-                       (%battery-render target rectangle state series))
+                       (%battery-draw-title target rectangle)
+                       (%battery-render target
+                                        (%battery-body-rectangle rectangle)
+                                        state
+                                        series))

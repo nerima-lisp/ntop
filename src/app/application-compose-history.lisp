@@ -288,55 +288,33 @@
         (if (and last-time (= sampled-at last-time))
             (setf (aref samples (1- (length samples))) sample)
             (vector-push-extend sample samples)))))
-  (defun %disk-device-rate (previous current device counter-accessor)
-    (let ((current-counter (funcall counter-accessor device)))
-      (when current-counter
-        (let* ((name (ntop.disk.domain:disk-device-device-name device))
-               (previous-device
-                 (and previous
-                      (find name
-                            (ntop.disk.domain:disk-sample-devices previous)
-                            :key
-                            (function ntop.disk.domain:disk-device-device-name)
-                            :test
-                            (function equal))))
-               (previous-counter
-                 (and previous-device
-                      (funcall counter-accessor previous-device))))
-          (if previous-counter
-              (ntop.shared.domain:counter-rate-per-second
-               previous-counter
-               current-counter
-               (- (ntop.shared.domain:sample-record-sampled-at current)
-                  (ntop.shared.domain:sample-record-sampled-at previous)))
-              0)))))
   (defun %record-disk-history (composition record sample)
     (when sample
-      (let ((previous (application-composition-previous-disk-sample composition)))
-        (loop for device in (ntop.disk.domain:disk-sample-devices sample)
+      (let ((rows
+              (ntop.disk.domain:disk-sample-rows
+               (application-composition-previous-disk-sample composition)
+               sample))
+            (occurrences (make-hash-table :test (function equal))))
+        (loop for row in rows
               for position from 0
-              for id = (list (ntop.disk.domain:disk-device-device-name device)
-                             position)
-              for name = (or (first id) (format nil "Disk~D" position))
+              for disk-name = (getf row :disk)
+              for id = (list disk-name
+                             (1- (incf (gethash disk-name occurrences 0))))
+              for name = (or disk-name (format nil "Disk~D" position))
               do (progn
                    (%append-composition-history
                     composition
                     (list :disk-io :read id)
                     name
                     record
-                    (%disk-device-rate
-                     previous sample device
-                     (function ntop.disk.domain:disk-device-read-bytes)))
+                    (getf row :read-rate))
                    (%append-composition-history
                     composition
                     (list :disk-io :write id)
                     name
                     record
-                    (%disk-device-rate
-                     previous sample device
-                     (function ntop.disk.domain:disk-device-write-bytes)))))
-        (setf (application-composition-disk-rows composition)
-              (ntop.disk.domain:disk-sample-rows previous sample)
+                    (getf row :write-rate))))
+        (setf (application-composition-disk-rows composition) rows
               (application-composition-previous-disk-sample composition)
               sample))))
   (defun %record-temperature-history (composition record sample)

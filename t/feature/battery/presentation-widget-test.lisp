@@ -92,6 +92,7 @@
    (:discharging "Discharging" "Time to empty")
    (:full "Full" nil)
    (:empty "Empty" nil)
+   (:paused "Paused" nil)
    (:unknown "Unknown" nil))
   "renders state ~A with its applicable time"
   (state expected-state expected-time)
@@ -153,7 +154,7 @@
  (cl-weave:it-each
   ((:charging nil) (:charging -1)
    (:discharging nil) (:discharging -1)
-   (:full 30) (:empty 30) (:unknown 30))
+   (:full 30) (:empty 30) (:paused 30) (:unknown 30))
   "omits time for state ~A and unavailable seconds"
   (state seconds)
   (cl-weave:expect
@@ -186,12 +187,12 @@
   ((0 :low-battery) (10 :medium-battery) (50 :high-battery))
   "draws role for charge ~A"
   (charge role)
-  (let ((target (%battery-screen-target 24 3)))
+  (let ((target (%battery-screen-target 24 4)))
     (ntop.ui:draw-widget :battery target
-                         (ntop.ui:make-rectangle :x 0 :y 0 :width 24 :height 3)
+                         (ntop.ui:make-rectangle :x 0 :y 0 :width 24 :height 4)
                          (ntop.ui:make-table-state) nil
                          (%battery-test-sample (list (%battery-test-device :charge charge))))
-    (cl-weave:expect (aref (%battery-screen-target-roles target) 1 0) :to-be role)))
+    (cl-weave:expect (aref (%battery-screen-target-roles target) 2 0) :to-be role)))
  (cl-weave:it "preserves the selected device and returns clickable tab indices"
   (let* ((devices (loop for index below 5
                         collect (%battery-test-device
@@ -209,10 +210,14 @@
     (cl-weave:expect (mapcar #'ntop.ui:clickable-area-value areas)
                      :to-equal '(0 1 2 3 4))
     (cl-weave:expect (ntop.ui:table-state-selected-index state) :to-be 4)
-    (cl-weave:expect (aref (%battery-screen-target-roles target) 0 48)
+    (cl-weave:expect
+     (second (%battery-screen-lines target))
+     :to-equal
+     "Battery 0 │ Battery 1 │ Battery 2 │ Battery 3 │ Battery 4")
+    (cl-weave:expect (aref (%battery-screen-target-roles target) 1 48)
                      :to-be :selected)
     (cl-weave:expect
-     (not (null (search "Full" (nth 4 (%battery-screen-lines target)))))
+     (not (null (search "Full" (nth 5 (%battery-screen-lines target)))))
      :to-be t))
   (dolist (case (list (list -1 3 0)
                       (list 1 3 1)
@@ -233,39 +238,39 @@
    :to-be 0))
  (cl-weave:it "keeps selected tabs visible and clips labels and separators"
   (let* ((state (ntop.ui:make-table-state :selected-index 4))
-         (target (%battery-screen-target 1 1))
+         (target (%battery-screen-target 1 2))
          (areas (ntop.ui:draw-widget
                  :battery target
-                 (ntop.ui:make-rectangle :x 0 :y 0 :width 1 :height 1)
+                 (ntop.ui:make-rectangle :x 0 :y 0 :width 1 :height 2)
                  state nil (%battery-test-sample
                             (loop repeat 5 collect (%battery-test-device))))))
     (cl-weave:expect (length areas) :to-be 1)
     (cl-weave:expect (ntop.ui:clickable-area-value (first areas)) :to-be 4)
     (cl-weave:expect (ntop.ui:table-state-selected-index state) :to-be 4)
-    (cl-weave:expect (aref (%battery-screen-target-cells target) 0 0)
+    (cl-weave:expect (aref (%battery-screen-target-cells target) 1 0)
                      :to-be #\…))
-  (let* ((target (%battery-screen-target 10 1))
-         (areas (ntop.ui:draw-widget
-                 :battery target
-                 (ntop.ui:make-rectangle :x 0 :y 0 :width 10 :height 1)
-                 (ntop.ui:make-table-state) nil
-                 (%battery-test-sample
-                  (loop repeat 3 collect (%battery-test-device))))))
-    (cl-weave:expect (length areas) :to-be 1)
-    (cl-weave:expect (ntop.ui:clickable-area-value (first areas))
-                     :to-be 0)
-    (cl-weave:expect (aref (%battery-screen-target-cells target) 0 9)
-                     :to-be #\|)))
+  (loop for (width expected) in '((10 "Battery 0") (11 "Battery 0 │"))
+        for target = (%battery-screen-target width 2)
+        for areas = (ntop.ui:draw-widget
+                     :battery target
+                     (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 2)
+                     (ntop.ui:make-table-state) nil
+                     (%battery-test-sample
+                      (loop repeat 3 collect (%battery-test-device))))
+        do (cl-weave:expect (mapcar #'ntop.ui:clickable-area-value areas)
+                            :to-equal '(0))
+           (cl-weave:expect (second (%battery-screen-lines target))
+                            :to-equal expected)))
  (cl-weave:it "handles absent, empty, and zero-sized multi-device data"
   (let* ((target (%battery-screen-target 32 2))
          (rect (ntop.ui:make-rectangle :x 0 :y 0 :width 32 :height 2)))
     (ntop.ui:draw-widget :battery target rect (ntop.ui:make-table-state) nil nil)
-    (cl-weave:expect (search "No data found" (first (%battery-screen-lines target)))
+    (cl-weave:expect (search "No data found" (second (%battery-screen-lines target)))
                      :to-be 0)
     (setf target (%battery-screen-target 32 2))
     (ntop.ui:draw-widget :battery target rect (ntop.ui:make-table-state) nil
                          (%battery-test-sample nil))
-    (cl-weave:expect (search "No data found" (first (%battery-screen-lines target)))
+    (cl-weave:expect (search "No data found" (second (%battery-screen-lines target)))
                      :to-be 0)
     (setf target (%battery-screen-target 0 0))
     (cl-weave:expect
@@ -276,6 +281,19 @@
       (%battery-test-sample
        (list (%battery-test-device) (%battery-test-device))))
      :to-be nil)))
+ (cl-weave:it-each
+  ((32 " Battery") (4 " Bat") (0 ""))
+  "titles the top row at width ~D and keeps the content below it"
+  (width expected)
+  (let ((target (%battery-screen-target width 2)))
+    (ntop.ui:draw-widget :battery target
+                         (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 1)
+                         (ntop.ui:make-table-state) nil (%battery-test-sample))
+    (cl-weave:expect (%battery-screen-lines target)
+                     :to-equal (list expected ""))
+    (when (plusp width)
+      (cl-weave:expect (aref (%battery-screen-target-roles target) 0 0)
+                       :to-be :title))))
  (cl-weave:it "matches the deterministic fixture screen golden"
    (let* ((actual (%battery-fixture-screen))
           (expected-lines (%battery-golden-lines))

@@ -57,7 +57,7 @@
      ("EMPTY" t nil 50 nil :empty)
      ("Full" nil nil 0 nil :full)
      ("Unknown" t nil 50 t :unknown)
-     ("not charging" t t 50 t :unknown)
+     ("not charging" t t 50 t :paused)
      (nil nil t 0 t :discharging)
      (nil t t 0 t :charging)
      (nil t nil 0 t :empty)
@@ -74,6 +74,23 @@
     (cl-weave:expect
      (ntop.battery.domain:battery-state-from-signals
       status external-connected-p charging-p current-capacity fully-charged-p)
+     :to-be expected))
+
+  (cl-weave:it-each
+    ((t nil 50 nil 0 :paused)
+     (t nil 50 nil 10 :unknown)
+     (t nil 50 nil -10 :unknown)
+     (t nil 50 nil nil :unknown)
+     (:unknown nil 50 nil 0 :unknown)
+     (nil nil 50 nil 0 :discharging)
+     (t t 50 nil 0 :charging)
+     (t nil 0 nil 0 :empty)
+     (t nil 50 t 0 :full))
+    "reports paused charging only for connected ~S, charging ~S, capacity ~S, full ~S, amperage ~S"
+    (external-connected-p charging-p current-capacity fully-charged-p amperage expected)
+    (cl-weave:expect
+     (ntop.battery.domain:battery-state-from-signals
+      nil external-connected-p charging-p current-capacity fully-charged-p amperage)
      :to-be expected))
 
   (cl-weave:it-each

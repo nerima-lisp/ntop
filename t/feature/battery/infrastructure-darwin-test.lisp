@@ -39,7 +39,27 @@
    ((:source-state "Battery Power" :current-capacity 0
      :charging-p :false :external-connected-p :false
      :fully-charged-p :false :time-remaining-minutes 2147483647)
-    :empty nil nil))
+    :discharging nil nil)
+   ((:source-state "Battery Power" :current-capacity 100
+     :charging-p :false :external-connected-p :false
+     :fully-charged-p :true :time-remaining-minutes 600)
+    :discharging nil 36000)
+   ((:source-state "AC Power" :current-capacity 100
+     :charging-p :true :external-connected-p :true
+     :fully-charged-p :true :time-remaining-minutes 2147483647)
+    :charging nil nil)
+   ((:source-state "AC Power" :current-capacity 0
+     :charging-p :false :external-connected-p :true
+     :fully-charged-p :false :time-remaining-minutes 2147483647)
+    :empty nil nil)
+   ((:source-state "AC Power" :current-capacity 100
+     :charging-p :false :external-connected-p :true
+     :fully-charged-p :false :amperage 0 :time-remaining-minutes 65535)
+    :paused nil nil)
+   ((:source-state "AC Power" :current-capacity 100
+     :charging-p :false :external-connected-p :true
+     :fully-charged-p :false :amperage -10 :time-remaining-minutes 65535)
+    :unknown nil nil))
   "maps battery signals to ~S and the two remaining-time fields"
   (overrides expected-state expected-seconds-to-full expected-seconds-to-empty)
   (multiple-value-bind (devices unavailable)
@@ -70,6 +90,23 @@
     (cl-weave:expect
      (list devices unavailable value-calls unavailable-calls)
      :to-equal '(nil :not-present 0 1))))
+ (cl-weave:it-each
+  (((:fully-charged-p :false) "charging")
+   ((:charging-p :false) "fully charged"))
+  "keeps an idle battery unknown when only ~S is known and the ~A signal is missing"
+  (known-signal missing-signal)
+  (multiple-value-bind (devices unavailable)
+      (%map-synthetic-darwin-batteries
+       (list (list* :source-type "InternalBattery"
+                    :current-capacity 50
+                    :maximum-capacity 100
+                    :external-connected-p :true
+                    :amperage 0
+                    known-signal)))
+    (cl-weave:expect
+     (list unavailable
+           (ntop.battery.domain:battery-device-state (first devices)))
+     :to-equal '(nil :unknown))))
  (cl-weave:it "keeps battery state unknown when connection signals are missing"
   (multiple-value-bind
       (devices unavailable value-calls unavailable-calls)

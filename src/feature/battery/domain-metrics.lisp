@@ -15,7 +15,8 @@
 (defun battery-state-from-signals (status external-connected-p
                                           charging-p
                                           current-capacity
-                                          fully-charged-p)
+                                          fully-charged-p
+                                          &optional amperage)
   (cond
     ((stringp status)
      (cond
@@ -23,6 +24,7 @@
        ((string-equal status "discharging") :discharging)
        ((string-equal status "empty") :empty)
        ((string-equal status "full") :full)
+       ((string-equal status "not charging") :paused)
        (t :unknown)))
     ((and (symbolp status) status)
      (let ((name (symbol-name status)))
@@ -38,6 +40,8 @@
        (charging-p :charging)
        ((and (realp current-capacity) (zerop current-capacity)) :empty)
        (fully-charged-p :full)
+       ((and (eq external-connected-p t) (realp amperage) (zerop amperage))
+        :paused)
        (t :unknown)))))
 
 (defun battery-time-remaining-seconds (time-remaining-minutes)

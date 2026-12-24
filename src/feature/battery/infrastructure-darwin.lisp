@@ -41,6 +41,11 @@
              (numberp maximum)
              (>= current maximum)))))
 
+(defun %darwin-idle-amperage (properties)
+  (and (nth-value 1 (%battery-property properties :charging-p))
+       (nth-value 1 (%battery-property properties :fully-charged-p))
+       (getf properties :amperage)))
+
 (defun %darwin-battery-times (state time-remaining-minutes)
   (let ((seconds
           (when (integerp time-remaining-minutes)
@@ -66,12 +71,9 @@
              (%darwin-fully-charged-p properties current maximum))
            (state
              (ntop.battery.domain:battery-state-from-signals
-              (cond
-                (fully-charged-p "Full")
-                (charging-p "Charging")
-                ((zerop current) "Empty")
-                (t nil))
-              external-connected-p charging-p current fully-charged-p))
+              nil
+              external-connected-p charging-p current fully-charged-p
+              (%darwin-idle-amperage properties)))
            (time-remaining-minutes (getf properties :time-remaining-minutes)))
       (multiple-value-bind (seconds-to-full seconds-to-empty)
           (%darwin-battery-times state time-remaining-minutes)
