@@ -54,6 +54,7 @@
                              (%temperature-table-columns temperature-unit)
                              :title title
                              :scroll-bar-p t
+                             :right-to-left-p t
                              :show-header-p show-header-p
                              :empty-message empty-message
                              :sort-column sort-column

@@ -332,6 +332,7 @@
    (:file "t/feature/temperature/infrastructure-linux-test")
    (:file "t/feature/temperature/presentation-graph-test")
    (:file "t/feature/temperature/presentation-table-test")
+   (:file "t/feature/temperature/presentation-narrow-table-test")
    (:file "t/platform/darwin/infrastructure-iohid-test")
    (:file "t/platform/darwin/infrastructure-iohid-api-test")
    (:file "t/platform/darwin/infrastructure-iohid-invalid-sensor-test")
