@@ -9,6 +9,9 @@
                      :ram-used-bytes 20 :ram-total-bytes 100))
       (:network (vector (%wp12b-screen-network-sample 1d0 1000 2000)
                         (%wp12b-screen-network-sample 3d0 2100 6000)))
+      (:disk-io-graph
+       (list :read (list (ntop.ui:make-chart-series
+                          :name "disk0" :samples history))))
       (:temperature-graph
        (list (ntop.ui:make-chart-series :name "CPU" :samples history))))))
 
@@ -68,7 +71,7 @@
 
 (cl-weave:describe "graph time labels"
   (cl-weave:it-each
-   ((:cpu) (:memory) (:network) (:temperature-graph))
+   ((:cpu) (:memory) (:network) (:disk-io-graph) (:temperature-graph))
    "shows ~A time labels from a seven-row frame as btm 0.15.0 does"
    (widget)
    (cl-weave:expect
@@ -77,7 +80,7 @@
           (%time-label-visible-p widget 6 :hide-time-p t))
     :to-equal '(nil t nil)))
   (cl-weave:it-each
-   ((:cpu) (:memory) (:network) (:temperature-graph))
+   ((:cpu) (:memory) (:network) (:disk-io-graph) (:temperature-graph))
    "shows automatically hidden ~A time labels only while their timer runs"
    (widget)
    (flet ((visible-p (height running-p &rest options)

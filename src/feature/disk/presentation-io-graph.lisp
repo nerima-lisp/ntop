@@ -136,11 +136,9 @@
                                 theme
                                 config
                                 graph-series
-                                (and
-                                 (not
-                                  (ntop.shared.application:application-config-hide-time-p
-                                   config))
-                                 (>= (ntop.ui:rectangle-height rectangle) 7))))
+                                (ntop.shared.application:application-config-time-labels-visible-p
+                                 config
+                                 (1+ (ntop.ui:rectangle-height rectangle)))))
                               (height (ntop.ui:rectangle-height rectangle)))
                          (when (plusp height)
                            (%draw-disk-io-title target rectangle theme)
