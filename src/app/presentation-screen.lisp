@@ -1,16 +1,12 @@
 (in-package #:ntop.app.presentation)
 
 (defun %screen-layout-mode (state config)
-  (let ((basic-p
-          (or (ntop.app.domain:app-state-basic-mode-p state)
-              (ntop.shared.application:application-config-basic-p config)))
-        (expanded-p
-          (or (ntop.app.domain:app-state-expanded-p state)
-              (ntop.shared.application:application-config-expanded-p config))))
-    (cond
-      (basic-p :basic)
-      (expanded-p :expanded)
-      (t :default))))
+  (cond
+    ((or (ntop.app.domain:app-state-basic-mode-p state)
+         (ntop.shared.application:application-config-basic-p config))
+     :basic)
+    ((ntop.app.domain:app-state-expanded-p state) :expanded)
+    (t :default)))
 
 (defun %screen-view-in-cycle-p (widget view)
   (or (null view)
