@@ -494,3 +494,25 @@
       (cl-weave:expect (stringp (getf row :name)) :to-be t)
       (cl-weave:expect (plusp (length (getf row :name))) :to-be t)))))
 )
+
+(cl-weave:describe
+ "Darwin process names cut inside a UTF-8 character"
+ (cl-weave:it
+  "keeps a 16-byte kernel name and replaces the cut character"
+  (let ((name (sb-ext:string-to-octets
+               (make-string 6 :initial-element (code-char #x3042))
+               :external-format :utf-8))
+        (expected (concatenate
+                   'string
+                   (make-string 5 :initial-element (code-char #x3042))
+                   (string (code-char #xFFFD))))
+        (bsd (%f8a-darwin-test-octets 136))
+        (kinfo (%f8a-darwin-test-octets 648)))
+    (replace bsd name :start1 48 :end1 64)
+    (replace kinfo name :start1 243 :end1 259)
+    (cl-weave:expect
+     (getf (ntop.platform.darwin::decode-darwin-proc-bsdinfo bsd) :name)
+     :to-equal expected)
+    (cl-weave:expect
+     (getf (ntop.platform.darwin::decode-darwin-kinfo-proc kinfo) :name)
+     :to-equal expected))))
