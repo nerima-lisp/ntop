@@ -77,20 +77,13 @@
     (and rate (values (floor rate)))))
 
 (defun network-average-packet-size (previous-sample current-sample direction)
-  (let* ((byte-accessor
-          (%network-counter-accessor direction
-                                     +network-byte-counter-accessors+))
-         (bytes-per-second
-          (%network-counter-rate-per-second previous-sample
-                                            current-sample
-                                            byte-accessor))
-         (packets-per-second
-          (network-packet-rate-per-second previous-sample
-                                          current-sample
-                                          direction)))
-    (when (and bytes-per-second packets-per-second)
+  (let ((bits-per-second (network-rate previous-sample current-sample direction))
+        (packets-per-second
+         (network-packet-rate-per-second previous-sample current-sample direction)))
+    (when (and bits-per-second packets-per-second)
       (ntop.shared.domain:make-quantity
        (if (zerop packets-per-second)
            0
-           (/ bytes-per-second packets-per-second))
+           (/ (ntop.shared.domain:quantity-value bits-per-second)
+              8 packets-per-second))
        :byte))))
