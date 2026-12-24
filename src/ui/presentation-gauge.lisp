@@ -133,6 +133,7 @@
                       :y (+ (rectangle-y rectangle) y-offset)
                       :width (max 0 (- column-width 2))
                       :height 1)
+                   when (>= column-width 2)
                    do (unless (eq label-limit :none)
                         (%fill-gauge-rectangle
                          target
@@ -162,13 +163,14 @@
                                                 (rectangle-x gauge-rectangle)
                                                 (rectangle-y gauge-rectangle)
                                                 (gauge-value-inner-label gauge)
-                                                (rectangle-width gauge-rectangle)
+                                                (- (cl-tty-kit:screen-width target)
+                                                   (rectangle-x gauge-rectangle))
                                                 (gauge-value-label-style gauge))
                               (draw-pipe-gauge target
                                                gauge-rectangle
                                                gauge
                                                :label-limit label-limit)))
-                      (incf index)
+                   do (incf index)
                       (decf remaining))
              (incf x-offset column-width))
     target))
