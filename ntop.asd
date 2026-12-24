@@ -170,6 +170,7 @@
    (:file "src/app/application-compose-dialogs")
    (:file "src/app/application-compose-process-dialog-actions")
    (:file "src/app/application-compose-navigation")
+   (:file "src/app/application-terminal-output")
    (:file "src/app/application-compose")
    ;; WP13: CLI option generation, configuration mapping, and process entry point.
    (:file "src/cli/presentation-cli-options")
@@ -359,6 +360,7 @@
    (:file "t/app/application-compose-pause-test")
    (:file "t/app/application-compose-history-test")
    (:file "t/app/application-compose-dialogs-test")
+   (:file "t/app/application-terminal-output-test")
    (:file "t/app/application-compose-help-test")
    (:file "t/app/presentation-help-test")
    (:file "t/app/presentation-help-search-style-test")
