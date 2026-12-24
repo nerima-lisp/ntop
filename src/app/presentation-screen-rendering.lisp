@@ -288,7 +288,13 @@
                           (ntop.ui:make-clickable-area
                            :rectangle rectangle
                            :action :screen-widget
-                           :value (%screen-widget-base widget)))))))
+                           :value (%screen-widget-base widget)))))
+                   (when sort-layout
+                     (list
+                      (ntop.ui:make-clickable-area
+                       :rectangle (third sort-layout)
+                       :action :screen-widget
+                       :value :process)))))
   clickable-areas)))
 
 (defun draw-application-screen

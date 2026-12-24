@@ -98,16 +98,22 @@
   (let ((area (%composition-clickable-area-at composition action x y)))
     (and area (ntop.ui:clickable-area-value area))))
 
+(defun %column-inside-frame (composition action x y)
+  "Return X, or the column beside X when X is a side border of the ACTION area at X, Y."
+  (let ((area (%composition-clickable-area-at composition action x y)))
+    (if area
+        (let* ((rectangle (ntop.ui:clickable-area-rectangle area))
+               (left (ntop.ui:rectangle-x rectangle))
+               (right (+ left (ntop.ui:rectangle-width rectangle) -1)))
+          (max (1+ left) (min x (1- right))))
+        x)))
+
 (defun %clicked-table-row (composition x y)
   "Return the row on line Y at X, or beside X when X is a side border."
   (or (%clicked-table-value composition :select-row x y)
-      (let ((area (%composition-clickable-area-at composition :screen-widget x y)))
-        (when area
-          (let* ((rectangle (ntop.ui:clickable-area-rectangle area))
-                 (left (ntop.ui:rectangle-x rectangle))
-                 (right (+ left (ntop.ui:rectangle-width rectangle) -1)))
-            (%clicked-table-value composition :select-row
-                                  (max (1+ left) (min x (1- right))) y))))))
+      (%clicked-table-value
+       composition :select-row
+       (%column-inside-frame composition :screen-widget x y) y)))
 
 (defun %focus-clicked-widget (composition state clicked x y)
   (let* ((states (ntop.app.domain:app-state-widget-v-states state))
@@ -171,7 +177,9 @@
   (if (eq panel :process-search)
       (ntop.app.domain:make-app-action :kind :search :value :process)
       (ntop.app.domain:make-app-action
-       :kind :sort-processes :value (list :pointer :sort-choice x y))))
+       :kind :sort-processes
+       :value (list :pointer :sort-choice
+                    (%column-inside-frame composition :process-panel x y) y))))
 
 (defun %screen-selection-pointer-action (composition state action)
   (unless (member (ntop.app.domain:app-action-kind action)

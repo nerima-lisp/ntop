@@ -114,6 +114,32 @@
        (not (null (%table-session-find-text session :process "PID(p)▲")))
        :to-be t)))
   (cl-weave:it-each
+      ((nil :left) (nil :right) (t :left) (t :right))
+      "selects the row beside the clicked borders of the sort list and the table, basic ~A, ~A"
+      (basic-p side)
+    (let ((session (%open-panel-session '("s") :basic-p basic-p
+                                               :columns 80 :rows 24)))
+      (flet ((click-border (left right action value)
+               (%table-session-mouse
+                session "left-button-down"
+                (if (eq side :left) left right)
+                (ntop.ui:rectangle-y
+                 (ntop.ui:clickable-area-rectangle
+                  (find value (%table-session-areas-in session :process action)
+                        :key #'ntop.ui:clickable-area-value))))))
+        (click-border 11 79 :select-row 2)
+        (cl-weave:expect (%table-session-index session :process) :to-equal 2)
+        (cl-weave:expect (%panel-session-list-index session) :to-equal 2)
+        (cl-weave:expect
+         (ntop.app.domain:app-state-active-dialog (%table-session-state session))
+         :to-be nil)
+        (click-border 0 10 :sort-choice :pid)
+        (cl-weave:expect (%panel-session-list-index session) :to-equal 0)
+        (cl-weave:expect (%table-session-index session :process) :to-equal 2)
+        (cl-weave:expect
+         (ntop.app.domain:app-state-active-dialog (%table-session-state session))
+         :to-be :process-sort))))
+  (cl-weave:it-each
       (("/") ("s"))
       "closes the panel opened by ~A with Escape only from Processes"
       (key)
