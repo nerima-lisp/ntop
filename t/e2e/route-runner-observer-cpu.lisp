@@ -1,32 +1,28 @@
 (in-package #:ntop.e2e)
 
 (defun %route-observer-cpu-mhz-values (grid)
-  (let* ((frame
-          (and grid
-               (find-if
-                (lambda (candidate)
-                  (search "CPU"
-                          (criterion-row-text grid (first candidate))
-                          :test
-                          (function char-equal)))
-                (criterion-projection-frames grid))))
-         (header-row
-          (and frame
-               (loop for row from (1+ (first frame)) below (second frame)
-                     for line = (criterion-row-text grid row)
-                     when (and (criterion-label-spans line "MHz")
-                               (criterion-label-spans line "CPU"))
-                       return row)))
-         (span
-          (and header-row
-               (first (criterion-label-spans (criterion-row-text grid header-row) "MHz")))))
-    (when (and frame span)
+  "Return the frequencies below the MHz header of the frame that lists the CPUs."
+  (multiple-value-bind (frame header-row span)
+      (dolist (candidate (and grid (criterion-projection-frames grid)))
+        (flet ((label-span (row label)
+                 (find-if (lambda (span)
+                            (and (< (third candidate) (car span))
+                                 (<= (cdr span) (fourth candidate))))
+                          (criterion-label-spans (criterion-row-text grid row)
+                                                 label))))
+          (let ((row (loop for row from (1+ (first candidate))
+                             below (second candidate)
+                           when (and (label-span row "CPU")
+                                     (label-span row "MHz"))
+                             return row)))
+            (when row
+              (return (values candidate row (label-span row "MHz")))))))
+    (when frame
       (loop for row from (1+ header-row) below (second frame)
             for line = (criterion-row-text grid row)
             for start = (max (1+ (third frame)) (1- (car span)))
-            for
-            end = (min (fourth frame) (+ start 4))
-            for value = (parse-integer line :start start :end end :junk-allowed t)
+            for value = (parse-integer line :start start :end (fourth frame)
+                                            :junk-allowed t)
             when (and value (plusp value))
               collect value))))
 

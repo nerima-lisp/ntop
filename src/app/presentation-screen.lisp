@@ -277,19 +277,11 @@
   (cdr (assoc widget series-by-widget :test #'eq)))
 
 (defun %screen-cpu-list-height (columns rows state mode config)
-  (multiple-value-bind (placements cpu-frames)
-      (%screen-layout-placements columns rows state mode nil config)
-    (let ((cpu (cdr (assoc :cpu placements :test #'eq))))
-      (case mode
-        (:default
-         (when cpu-frames
-           (max 0 (- (ntop.ui:rectangle-height (second cpu-frames)) 2))))
-        (:expanded
-         (when cpu
-           (let ((inner (%screen-inner-rectangle cpu)))
-             (when (plusp (nth-value 1 (ntop.ui:cpu-legend-region
-                                        (ntop.ui:rectangle-width inner))))
-               (ntop.ui:rectangle-height inner)))))))))
+  (let ((cpu-frames
+          (nth-value 1 (%screen-layout-placements
+                        columns rows state mode nil config))))
+    (when cpu-frames
+      (max 0 (- (ntop.ui:rectangle-height (second cpu-frames)) 2)))))
 
 (defun %screen-cpu-series (series snapshot)
   (let ((sample

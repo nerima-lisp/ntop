@@ -22,6 +22,34 @@
         (cl-weave:expect (%table-session-highlighted-p session :cpu-legend "All")
                          :to-be t))))
   (cl-weave:it-each
+      ((:cpu 100 30) (:cpu-legend 100 30) (:cpu 80 24) (:cpu-legend 80 24))
+      "frames the expanded CPU list apart from its graph, focus on ~A at ~Ax~A"
+      (focus columns rows)
+    (let ((session (%open-table-session focus :columns columns :rows rows)))
+      (%table-session-press session "e")
+      (destructuring-bind (graph list)
+          (mapcar (lambda (widget)
+                    (%table-session-widget-rectangle session widget))
+                  '(:cpu :cpu-legend))
+        (flet ((row (y)
+                 (cl-tty-kit:screen-row-string (%table-session-screen session) y))
+               (highlighted-p (rectangle)
+                 (%session-highlighted-border-p
+                  session (ntop.ui:rectangle-x rectangle) 0)))
+          (let ((x (ntop.ui:rectangle-x list))
+                (width (ntop.ui:rectangle-width list)))
+            (cl-weave:expect
+             (list (ntop.ui:rectangle-x graph) (ntop.ui:rectangle-width graph)
+                   (+ x width))
+             :to-equal (list 0 x columns))
+            (cl-weave:expect
+             (subseq (row 0) (1- x))
+             :to-equal (format nil "┐┌~V,,,'─A┐" (- width 2) ""))
+            (cl-weave:expect (search "CPU" (row 1) :start2 x) :to-equal (1+ x))
+            (cl-weave:expect (search "All" (row 2) :start2 x) :to-equal (1+ x)))
+          (cl-weave:expect (list (highlighted-p graph) (highlighted-p list))
+                           :to-equal (list (eq focus :cpu) t))))))
+  (cl-weave:it-each
       (("/") ("s"))
       "treats Processes as unfocused after ~A unless it is expanded"
       (key)

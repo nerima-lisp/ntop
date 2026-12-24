@@ -201,14 +201,22 @@
   (cl-weave:it "keeps the focus on the expanded CPU graph clicked beside its list"
     (let ((session (%open-table-session :cpu :columns 80 :rows 24)))
       (%table-session-press session "e")
-      (let ((row (ntop.ui:clickable-area-rectangle
-                  (find 1 (%table-session-areas-in session :cpu :select-row)
-                        :key #'ntop.ui:clickable-area-value))))
-        (%table-session-mouse session "left-button-down"
-                              (1- (ntop.ui:rectangle-x row))
-                              (ntop.ui:rectangle-y row)))
+      (%table-session-mouse
+       session "left-button-down"
+       (1- (ntop.ui:rectangle-x
+            (%table-session-widget-rectangle session :cpu-legend)))
+       3)
       (cl-weave:expect (%table-session-focus-id session) :to-equal '(:cpu :cpu))
       (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 0)))
+  (cl-weave:it "selects a row of the expanded CPU list and pages by its height"
+    (let ((session (%open-table-session :cpu :columns 100 :rows 30)))
+      (%table-session-press session "e")
+      (%table-session-click session :cpu-legend :select-row 3)
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal '(:cpu :cpu-legend))
+      (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 3)
+      (%table-session-press session "Home" "PageDown")
+      (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 27)))
   (cl-weave:it "leaves the CPU list alone while its graph has the focus"
     (let ((session (%open-table-session :cpu)))
       (%table-session-press session "j" "G" "PageDown")

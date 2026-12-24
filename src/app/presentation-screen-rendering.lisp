@@ -261,7 +261,8 @@
                               nil
                               t))
         (%screen-draw-frame target (second cpu-frame-rectangles) config
-                            (eq widget-selection-id :cpu-legend)))
+                            (or expanded-p
+                                (eq widget-selection-id :cpu-legend))))
       (setf clickable-areas
             (nconc clickable-areas
                    (when (and (plusp (ntop.ui:rectangle-width rectangle))

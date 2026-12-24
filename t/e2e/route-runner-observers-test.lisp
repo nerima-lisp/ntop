@@ -78,6 +78,20 @@
                                                 (cons "P cluster" 1000.0d0))))
                         (cl-weave:expect cause :to-equal nil))))
                    (cl-weave:it
+                    "reads MHz from the CPU list framed beside the graph"
+                    (let ((grid (ntop.e2e:make-terminal-grid :rows 6 :cols 40)))
+                      (loop for line in '("┌ CPU ─ 1.0 ─────┐┌────────────────────┐"
+                                          "│100%│ 4000      ││CPU   Use   MHz     │"
+                                          "│    │ 4000      ││CPU0  1%    1000    │"
+                                          "│    │ 4000      ││CPU1  1%    2000    │"
+                                          "│  0%│ 4000      ││                    │"
+                                          "└────────────────┘└────────────────────┘")
+                            for row from 0
+                            do (criterion-test-write grid row 0 "0" line))
+                      (cl-weave:expect
+                       (ntop.e2e::%route-observer-cpu-mhz-values grid)
+                       :to-equal '(1000 2000))))
+                   (cl-weave:it
  "requires unique CPU cluster matches while allowing several cores per cluster"
  (let* ((side
          (list :powermetrics-before-values

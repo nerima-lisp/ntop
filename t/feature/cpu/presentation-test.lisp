@@ -165,12 +165,15 @@
     (let* ((series (%f1-cpu-fixture-series))
            (sample (getf series :sample)))
       (dolist (case '((nil 5 (:cpu) (4) ("CPU") ("All" "AVG" "0" "1" "2" "3"))
+                      (t 5 (:cpu) (4) ("CPU") ("All" "AVG" "0" "1" "2" "3"))
                       (nil 14 (:cpu :use) (6 6) ("CPU" "Use")
                        ("All" "AVG" "CPU0" "CPU1" "CPU2" "CPU3"))
                       (nil 20 (:cpu :use) (9 9) ("CPU" "Use")
                        ("All" "AVG" "CPU0" "CPU1" "CPU2" "CPU3"))
                       (t 20 (:cpu :use :mhz) (6 5 6) ("CPU" "Use" "MHz")
-                       ("All" "AVG" "CPU0" "CPU1" "CPU2" "CPU3"))))
+                       ("All" "AVG" "CPU0" "CPU1" "CPU2" "CPU3"))
+                      (t 14 (:cpu :use) (6 6)
+                       ("CPU" "Use") ("All" "AVG" "CPU0" "CPU1" "CPU2" "CPU3"))))
         (destructuring-bind (expanded-p width expected-columns expected-widths
                                         expected-headers expected-labels)
             case
@@ -490,8 +493,7 @@
              (ntop.shared.application:make-application-config
               :basic-p t :hide-average-cpu-p t)))
       (ntop.ui:draw-widget
-       :cpu screen
-       (ntop.ui:make-rectangle :x 0 :y 0 :width 64 :height 3)
+       :cpu screen (ntop.ui:make-rectangle :x 0 :y 0 :width 64 :height 3)
        nil config fixture)
       (cl-weave:expect
        (search "AVG" (cl-tty-kit:screen-to-string screen))

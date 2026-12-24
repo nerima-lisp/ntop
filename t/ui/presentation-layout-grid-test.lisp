@@ -95,6 +95,21 @@
                                                    :to-equal
                                                    '(171 nil))))
                    (cl-weave:it-each
+                    ((100 nil ((:cpu 0 0 85 30) (:cpu-legend 85 0 15 30)))
+                     (100 t ((:cpu-legend 0 0 15 30) (:cpu 15 0 85 30)))
+                     (40 nil ((:cpu 0 0 34 30) (:cpu-legend 34 0 6 30)))
+                     (39 nil ((:cpu 0 0 39 30))))
+                    "splits the expanded CPU widget at width ~A, list on the left ~A"
+                    (width left-p expected)
+                    (cl-weave:expect
+                     (loop for (widget . rectangle)
+                             in (ntop.ui:layout-widgets
+                                 width 30 :mode :expanded :selected-widget :cpu
+                                 :cpu-left-legend-p left-p)
+                           collect (cons widget
+                                         (layout-test-rectangle-fields rectangle)))
+                     :to-equal expected))
+                   (cl-weave:it-each
                     ((40 12 :default :process 3 5)
                      (80 24 :process :process 5 15)
                      (40 12 :temperature :temperature 3 5)

@@ -215,7 +215,7 @@
              (find-if
               (lambda (area)
                 (and (eq (ntop.ui:clickable-area-action area) :screen-widget)
-                     (eq (ntop.ui:clickable-area-value area) :cpu)))
+                     (eq (ntop.ui:clickable-area-value area) :cpu-legend)))
               areas))
            (average-area
              (find-if

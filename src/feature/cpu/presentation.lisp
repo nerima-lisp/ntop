@@ -138,11 +138,11 @@
                              (lambda (row)
                                (getf row value-key))))
 
-(defun %cpu-legend-columns (expanded-p)
+(defun %cpu-legend-columns (frequency-p)
   (append
    (list (%cpu-column :cpu "CPU" 1 1/2 :label)
          (%cpu-column :use "Use" 3 1/2 :usage))
-   (when expanded-p
+   (when frequency-p
      (list (%cpu-column :mhz "MHz" 4 1/3 :frequency)))))
 
 (defun %cpu-freeze-legend-columns (columns width-layout)
@@ -161,20 +161,31 @@
                                            (ntop.ui:table-column-value-function
                                             source))))
 
-(defun %cpu-legend-view (sample config width)
-  (let* ((columns
-          (%cpu-legend-columns
-           (ntop.shared.application:application-config-expanded-p config)))
+(defun %cpu-legend-layout (frequency-p width)
+  "Return the columns that fit WIDTH and their widths.
+The MHz column appears only when it leaves room for labels such as CPU10."
+  (let* ((columns (%cpu-legend-columns frequency-p))
          ;; BTM supplies data widths 1 and 3; the three-cell headers raise both to 3.
          (width-layout (ntop.ui:compute-table-layout columns
                                                      width
-                                                     :right-to-left-p t))
-         ;; The returned widths are zipped onto the original CPU, Use column order.
-         (label-width (if width-layout
-                          (ntop.ui:table-column-layout-width (first width-layout))
-                          1))
-         (rows (%cpu-legend-rows sample config label-width)))
-    (values (%cpu-freeze-legend-columns columns width-layout) rows)))
+                                                     :right-to-left-p t)))
+    (if (and frequency-p
+             (or (< (length width-layout) (length columns))
+                 (< (ntop.ui:table-column-layout-width (first width-layout)) 5)))
+        (%cpu-legend-layout nil width)
+        (values columns width-layout))))
+
+(defun %cpu-legend-view (sample config width)
+  (multiple-value-bind (columns width-layout)
+      (%cpu-legend-layout
+       (ntop.shared.application:application-config-expanded-p config) width)
+    ;; The returned widths are zipped onto the original CPU, Use column order.
+    (let ((label-width
+            (if width-layout
+                (ntop.ui:table-column-layout-width (first width-layout))
+                1)))
+      (values (%cpu-freeze-legend-columns columns width-layout)
+              (%cpu-legend-rows sample config label-width)))))
 
 (defun %cpu-row-style (row theme)
   (case (getf row :kind)

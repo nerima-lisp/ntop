@@ -29,6 +29,23 @@
 
 (define-layout *expanded-layout* (:selected-widget))
 
+(defun split-cpu-container (rectangle list-on-left-p)
+  "Place the CPU graph and, when RECTANGLE is wide enough, the CPU list beside it."
+  (let* ((width (rectangle-width rectangle))
+         (list-width (floor (* width 15) 100)))
+    (if (< list-width 6)
+        (list (cons :cpu rectangle))
+        (flet ((place (widget offset widget-width)
+                 (cons widget
+                       (offset-rectangle rectangle :horizontal
+                                         offset widget-width))))
+          (let ((graph-width (- width list-width)))
+            (if list-on-left-p
+                (list (place :cpu-legend 0 list-width)
+                      (place :cpu list-width graph-width))
+                (list (place :cpu 0 graph-width)
+                      (place :cpu-legend graph-width list-width))))))))
+
 (defun layout-widgets (width height
                              &key
                              (mode :default)
@@ -45,33 +62,7 @@
              for widget = (car placement)
              for widget-rectangle = (cdr placement)
              if (eq widget :cpu-container)
-               append
-               (let* ((legend-width
-                       (floor (* (rectangle-width widget-rectangle) 15) 100))
-                      (legend-visible-p (>= legend-width 6))
-                      (graph-width
-                       (if legend-visible-p
-                           (- (rectangle-width widget-rectangle) legend-width)
-                           (rectangle-width widget-rectangle))))
-                 (if legend-visible-p
-                     (let* ((cpu-placement
-                             (cons :cpu
-                                   (offset-rectangle
-                                    widget-rectangle
-                                    :horizontal
-                                    (if cpu-left-legend-p legend-width 0)
-                                    graph-width)))
-                            (legend-placement
-                             (cons :cpu-legend
-                                   (offset-rectangle
-                                    widget-rectangle
-                                    :horizontal
-                                    (if cpu-left-legend-p 0 graph-width)
-                                    legend-width))))
-                       (if cpu-left-legend-p
-                           (list legend-placement cpu-placement)
-                           (list cpu-placement legend-placement)))
-                     (list (cons :cpu widget-rectangle))))
+               append (split-cpu-container widget-rectangle cpu-left-legend-p)
              else
                collect placement))
       (:basic
@@ -83,11 +74,13 @@
                           :memory-rows memory-rows
                           :table-widget table-widget)))
       (:expanded
-       (if selected-widget
-           (layout-node *expanded-layout*
-                        rectangle
-                        (list :selected-widget selected-widget))
-           nil))
+       (case selected-widget
+         ((nil) nil)
+         (:cpu (split-cpu-container rectangle cpu-left-legend-p))
+         (otherwise
+          (layout-node *expanded-layout*
+                       rectangle
+                       (list :selected-widget selected-widget)))))
       (otherwise (error "Unknown layout mode ~S." mode)))))
 
 (defun ensure-layout-dimensions (width height)
