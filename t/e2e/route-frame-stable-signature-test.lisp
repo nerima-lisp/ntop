@@ -233,3 +233,50 @@
                               (ntop.e2e::%route-grid-stable-signature
                                divider-changed))))
        :to-be t)))))
+
+(cl-weave:describe
+ "route frame stable signature on a full-screen frame"
+ (cl-weave:it
+  "masks only the body of a full-screen process table"
+  (flet ((canonical (title header body)
+           (let ((grid (ntop.e2e:make-terminal-grid :rows 6 :cols 60)))
+             (flet ((put (row column text)
+                      (criterion-test-write grid row column "0" text)))
+               (put 0 0 "┌")
+               (put 0 59 "┐")
+               (put 5 0 "└")
+               (put 5 59 "┘")
+               (put 0 2 title)
+               (put 1 1 header)
+               (put 2 1 body))
+             (nth-value 1 (ntop.e2e::%route-grid-stable-signature grid)))))
+    (let ((header "Count Name(n) CPU%(c) Mem%(m)")
+          (hint "Processes    Esc to go back"))
+      (cl-weave:expect
+       (equal (canonical hint header "1 ntop 2.4%")
+              (canonical hint header "3 sbcl 2.7%"))
+       :to-be t)
+      (cl-weave:expect
+       (equal (canonical hint header "1 ntop 2.4%")
+              (canonical "Processes" header "1 ntop 2.4%"))
+       :to-be nil)
+      (cl-weave:expect
+       (equal (canonical "Help" "1 - General" "q, Ctrl-c")
+              (canonical "Help" "1 - General" "Esc"))
+       :to-be nil))))
+ (cl-weave:it
+  "leaves the grid cells out of the timeout report"
+  (let ((report
+          (princ-to-string
+           (make-condition
+            (quote ntop.e2e::route-frame-capture-timeout)
+            :operation "route frame capture"
+            :timeout-seconds 1
+            :side :candidate
+            :stage :context
+            :elapsed-seconds 1
+            :last-output-seconds 0
+            :stable-signature (list :rows 6 :columns 60 :hash 42
+                                    :canonical (list "cell"))))))
+    (cl-weave:expect (not (null (search ":HASH" report))) :to-be t)
+    (cl-weave:expect (search "cell" report) :to-be nil))))

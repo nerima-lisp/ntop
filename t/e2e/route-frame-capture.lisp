@@ -4,6 +4,13 @@
 
 (defvar *route-frame-capture-side* :unknown)
 
+(defun %route-signature-summary (signature)
+  (if (consp signature)
+      (loop for (key value) on signature by (function cddr)
+            unless (eq key :canonical)
+              append (list key value))
+    signature))
+
 (define-condition route-frame-capture-timeout
   (e2e-timeout)
   ((side :initarg :side :reader route-frame-timeout-side)
@@ -40,7 +47,8 @@
              (route-frame-timeout-stage condition)
              (route-frame-timeout-elapsed-seconds condition)
              (route-frame-timeout-last-output-seconds condition)
-             (route-frame-timeout-stable-signature condition)
+             (%route-signature-summary
+              (route-frame-timeout-stable-signature condition))
              (route-frame-timeout-awaiting-post-query-output-p condition)
              (route-frame-timeout-candidate-grid-p condition)
              (route-frame-timeout-stable-check-at-seconds condition)
@@ -345,7 +353,10 @@
                 do (loop for column from (1+ left) below right
                          do (setf (aref structural row column) t)))))
     (dolist (frame frames)
-      (unless (equal frame terminal-frame)
+      (unless (and (equal frame terminal-frame)
+                   (not (loop for row from (1+ (first frame)) below (second frame)
+                              thereis (criterion-process-header-row-p
+                                       grid row (list frame)))))
         (destructuring-bind (top bottom left right) frame
           (loop for row from (1+ top) below bottom
                 do (loop for column from (1+ left) below right
