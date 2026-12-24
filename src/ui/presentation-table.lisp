@@ -62,7 +62,7 @@
     (if show-scroll-p
         (let ((with-position
                (format nil "~A(~D of ~D) " title (1+ selected-index) item-count)))
-          (if (<= (+ (measure-table-text with-position) 2) width)
+          (if (<= (measure-table-text with-position) width)
               with-position
               title))
         title)))
