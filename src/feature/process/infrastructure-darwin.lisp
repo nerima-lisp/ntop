@@ -17,26 +17,8 @@
                    :number number)))
 
 (defun %darwin-space-fields (line)
-  (let ((fields nil)
-        (start nil)
-        (command-start nil))
-    (loop for index from 0 to (length line)
-          for separator = (or (= index (length line))
-                              (find (char line index)
-                                    '(#\Space #\Tab #\Return)))
-          do (cond
-               ((and separator start)
-                (when (< (length fields) 3)
-                  (push (subseq line start index) fields))
-                (setf start nil))
-               ((and (not separator) (null start))
-                (cond
-                  ((< (length fields) 3)
-                   (setf start index))
-                  (t
-                   (setf command-start index)
-                   (return))))))
-    (values (nreverse fields) command-start)))
+  (remove "" (uiop:split-string line :separator '(#\Space #\Tab #\Return))
+          :test #'string=))
 
   (defun %darwin-ps-number (text)
     (let ((*read-eval* nil))
@@ -46,28 +28,16 @@
              (realp value)
              (float value 1d0)))))
 
-(defun %darwin-ps-cpu-values (rows &optional (include-command-p t))
+(defun %darwin-ps-cpu-values (rows)
   (if (null rows)
       (values (make-hash-table :test (function eql)) nil)
       (handler-case
           (let* ((pids (mapcar (lambda (row) (getf row :pid)) rows))
-                 (command-pids
-                   (when include-command-p
-                     (let ((table (make-hash-table :test (function eql)))
-                           (user-id (sb-posix:getuid)))
-                       (dolist (row rows)
-                         (when (eql (getf row :ruid) user-id)
-                           (setf (gethash (getf row :pid) table) t)))
-                       table)))
                  (pid-list (format nil "~{~D~^,~}" pids))
                  (result
                    (host-kit:run-program
                     "/bin/ps"
-                    (list "-ww" "-o"
-                          (if include-command-p
-                              "pid=,pcpu=,pri=,command="
-                              "pid=,pcpu=,pri=")
-                          "-p" pid-list)
+                    (list "-ww" "-o" "pid=,pcpu=,pri=" "-p" pid-list)
                     :timeout 5
                     :environment (quote ("LC_ALL=C"))
                     :max-output-characters (* 4 1024 1024)))
@@ -81,28 +51,19 @@
                 (input (host-kit:process-result-stdout result))
               (loop for line = (read-line input nil nil)
                     while line
-                    do (multiple-value-bind (fields command-start)
-                           (%darwin-space-fields line)
+                    do (let ((fields (%darwin-space-fields line)))
                          (when (<= 2 (length fields) 3)
-                           (let* ((pid (ignore-errors
-                                         (parse-integer (first fields))))
-                                  (cpu (%darwin-ps-number (second fields)))
-                                  (priority
-                                    (and (= (length fields) 3)
-                                         (ignore-errors
-                                           (parse-integer (third fields)))))
-                                  (command
-                                    (and include-command-p
-                                         pid
-                                         (gethash pid command-pids)
-                                         priority
-                                         command-start
-                                         (subseq line command-start))))
+                           (let ((pid (ignore-errors
+                                        (parse-integer (first fields))))
+                                 (cpu (%darwin-ps-number (second fields)))
+                                 (priority
+                                   (and (= (length fields) 3)
+                                        (ignore-errors
+                                          (parse-integer (third fields))))))
                              (when (and pid cpu)
                                (setf (gethash pid ps-values)
                                      (list :cpu cpu
-                                           :priority priority
-                                           :command command))))))))
+                                           :priority priority))))))))
             (values ps-values nil))
         (error () (values nil :read-failed)))))
 
@@ -119,7 +80,7 @@
       (or (gethash uid user-names)
           (setf (gethash uid user-names) (%darwin-user-name uid)))))
 
-(defun %darwin-process-record (row ps-values user-names)
+(defun %darwin-process-record (row ps-values user-names command-p)
   (let* ((uid (getf row :uid))
          (pid (getf row :pid))
          (process-ps-values (and (hash-table-p ps-values)
@@ -128,7 +89,7 @@
      :pid pid
      :ppid (getf row :ppid)
      :name (getf row :name)
-     :command (or (getf process-ps-values :command) (getf row :command))
+     :command (and command-p (getf row :command))
      :cpu-time-ns (getf row :cpu-time-ns)
      :resident-memory-bytes (getf row :resident-memory-bytes)
      :virtual-memory-bytes (getf row :virtual-memory-bytes)
@@ -158,15 +119,15 @@
   (ntop.platform.darwin::read-darwin-process-rows
    (lambda (rows)
      (multiple-value-bind (cpu-values cpu-failure)
-         (%darwin-ps-cpu-values
-          rows
-          (funcall (%process-collector-command-p collector)))
+         (%darwin-ps-cpu-values rows)
        (declare (ignore cpu-failure))
        (funcall on-value
-                (let ((user-names (make-hash-table)))
+                (let ((user-names (make-hash-table))
+                      (command-p
+                        (funcall (%process-collector-command-p collector))))
                   (loop for row in rows
                         collect (%darwin-process-record
-                                 row cpu-values user-names)))
+                                 row cpu-values user-names command-p)))
                 (%darwin-process-signals))))
    on-unavailable
    :include-threads-p

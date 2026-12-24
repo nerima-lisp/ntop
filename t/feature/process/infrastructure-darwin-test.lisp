@@ -210,7 +210,7 @@
            (threads (getf row :threads))
            (record
              (ntop.process.infrastructure::%darwin-process-record
-              row (make-hash-table :test (function eql)) (make-hash-table)))
+              row (make-hash-table :test (function eql)) (make-hash-table) t))
            (record-threads
              (ntop.process.domain:process-record-threads record)))
       (cl-weave:expect (not (null threads)) :to-be t)
@@ -393,25 +393,19 @@
 (cl-weave:describe
  "Darwin process fallback error paths"
  (cl-weave:it
-  "filters command capture to current-user rows and keeps ps fallbacks"
+  "keeps ps fallbacks and takes the command from the row"
   (multiple-value-bind (values reason)
       (ntop.process.infrastructure::%darwin-ps-cpu-values nil)
     (cl-weave:expect (hash-table-p values) :to-be t)
     (cl-weave:expect (hash-table-count values) :to-be 0)
     (cl-weave:expect reason :to-be-null))
-  (cl-weave:expect
-   (nth-value 1
-              (ntop.process.infrastructure::%darwin-space-fields
-               "41 2.5 7 /usr/bin/worker --flag value"))
-   :to-be 9)
   (let* ((own-uid (sb-posix:getuid))
          (other-uid (if (zerop own-uid) 1 0))
          (rows (list (list :pid 41 :ruid own-uid) (list :pid 42 :ruid other-uid)
                      (list :pid 43 :ruid other-uid) (list :pid 44 :ruid other-uid)))
          (stdout
-           (format nil "~{~A~%~}" '("41 2.5 7 /usr/bin/worker --flag value"
-                                    "42 nope 6 /bad" "43 4.0 invalid /bad"
-                                    "44 8.5 10 /usr/bin/other --flag")))
+           (format nil "~{~A~%~}" '("41 2.5 7" "42 nope 6" "43 4.0 invalid"
+                                    "44 8.5 10")))
          (success (host-kit::make-process-result :exit-code 0 :stdout stdout))
          (exit-failure (host-kit::make-process-result :exit-code 1))
          (timeout-failure (host-kit::make-process-result :exit-code 0 :timed-out-p t))
@@ -434,14 +428,16 @@
        (cl-weave:expect reason :to-be-null)
        (cl-weave:expect
         (ntop.process.domain:process-record-command
-         (ntop.process.infrastructure::%darwin-process-record '(:pid 41) values (make-hash-table)))
+         (ntop.process.infrastructure::%darwin-process-record
+          '(:pid 41 :command "/usr/bin/worker --flag value")
+          values (make-hash-table) t))
         :to-equal "/usr/bin/worker --flag value")
        (cl-weave:expect (gethash 42 values) :to-be-null)
        (cl-weave:expect (getf (gethash 43 values) :cpu) :to-be 4d0)
        (cl-weave:expect (getf (gethash 43 values) :priority) :to-be-null)
        (let ((record
                (ntop.process.infrastructure::%darwin-process-record
-                '(:pid 44) values (make-hash-table))))
+                '(:pid 44 :command "/usr/bin/other") values (make-hash-table) nil)))
          (cl-weave:expect
           (list (ntop.process.domain:process-record-command record)
                 (ntop.process.domain:process-record-priority record)
@@ -464,7 +460,7 @@
            (error "mock passwd lookup failure"))
          nil)))
      (let ((record (ntop.process.infrastructure::%darwin-process-record
-                    (list :pid 41 :uid 4242 :ruid 1000) nil (make-hash-table))))
+                    (list :pid 41 :uid 4242 :ruid 1000) nil (make-hash-table) t)))
        (cl-weave:expect
         (list (ntop.process.infrastructure::%darwin-user-name 4242)
               (ntop.process.domain:process-record-uid record)
@@ -478,7 +474,7 @@
       (ntop.process.infrastructure::%darwin-user-name "4242")
       :to-be-null))))
  (cl-weave:it
- "omits command output from ps when command display is disabled"
+ "asks ps only for CPU usage and priority"
  (let* ((rows (list (list :pid 41 :ruid (sb-posix:getuid))))
         (stdout (format nil "41 2.5 7~%"))
         (success (host-kit::make-process-result :exit-code 0 :stdout stdout)))
@@ -489,11 +485,10 @@
          :to-equal "pid=,pcpu=,pri=")
         success)))
     (multiple-value-bind (values reason)
-        (ntop.process.infrastructure::%darwin-ps-cpu-values rows nil)
+        (ntop.process.infrastructure::%darwin-ps-cpu-values rows)
       (cl-weave:expect reason :to-be-null)
       (cl-weave:expect (getf (gethash 41 values) :cpu) :to-be 2.5d0)
-      (cl-weave:expect (getf (gethash 41 values) :priority) :to-be 7)
-      (cl-weave:expect (getf (gethash 41 values) :command) :to-be-null)))))
+      (cl-weave:expect (getf (gethash 41 values) :priority) :to-be 7)))))
  )
 
 )
