@@ -175,7 +175,7 @@
       (multiple-value-bind (frame-octets)
           (ntop.e2e::pty-read-until-idle
            session
-           :quiet-seconds 0.3d0
+           :quiet-seconds 3.3d0
            :first-frame-not-before first-frame-not-before
            :timeout-seconds timeout-seconds)
         (%unauthorized-kill-append-octets output frame-octets))

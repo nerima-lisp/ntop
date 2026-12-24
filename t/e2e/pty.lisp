@@ -2,8 +2,7 @@
 (progn
   (defvar *route-frame-capture-current-octets* nil)
   (defvar *route-frame-capture-not-before-at* nil)
-  (declaim (ftype function %route-capture-frame)
-           (special *route-frame-stability-seconds*)))
+  (declaim (ftype function %route-capture-frame)))
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
@@ -300,8 +299,7 @@
             :side :interactive
             :stage :pty-read-until-idle
             :timeout-seconds timeout-seconds
-            :stability-seconds
-            (or *route-frame-stability-seconds* quiet-seconds)
+            :stability-seconds quiet-seconds
             :completion-predicate
             (when (or completion-predicate first-frame-not-before-seconds)
               (lambda (grid)

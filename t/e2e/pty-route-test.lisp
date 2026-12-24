@@ -65,9 +65,8 @@ while True:
     (unwind-protect
          (progn
            (multiple-value-bind (initial)
-               (let ((ntop.e2e::*route-frame-stability-seconds* 0.08d0))
-                 (ntop.e2e::pty-read-until-idle
-                  session :quiet-seconds 0.05d0 :timeout-seconds 2d0))
+               (ntop.e2e::pty-read-until-idle
+                session :quiet-seconds 0.08d0 :timeout-seconds 2d0)
              (cl-weave:expect
               (not (null
                     (search "SHUTDOWN_READY"
@@ -448,14 +447,13 @@ while True:
             (cl-tty-kit:fd-wait (ntop.e2e::e2e-session-fd session) :input 2d0)
             :to-be t)
            (setf output
-                 (let ((ntop.e2e::*route-frame-stability-seconds* 0.08d0))
-                   (ntop.e2e::pty-read-until-idle
-                    session :quiet-seconds 0.05d0 :timeout-seconds 2d0
-                    :completion-predicate
-                    (lambda (octets)
-                      (not (or
-                            (ntop.e2e::%route-incomplete-escape-suffix-p octets)
-                            (ntop.e2e::%route-incomplete-utf8-suffix-p octets)))))))
+                 (ntop.e2e::pty-read-until-idle
+                  session :quiet-seconds 0.08d0 :timeout-seconds 2d0
+                  :completion-predicate
+                  (lambda (octets)
+                    (not (or
+                          (ntop.e2e::%route-incomplete-escape-suffix-p octets)
+                          (ntop.e2e::%route-incomplete-utf8-suffix-p octets))))))
            (cl-weave:expect
             (ntop.e2e::%octets-to-text output)
             :to-equal
@@ -478,14 +476,13 @@ while True:
             (cl-tty-kit:fd-wait (ntop.e2e::e2e-session-fd session) :input 2d0)
             :to-be t)
            (handler-case
-               (let ((ntop.e2e::*route-frame-stability-seconds* 0.08d0))
-                 (ntop.e2e::pty-read-until-idle
-                  session :quiet-seconds 0.05d0 :timeout-seconds 0.25d0
-                  :completion-predicate
-                  (lambda (octets)
-                    (not (or
-                          (ntop.e2e::%route-incomplete-escape-suffix-p octets)
-                          (ntop.e2e::%route-incomplete-utf8-suffix-p octets))))))
+               (ntop.e2e::pty-read-until-idle
+                session :quiet-seconds 0.08d0 :timeout-seconds 0.25d0
+                :completion-predicate
+                (lambda (octets)
+                  (not (or
+                        (ntop.e2e::%route-incomplete-escape-suffix-p octets)
+                        (ntop.e2e::%route-incomplete-utf8-suffix-p octets)))))
              (ntop.e2e::e2e-timeout (condition)
                (setf caught condition)))
            (cl-weave:expect

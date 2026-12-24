@@ -310,7 +310,11 @@
                           (progn
                             (multiple-value-bind (frame)
                                 (ntop.e2e::pty-read-until-idle
-                                   session :quiet-seconds 0.1d0 :timeout-seconds 3d0)
+                                   session :quiet-seconds 0.1d0 :timeout-seconds 3d0
+                                   :completion-predicate
+                                   (lambda (octets)
+                                     (search "CURSOR_POSITION_RESPONSE_"
+                                             (ntop.e2e::%octets-to-text octets))))
                               (setf output frame))
                             (cl-weave:expect
                              (ntop.e2e::%route-wait-for-exit session 3d0)
