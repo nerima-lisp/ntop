@@ -451,5 +451,12 @@
                       (every
                        (lambda (label) (search label after :test (function char-equal)))
                        (quote ("CPU" "Memory" "Network")))))
+                ((string-equal context "help")
+                 (and (search "Help" before :test (function char-equal))
+                      (search "Esc to close" before :test (function char-equal))
+                      (not (search "Esc to close" after :test (function char-equal)))
+                      (every
+                       (lambda (label) (search label after :test (function char-equal)))
+                       (quote ("CPU" "Memory" "Network")))))
                 (t nil))))
         (otherwise nil))))
