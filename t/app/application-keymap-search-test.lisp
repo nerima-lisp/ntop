@@ -47,3 +47,12 @@
       (ntop.app.domain::make-input-context
        :active-dialog :help-search :search-mode-p t))
      :to-equal nil)))
+
+(cl-weave:describe "graph and prefix keys"
+  (cl-weave:it "completes a prefix whose keys arrive at the same time"
+    (cl-weave:expect
+     (length (%keymap-action-values
+              (list (%character-input #\g) (%character-input #\g))
+              (ntop.app.domain::make-input-context :selected-widget :process)
+              '(5d0 5d0)))
+     :to-be 1)))
