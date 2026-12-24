@@ -51,6 +51,31 @@ Return the terminal output of each frame and the final composed screen."
       (cl-weave:expect (find (code-char code) output) :to-be nil)
       (cl-weave:expect (and (search (format nil "~A c" base) output) t)
                        :to-be t)))
+  (cl-weave:it-each
+      (((#x78 #x302 #x71 #x302 #x7A) nil) ((#xE01 #xE49 #xE32 #xE19) nil)
+       ((#x3055 #x309A #x7A) nil) ((#x61 #x200D #x62) nil)
+       ((#x1F469 #x200D #x1F4BB #x7A) nil) ((#x78 #x302 #x7A) "x z")
+       ((#x3055 #x309A #x7A) "日z"))
+      "writes the marks of ~S with their base"
+      (codes previous)
+    (let* ((text (map 'string #'code-char codes))
+           (output (%terminal-output (ntop.ui:compose-display-text text) previous))
+           (changed (if previous (string-right-trim "z" text) text)))
+      (cl-weave:expect (and (search changed output) t) :to-be t)
+      (cl-weave:expect (find ntop.ui:*glyph-spacer-char* output) :to-be nil)))
+  (cl-weave:it "blanks a cluster whose right half another widget covers"
+    (cl-weave:expect
+     (and (search "a │" (first (%composition-test-frames
+                                (list (lambda (screen)
+                                        (cl-tty-kit:screen-write-string
+                                         screen 0 0
+                                         (ntop.ui:compose-display-text
+                                          (format nil "a~C~C" (code-char #x3055)
+                                                  (code-char #x309A))))
+                                        (cl-tty-kit:screen-write-string screen 2 0 "│")))
+                                '((12 1)))))
+          t)
+     :to-be t))
   (cl-weave:it "adds a carriage return only where one is missing"
     (cl-weave:expect
      (with-output-to-string (output)
@@ -162,9 +187,16 @@ Return the terminal output of each frame and the final composed screen."
        (<= #x1F1E6 (char-code (first cell)) #x1F1FF)))
 (defun %terminal-put (grid y x character style)
   "Put CHARACTER into GRID and damage the other half of any wide glyph it splits.
+A mark joins the glyph before it.
 Two flag letters in a row become one wide glyph."
   (let* ((width (cl-tty-kit:char-width character))
          (end (+ x width)))
+    (when (and (zerop width) (plusp x))
+      (let* ((base (if (eq :right (first (aref grid y (1- x)))) (- x 2) (1- x)))
+             (cell (aref grid y base)))
+        (setf (aref grid y base)
+              (list (format nil "~A~C" (first cell) character) (second cell))))
+      (return-from %terminal-put x))
     (unless (and (plusp width) (<= end (array-dimension grid 1)))
       (error "~S does not fit the terminal at row ~D, column ~D." character y x))
     (when (<= #x1F3FB (char-code character) #x1F3FF)
@@ -208,6 +240,7 @@ Two flag letters in a row become one wide glyph."
                                                    parameters :separator ";")
                                                :test #'string=))
                              (setf y (1- row) x (1- column))))
+                      (#\C (incf x (parse-integer parameters)))
                       (#\J (dotimes (row rows) (%terminal-erase grid row 0)))
                       (#\K (%terminal-erase grid y x))
                       (#\m (setf style (if (string= parameters "0") "" parameters))))
@@ -255,9 +288,14 @@ Only the first eight processes are busy, as on an ordinary machine."
                             (list 119 8 "│"))
                    do (cl-tty-kit:screen-write-string
                        screen x y text :style (list (list :fg color)))))))
-(defun %random-overlay-frames (count columns rows more-codes)
+(defun %compose-without-emoji-sequences (text)
+  "Compose TEXT without the characters that make %TERMINAL-PUT merge two emoji."
+  (ntop.ui:compose-display-text
+   (remove-if (lambda (character) (find (char-code character) '(#x200D #x1F3FD)))
+              text)))
+(defun %random-overlay-frames (count columns rows more-codes compose)
   "Return COUNT drawers whose random texts overlay and split one another.
-The texts use the characters of MORE-CODES beside the usual ones."
+The texts use the characters of MORE-CODES beside the usual ones and pass COMPOSE."
   (let ((random (sb-ext:seed-random-state 15))
         (characters (concatenate 'string "ab  日本カ😀"
                                  (mapcar #'code-char
@@ -268,10 +306,12 @@ The texts use the characters of MORE-CODES beside the usual ones."
           collect
           (progn
             (loop repeat (1+ (random 3 random))
-                  do (let* ((text (map-into (make-string (1+ (random 6 random)))
+                  do (let* ((text (funcall
+                                   compose
+                                   (map-into (make-string (1+ (random 6 random)))
                                             (lambda ()
                                               (char characters
-                                                    (random (length characters) random)))))
+                                                    (random (length characters) random))))))
                             (width (loop for character across text
                                          sum (max 1 (cl-tty-kit:char-width character)))))
                        (push (list (random (- columns width -1) random)
@@ -311,6 +351,21 @@ The texts use the characters of MORE-CODES beside the usual ones."
       (let ((outputs (%expect-frames-shown-whole
                       (list (draw before) (draw after) (draw before)) 40 4)))
         (cl-weave:expect (length (second outputs)) :to-be-less-than 60))))
+  (cl-weave:it "moves the cursor over the new last column of a longer cluster"
+    (flet ((draw (text)
+             (lambda (screen)
+               (cl-tty-kit:screen-write-string
+                screen 0 0 (ntop.ui:compose-display-text text)))))
+      (let ((nine (format nil "~C~v@{~A~:*~}" (code-char #x924) 8
+                          (map 'string #'code-char '(#x94D #x924))))
+            (more (map 'string #'code-char '(#x94D #x924))))
+        (cl-weave:expect
+         (length (%expect-frames-shown-whole
+                  (list (draw (concatenate 'string nine "xy"))
+                        (draw (concatenate 'string nine more "z"))
+                        (draw (concatenate 'string nine "xy")))
+                  20 2))
+         :to-be 3))))
   (cl-weave:it "blanks a wide character whose right half another widget covers"
     (flet ((draw (border)
              (lambda (screen)
@@ -371,7 +426,10 @@ The texts use the characters of MORE-CODES beside the usual ones."
                  20 2)))
       (cl-weave:expect (list (first (aref grid 0 18)) (first (aref grid 0 19)))
                        :to-equal '(#\日 :right))))
-  (cl-weave:it-each ((nil) ((#x1F1EF #x1F1F5)))
+  (cl-weave:it-each ((nil identity) ((#x1F1EF #x1F1F5) identity)
+                     ((#x302 #x302 #x309A #x309A #x94D #x924)
+                      %compose-without-emoji-sequences))
       "shows random overlapping frames as a full repaint would"
-      (more-codes)
-    (%expect-frames-shown-whole (%random-overlay-frames 200 24 4 more-codes) 24 4)))
+      (more-codes compose)
+    (%expect-frames-shown-whole
+     (%random-overlay-frames 200 24 4 more-codes compose) 24 4)))

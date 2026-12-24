@@ -1,8 +1,5 @@
 (in-package #:ntop.app.application)
 
-(defparameter *wide-spacer-char* (code-char #xFFFF)
-  "The noncharacter that marks the right half of a wide character for a renderer.")
-
 (defun %skin-tone-p (character)
   "Return true for a skin tone, which a terminal merges into the emoji before it."
   (char<= (code-char #x1F3FB) character (code-char #x1F3FF)))
@@ -11,11 +8,25 @@
   "Return true for a flag letter, two of which a terminal merges into one glyph."
   (char<= (code-char #x1F1E6) character (code-char #x1F1FF)))
 
+(defun %whole-cluster-width (screen x y character)
+  "Return the columns the cluster of CHARACTER covers at X, Y, or NIL if it is cut."
+  (let* ((width (ntop.ui:display-cluster-width character))
+         (end (and width (+ x width))))
+    (and end
+         (<= end (cl-tty-kit:screen-width screen))
+         (loop for column from (1+ x) below end
+               always (char= ntop.ui:*glyph-spacer-char*
+                             (cl-tty-kit:cell-char
+                              (cl-tty-kit:screen-cell screen column y))))
+         width)))
+
 (defun %copy-to-terminal-screen (screen target)
-  "Copy SCREEN to TARGET, marking the right half of every wide character.
-The mark differs from a blank, so a diff rewrites both halves or neither.
-A wide character without its right half, a skin tone, and an unpaired flag letter
-become blanks. Return the place, letters and styles of every flag."
+  "Copy SCREEN to TARGET, marking every column of a glyph after its first.
+The mark differs from a blank and has the style of the first column, so a diff
+never consists of a mark alone, which would move no cursor.
+A wide character or a cluster without all its columns, a skin tone, and an
+unpaired flag letter become blanks. Return the place, letters and styles of
+every flag."
   (let ((width (cl-tty-kit:screen-width screen))
         (flags nil))
     (cl-tty-kit:with-screen-batch (target)
@@ -30,26 +41,35 @@ become blanks. Return the place, letters and styles of every flag."
                         (flag-p (and next
                                      (%flag-letter-p character)
                                      (%flag-letter-p (cl-tty-kit:cell-char next))))
+                        (cluster-p (char>= character (code-char #x100000)))
+                        (cluster-width
+                         (and cluster-p (%whole-cluster-width screen x y character)))
                         (wide-p (= 2 (cl-tty-kit:char-width character)))
                         (whole-p (and next
                                       wide-p
                                       (not (%skin-tone-p character))
                                       (char= #\Space (cl-tty-kit:cell-char next)))))
                    (cond
+                     (cluster-width
+                      (loop for column from (1+ x) below (+ x cluster-width)
+                            do (cl-tty-kit:screen-put-cell
+                                target column y ntop.ui:*glyph-spacer-char*
+                                :style (cl-tty-kit:cell-style cell))))
                      (flag-p
                       (push (list x y character (cl-tty-kit:cell-style cell)
                                   (cl-tty-kit:cell-char next) (cl-tty-kit:cell-style next))
                             flags))
                      (whole-p
                       (cl-tty-kit:screen-put-cell
-                       target (1+ x) y *wide-spacer-char*
+                       target (1+ x) y ntop.ui:*glyph-spacer-char*
                        :style (cl-tty-kit:cell-style cell)))
                      ((or wide-p
+                          (and cluster-p (ntop.ui:display-cluster-width character))
                           (%flag-letter-p character)
-                          (char= character *wide-spacer-char*))
+                          (char= character ntop.ui:*glyph-spacer-char*))
                       (cl-tty-kit:screen-put-cell
                        target x y #\Space :style (cl-tty-kit:cell-style cell))))
-                   (incf x (if (or flag-p whole-p) 2 1))))))
+                   (incf x (or cluster-width (if (or flag-p whole-p) 2 1)))))))
     flags))
 
 (defun %screen-diff (screen renderer shown-p shown-flags)
@@ -77,18 +97,34 @@ its new partner."
 
 (defun %write-terminal-diff (diff output)
   "Write DIFF to OUTPUT so that every screen cell covers its own terminal column.
+The character of a cluster becomes the text of the cluster.
 A zero-width character owns a cell but moves no cursor, so a blank replaces it.
-The right half of a wide character is already covered, so nothing is written."
-  (loop for previous = #\Nul then character
+A column that the glyph just written covers needs nothing. When the diff has the
+column without its glyph, the terminal shows the glyph already and only the
+cursor moves."
+  (loop with covered = 0
+        for previous = #\Nul then character
         for character across diff
+        for cluster = (ntop.ui:display-cluster-text character)
         do (cond
+             (cluster
+              (write-string cluster output)
+              (setf covered (1- (ntop.ui:display-cluster-width character))))
+             ((char= character ntop.ui:*glyph-spacer-char*)
+              (if (plusp covered)
+                  (decf covered)
+                  (format output "~C[1C" #\Escape)))
              ((and (char= character #\Newline) (char/= previous #\Return))
               (write-char #\Return output)
               (write-char character output))
-             ((char= character *wide-spacer-char*))
              ((%zero-width-graphic-char-p character)
               (write-char #\Space output))
-             (t (write-char character output)))))
+             (t
+              (write-char character output)
+              (setf covered
+                    (if (char< character (code-char #x1100))
+                        0
+                        (1- (cl-tty-kit:char-width character))))))))
 
 (defun %show-composition-screen (composition screen)
   "Bring the terminal from the last frame of COMPOSITION to SCREEN."

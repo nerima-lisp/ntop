@@ -76,30 +76,135 @@
   x
   width)
 
+(defconstant +first-cluster-code+ #x100000)
+(defconstant +last-cluster-code+ #x10FFFD)
+(defconstant +cluster-length-limit+ 32
+  "How many characters of one cluster are kept, so hostile text cannot grow a cell.")
+
+(defparameter *glyph-spacer-char* (code-char #xFFFF)
+  "The noncharacter in every column of a glyph after its first.")
+
+(defvar *cluster-characters* (make-hash-table :test #'equal)
+  "The private-use character that stands for each cluster shown so far.")
+
+(defvar *clusters* (make-array 0 :adjustable t :fill-pointer 0)
+  "The (TEXT . WIDTH) of each cluster, in the order of their characters.")
+
+(defun %interned-cluster (character)
+  (let ((index (- (char-code character) +first-cluster-code+)))
+    (when (< index (length *clusters*))
+      (aref *clusters* index))))
+
+(declaim (inline %display-cluster display-cluster-text display-cluster-width))
+(defun %display-cluster (character)
+  (and (>= (char-code character) +first-cluster-code+)
+       (%interned-cluster character)))
+
+(defun display-cluster-text (character)
+  "Return the text a terminal needs for CHARACTER, or NIL when it is itself."
+  (car (%display-cluster character)))
+
+(defun display-cluster-width (character)
+  "Return how many columns the cluster of CHARACTER covers, or NIL without one."
+  (cdr (%display-cluster character)))
+
+(defun %zero-width-mark-p (character)
+  (and (char>= character (code-char #x300))
+       (zerop (cl-tty-kit:char-width character))))
+
+(defun %emoji-sequence-p (cluster)
+  "Return true when CLUSTER is one emoji with its marks, skin tones and joined emoji."
+  (flet ((pictograph-p (character)
+           (sb-unicode:proplist-p character :extended-pictographic)))
+    (and (or (find (char cluster 0) "#*0123456789")
+             (pictograph-p (char cluster 0)))
+         (loop for index from 1 below (length cluster)
+               for character = (char cluster index)
+               always (or (%zero-width-mark-p character)
+                          (pictograph-p character)
+                          (char<= (code-char #x1F3FB) character
+                                  (code-char #x1F3FF)))))))
+
+(defun %cluster-width (cluster)
+  "Return the columns of CLUSTER: an emoji sequence is one glyph, letters add up."
+  (cond
+    ((not (%emoji-sequence-p cluster)) (cl-tty-kit:string-width cluster))
+    ((find (code-char #xFE0F) cluster) 2)
+    (t (cl-tty-kit:grapheme-width cluster))))
+
+(defun %intern-cluster (cluster width)
+  "Return the character that stands for CLUSTER, or NIL when none is left."
+  (or (gethash cluster *cluster-characters*)
+      (let ((code (+ +first-cluster-code+ (length *clusters*))))
+        (when (<= code +last-cluster-code+)
+          (vector-push-extend (cons cluster width) *clusters*)
+          (setf (gethash cluster *cluster-characters*) (code-char code))))))
+
+(defun %write-display-cluster (cluster output)
+  (let* ((cluster (subseq cluster 0 (min (length cluster) +cluster-length-limit+)))
+         (width (%cluster-width cluster))
+         (character (and (plusp width) (%intern-cluster cluster width))))
+    (cond
+      (character
+       (write-char character output)
+       (loop repeat (1- width) do (write-char *glyph-spacer-char* output)))
+      ((plusp width)
+       (write-string (remove-if #'%zero-width-mark-p cluster) output)))))
+
+(defun compose-display-text (text)
+  "Return TEXT with one character for each terminal column a base and its marks need.
+Unicode has a single character for some of them. Any other cluster becomes a
+private-use character, followed by a spacer for each further column, and
+DISPLAY-CLUSTER-TEXT gives its text back. A mark without a base is left out."
+  (check-type text string)
+  (flet ((cluster-code-p (character)
+           (<= +first-cluster-code+ (char-code character) +last-cluster-code+)))
+    (if (some (lambda (character)
+                (or (%zero-width-mark-p character) (cluster-code-p character)))
+              text)
+        (with-output-to-string (output)
+          (dolist (grapheme (cl-tty-kit:string-graphemes
+                             (sb-unicode:normalize-string text :nfc)))
+            (let ((cluster (subseq grapheme
+                                   (or (position-if-not #'%zero-width-mark-p grapheme)
+                                       (length grapheme)))))
+              (if (or (some #'%zero-width-mark-p cluster)
+                      (some #'cluster-code-p cluster))
+                  (%write-display-cluster cluster output)
+                  (write-string cluster output)))))
+        text)))
+
+(defun %terminal-text (text)
+  "Return TEXT with the text of every cluster in place of its character."
+  (if (some #'%display-cluster text)
+      (with-output-to-string (output)
+        (loop for character across text
+              for cluster = (display-cluster-text character)
+              do (cond
+                   (cluster (write-string cluster output))
+                   ((char/= character *glyph-spacer-char*)
+                    (write-char character output)))))
+      text))
+
 (defun measure-table-text (text)
   (check-type text string)
-  (length (sb-ext:string-to-octets text :external-format :utf-8)))
+  (length (sb-ext:string-to-octets (%terminal-text text) :external-format :utf-8)))
 
 (defun truncate-table-text (text width)
   (check-type text string)
   (check-type width (integer 0 *))
-  (with-output-to-string (output)
-    (loop with used = 0
-          for character across text
-          for cell-width = (cl-tty-kit:char-width character)
-          while (<= (+ used cell-width) width)
-          do (write-char character output) (incf used cell-width))))
-
-(defun compose-display-text (text)
-  "Return TEXT with each combining character joined to its base where Unicode can.
-A combining character left on its own takes a cell that no terminal gives it."
-  (check-type text string)
-  (if (some (lambda (character)
-              (and (char>= character (code-char #x300))
-                   (zerop (cl-tty-kit:char-width character))))
-            text)
-      (sb-unicode:normalize-string text :nfc)
-      text))
+  (let ((end (loop with used = 0
+                   for character across text
+                   for end from 0
+                   do (incf used (cl-tty-kit:char-width character))
+                   when (> used width)
+                     return end
+                   finally (return (length text)))))
+    ;; A cluster that does not fit whole is left out like a wide character.
+    (loop while (and (< 0 end (length text))
+                     (char= (char text end) *glyph-spacer-char*))
+          do (decf end))
+    (subseq text 0 end)))
 
 (defun table-column-cell-text (column row)
   (let ((value

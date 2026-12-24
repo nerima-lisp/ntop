@@ -141,7 +141,6 @@
                        (((#x30AB #x3099 #x30AD #x3099) (#x30AC #x30AE))
                         ((#x65 #x301) (#xE9))
                         ((#x1112 #x1161 #x11AB) (#xD55C))
-                        ((#x3055 #x309A) (#x3055 #x309A))
                         ((#xFA19) (#xFA19)))
                        "shows a combining character in the cell of its base"
                        (codes expected)
