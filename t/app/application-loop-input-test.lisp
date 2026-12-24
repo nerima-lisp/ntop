@@ -98,7 +98,7 @@
                          nil)
                         (cl-weave:expect now-calls :to-be 2)))
                      (cl-weave:it
-                      "dispatches printable text for both active search dialogs"
+                      "dispatches pasted text to the process search but not the help search"
                       (defmethod ntop.ui:translate-input ((raw-event
                                                            (eql
                                                             :application-loop-search-paste-event))
@@ -161,7 +161,8 @@
                            :signal)
                           (cl-weave:expect (nreverse observed)
                                            :to-equal
-                                           (list (list state :search "needle")))
+                                           (when (eq dialog :process-search)
+                                             (list (list state :search "needle"))))
                           (cl-weave:expect input-count :to-be 1))))
                      (cl-weave:it
                       "passes key and click suppression flags to input dispatch"
