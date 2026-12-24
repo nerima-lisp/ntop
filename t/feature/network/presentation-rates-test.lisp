@@ -53,4 +53,15 @@
      (seventh (%network-rate-values
                (ntop.shared.application:make-application-config :data-unit unit)
                elapsed bytes packets))
-     :to-equal expected)))
+     :to-equal expected))
+  (cl-weave:it-each
+      ((999999999999 :decimal 12d0 (" 0b" "1Kb" "1Mb" "1Gb" "1Tb"))
+       (1000000000000 :decimal 15d0 (" 0b" "1Kb" "1Mb" "1Gb" "1Tb" "1Pb"))
+       (1099511627775 :binary 40d0 ("  0b" "1Kib" "1Mib" "1Gib" "1Tib"))
+       (1099511627776 :binary 50d0 ("  0b" "1Kib" "1Mib" "1Gib" "1Tib" "1Pib")))
+      "labels a logarithmic axis for ~A with ~A prefixes up to ~A"
+      (maximum prefix-system limit expected)
+    (multiple-value-bind (upper labels)
+        (ntop.network.presentation::%network-log-axis-data maximum prefix-system :bit)
+      (cl-weave:expect upper :to-equal limit)
+      (cl-weave:expect labels :to-equal expected))))
