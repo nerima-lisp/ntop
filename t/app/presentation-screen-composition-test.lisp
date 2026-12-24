@@ -181,6 +181,35 @@
                                    :highlighted-border)))))
                          :to-be
                          t))))
+                   (cl-weave:it-each
+                    (("default") ("default-light") ("gruvbox")
+                     ("gruvbox-light") ("nord") ("nord-light"))
+                    "colors the battery bar by charge in the ~A theme"
+                    (theme)
+                    (cl-weave:with-mocked-functions
+                     (((symbol-function 'ntop.app.presentation::%screen-no-color-p)
+                       (lambda (&optional value)
+                         (declare (ignore value))
+                         nil)))
+                     (loop with ntop.app.presentation::*screen-table-theme* = theme
+                           for (charge role) in '((9.9 :low-battery)
+                                                  (10 :medium-battery)
+                                                  (49.9 :medium-battery)
+                                                  (50 :high-battery))
+                           for screen = (cl-tty-kit:make-screen 32 8)
+                           do (ntop.ui:draw-widget
+                               :battery screen
+                               (ntop.ui:make-rectangle :x 0 :y 0 :width 32 :height 8)
+                               (ntop.ui:make-table-state) nil
+                               (%battery-test-sample
+                                (list (%battery-test-device :charge charge))))
+                              (cl-weave:expect
+                               (loop for y from 1 to 2
+                                     collect (cl-tty-kit:cell-style
+                                              (cl-tty-kit:screen-cell screen 0 y)))
+                               :to-equal
+                               (list (ntop.ui:presentation-theme-style theme :text)
+                                     (ntop.ui:presentation-theme-style theme role))))))
                    (cl-weave:it
                     "shows the basic Process header when the table pane has room"
                     (let ((state (ntop.app.domain:make-app-state :basic-mode-p t)))

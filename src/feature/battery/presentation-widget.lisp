@@ -2,8 +2,6 @@
 
 (ntop.ui:define-table-columns *battery-value-columns* (:value "" :soft))
 
-(ntop.ui:define-table-columns *battery-charge-columns* (:charge "Charge" :soft))
-
 (defstruct
     (%battery-color-target
      (:constructor %make-battery-color-target
@@ -194,38 +192,6 @@
             (%battery-health-text
              (ntop.battery.domain:battery-device-health-percent device)))))))
 
-(defun %battery-draw-charge (target rectangle charge)
-  (let* ((x (ntop.ui:rectangle-x rectangle))
-         (y (ntop.ui:rectangle-y rectangle))
-         (width (ntop.ui:rectangle-width rectangle))
-         (height (ntop.ui:rectangle-height rectangle))
-         (label-p (>= height 2))
-         (bar-y
-          (+ y
-             (if label-p
-                 1
-                 0)))
-         (bar (%battery-charge-bar charge width))
-         (color-role (%battery-charge-color-role charge))
-         (color-target (%make-battery-color-target target x bar-y color-role))
-         (draw-rectangle
-          (ntop.ui:make-rectangle :x
-                                  x
-                                  :y
-                                  y
-                                  :width
-                                  width
-                                  :height
-                                  (if label-p
-                                      2
-                                      1))))
-    (when (and (plusp width) (plusp height))
-      (ntop.ui:draw-table color-target
-                          draw-rectangle
-                          (ntop.ui:make-table-state)
-                          (%battery-table-config *battery-charge-columns*)
-                          (list (list :charge bar))))))
-
 (defun %battery-draw-clipped-text (target x y width text)
   (%battery-draw-row target
                      x
@@ -233,6 +199,27 @@
                      width
                      *battery-value-columns*
                      (list :value (subseq text 0 (min width (length text))))))
+
+(defun %battery-draw-charge (target rectangle charge)
+  (let* ((x (ntop.ui:rectangle-x rectangle))
+         (y (ntop.ui:rectangle-y rectangle))
+         (width (ntop.ui:rectangle-width rectangle))
+         (height (ntop.ui:rectangle-height rectangle))
+         (label-p (>= height 2))
+         (bar-y (if label-p (1+ y) y))
+         (color-target
+          (%make-battery-color-target target
+                                      x
+                                      bar-y
+                                      (%battery-charge-color-role charge))))
+    (when (and (plusp width) (plusp height))
+      (when label-p
+        (%battery-draw-clipped-text target x y width "Charge"))
+      (%battery-draw-clipped-text color-target
+                                  x
+                                  bar-y
+                                  width
+                                  (%battery-charge-bar charge width)))))
 
 (defun %battery-draw-metric-row (target x y width row)
   (let* ((label-width (floor width 2))

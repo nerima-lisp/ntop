@@ -248,6 +248,7 @@
        (:selected :selected-text)
        (:title :widget-title)
        (:border :border)
+       ((:low-battery :medium-battery :high-battery) role)
        (otherwise :text))
      no-color-p))
   (defmethod ntop.ui:draw-table-text ((target cl-tty-kit:screen) x y text role)

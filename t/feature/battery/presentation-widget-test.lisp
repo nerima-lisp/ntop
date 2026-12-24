@@ -218,6 +218,7 @@
                          (ntop.ui:make-rectangle :x 0 :y 0 :width 24 :height 4)
                          (ntop.ui:make-table-state) nil
                          (%battery-test-sample (list (%battery-test-device :charge charge))))
+    (cl-weave:expect (aref (%battery-screen-target-roles target) 1 0) :to-be :normal)
     (cl-weave:expect (aref (%battery-screen-target-roles target) 2 0) :to-be role)))
  (cl-weave:it "preserves the selected device and returns clickable tab indices"
   (let* ((devices (loop for index below 5
