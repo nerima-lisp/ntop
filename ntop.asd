@@ -369,6 +369,7 @@
 
    ;; WP13: CLI config conversion coverage.
    (:file "t/cli/presentation-cli-config-test")
+   (:file "t/e2e/btm-version-test")
    #+darwin (:file "t/app/application-private-api-failure-test")
    #+darwin (:file "t/e2e/unauthorized-kill-test")
    )
