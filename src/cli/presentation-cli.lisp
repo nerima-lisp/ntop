@@ -63,7 +63,10 @@
                    status))))))
     (cl-cli:cli-usage-error (condition)
       (format *error-output* "~A~%" condition)
-      2)))
+      2)
+    (ntop.app.infrastructure:terminal-unavailable (condition)
+      (format *error-output* "Error: ~A~%" condition)
+      1)))
 
 (defun main (&optional argv)
   (%configure-garbage-collection)
