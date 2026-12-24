@@ -194,6 +194,7 @@
  (:file "t/cli/presentation-screen-cli-test")
  (:file "t/cli/presentation-cli-config-test")
  (:file "t/cli/presentation-cli-command-test")
+ (:file "t/cli/presentation-cli-arguments-test")
  (:file "t/e2e/btm-version-test")
  (:file "t/app/application-process-default-sort-test")
  #+darwin (:file "t/app/application-private-api-failure-test")
