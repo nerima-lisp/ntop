@@ -51,7 +51,9 @@
        ("time > )" "expected number at 0")
        ("time > and" "expected number at 0")
        ("time = 1-" "invalid character at 1")
-       ("time = 15" "time unit needed, for example 15sec or 15ms"))
+       ("time = 15" "time unit needed, for example 15sec or 15ms")
+       ("time = .5" "expected number at 0")
+       ("cpu > .5" nil))
       "query ~S reports ~S"
       (query message)
     (cl-weave:expect (%query-error-message query) :to-equal message))

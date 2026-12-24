@@ -64,6 +64,16 @@
        (ntop.process.domain:make-process-display))
       key)
      :to-be expected))
+  (cl-weave:it-each
+      ((:count :pid) (:pid :pid) (:user :user) (:state :state) (:name :command)
+       (:command :command))
+      "sort column ~A becomes ~A in a flat list of commands"
+      (key expected)
+    (cl-weave:expect
+     (ntop.process.domain:process-display-sort-key
+      (ntop.process.domain:make-process-display :command-p t)
+      key)
+     :to-be expected))
   (cl-weave:it "sorts a newly picked count from the largest group after Tab"
     (let ((sort-state
             (ntop.process.domain:process-display-select-sort-key
