@@ -13,7 +13,7 @@
 (defun %linux-cpu-core-index (name)
   (when (and (stringp name) (> (length name) 3) (string= "cpu" name :end2 3))
     (let ((suffix (subseq name 3)))
-      (when (every #'ntop.platform.linux::ascii-linux-digit-p suffix)
+      (when (every #'ntop.platform.linux:ascii-linux-digit-p suffix)
         (parse-integer suffix)))))
 
 (defun %linux-cpu-core-from-row (row)
@@ -45,13 +45,13 @@
 
 (defun %linux-cpu-frequency-mhz (core-index)
   (let ((frequency-mhz nil))
-    (ntop.platform.linux::read-linux-file
+    (ntop.platform.linux:read-linux-file
      (format nil
              "sys/devices/system/cpu/cpu~D/cpufreq/scaling_cur_freq"
              core-index)
      (lambda (text)
        (let ((kilohertz
-              (ntop.platform.linux::parse-linux-integer
+              (ntop.platform.linux:parse-linux-integer
                (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
          (when (and kilohertz (plusp kilohertz))
            (setf frequency-mhz (/ kilohertz 1000)))))

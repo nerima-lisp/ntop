@@ -176,7 +176,7 @@
                (decode-darwin-processor-cpu-load-info octets processor-count)
                (%darwin-load-average-values)
                (lambda (on-data on-data-unavailable)
-                 (ntop.platform.darwin::read-darwin-cpu-performance-state-data
+                 (ntop.platform.darwin:read-darwin-cpu-performance-state-data
                   session-cache on-data on-data-unavailable)))
               nil)
            (error (condition) (values nil condition)))
@@ -190,6 +190,6 @@
 #+darwin
 (defun make-platform-cpu-source-reader ()
   (let ((session-cache
-          (ntop.platform.darwin::make-ioreport-cpu-session-cache)))
+          (ntop.platform.darwin:make-ioreport-cpu-session-cache)))
     (lambda (on-value on-unavailable)
       (%read-darwin-cpu-source-sample session-cache on-value on-unavailable))))

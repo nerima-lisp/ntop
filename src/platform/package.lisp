@@ -11,6 +11,7 @@
    #:with-owned-cf-reference #:cf-value-to-lisp #:cf-dictionary-get-value
    #:call-with-iokit-services #:iokit-registry-properties
    ;; F1, infrastructure-ioreport.lisp: IOReport bindings.
+   #:make-ioreport-cpu-session-cache #:read-darwin-cpu-performance-state-data
    ;; F3, infrastructure-ioaccel.lisp: IOAccelerate bindings.
    #:darwin-read-gpu-device-data
    ;; F4, infrastructure-ifmib.lisp: interface MIB bindings.
@@ -22,8 +23,9 @@
    ;; F6, infrastructure-iohid.lisp: IOHID bindings.
    #:load-darwin-iohid-api
    ;; F7, infrastructure-power.lisp: power bindings.
+   #:call-with-power-source-properties
    ;; F8a, infrastructure-libproc.lisp: libproc bindings.
-   #:read-darwin-process-rows))
+   #:make-process-name-cache #:read-darwin-process-rows))
 
 (define-ntop-package #:ntop.platform.linux
   (:documentation "Linux procfs and sysfs access.")
@@ -35,4 +37,7 @@
    #:read-linux-process-tasks #:read-proc-mounts #:read-proc-diskstats #:read-linux-statvfs
    #:read-linux-network-statistics #:read-linux-cpu-frequency-khz
    #:enumerate-linux-temperature-sources #:read-linux-temperature-values
-   #:read-linux-batteries #:read-linux-amd-gpus))
+   #:read-linux-batteries #:read-linux-amd-gpus
+   #:+linux-process-external-format+ #:linux-pathname #:read-linux-file #:read-linux-directory
+   #:split-linux-lines #:ascii-linux-digit-p #:parse-linux-integer #:parse-linux-process-stat
+   #:decode-linux-mount-field #:resolve-linux-device-path))

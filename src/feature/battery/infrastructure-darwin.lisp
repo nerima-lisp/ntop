@@ -130,7 +130,7 @@
 
 #+darwin
 (defun read-darwin-battery-devices (on-value on-unavailable)
-  (ntop.platform.darwin::call-with-power-source-properties
+  (ntop.platform.darwin:call-with-power-source-properties
    (lambda (properties)
      (map-darwin-battery-properties properties on-value on-unavailable))
    (lambda (reason)
