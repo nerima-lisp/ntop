@@ -45,6 +45,8 @@
    #:process-tree-entry-depth #:process-tree-entry-last-child-p
    #:process-tree-entry-has-children-p #:process-tree-entry-collapsed-p
    #:process-tree-visible-rows
+   #:filter-process-tree
+   #:process-tree-entry-matched-p
    #:process-display #:process-display-p #:make-process-display
    #:process-display-shape #:process-display-tree
    #:process-display-grouped-p #:process-display-grouped-by-tab-p

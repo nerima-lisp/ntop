@@ -4,7 +4,8 @@
             (:constructor %make-process-tree-node (row)))
   row
   (children nil)
-  parent)
+  parent
+  (matched-p t))
 
 (defstruct (process-tree-state
             (:constructor %make-process-tree-state
@@ -14,12 +15,14 @@
 
 (defstruct (process-tree-entry
             (:constructor %make-process-tree-entry
-                (row depth last-child-p has-children-p collapsed-p)))
+                (row depth last-child-p has-children-p collapsed-p
+                 &optional (matched-p t))))
   row
   depth
   last-child-p
   has-children-p
-  collapsed-p)
+  collapsed-p
+  matched-p)
 
 (defun make-process-tree-state (&key default-collapsed-p)
   (%make-process-tree-state default-collapsed-p nil))
@@ -129,6 +132,22 @@
              (process-tree-node-children node) sort-state nodes-by-row)))
     (%sort-process-tree-nodes roots sort-state nodes-by-row)))
 
+(defun filter-process-tree (roots predicate)
+  "Return the part of ROOTS around the rows that satisfy PREDICATE.
+A node stays when it, one of its ancestors or one of its descendants matches."
+  (labels ((kept (nodes ancestor-matched-p)
+             (loop for node in nodes
+                   for matched-p = (not (null (funcall predicate
+                                                       (process-tree-node-row node))))
+                   for children = (kept (process-tree-node-children node)
+                                        (or ancestor-matched-p matched-p))
+                   when (or matched-p ancestor-matched-p children)
+                     collect (let ((copy (copy-process-tree-node node)))
+                               (setf (process-tree-node-children copy) children
+                                     (process-tree-node-matched-p copy) matched-p)
+                               copy))))
+    (kept roots nil)))
+
 (defun %process-tree-subtree-rows (node)
   (cons (process-tree-node-row node)
         (mapcan #'%process-tree-subtree-rows
@@ -161,7 +180,8 @@
                           depth
                           (= index last-index)
                           has-children-p
-                          collapsed-p)
+                          collapsed-p
+                          (process-tree-node-matched-p node))
                          entries)
                         (unless collapsed-p
                           (visit-siblings children (1+ depth))))))

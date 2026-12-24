@@ -385,6 +385,7 @@
    (:file "t/app/presentation-network-layout-test")
    (:file "t/app/presentation-screen-config-test")
    (:file "t/app/presentation-process-screen-test")
+   (:file "t/app/presentation-process-rows-test")
    (:file "t/app/presentation-process-sort-layout-test")
    (:file "t/app/presentation-basic-mode-test")
    (:file "t/cli/presentation-cli-test")
