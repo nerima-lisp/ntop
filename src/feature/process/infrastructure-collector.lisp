@@ -39,11 +39,17 @@
     (declare (ignore collector on-value))
     (funcall on-unavailable :unsupported-platform))
 
+  (defun %processes-in-pid-order (processes)
+    (stable-sort (copy-list processes) #'<
+                 :key (lambda (record)
+                        (or (ntop.process.domain:process-record-pid record) -1))))
+
   (defmethod ntop.shared.application:collect-process-sample
       ((collector process-collector) on-sample on-unavailable)
     (read-process-data
      collector
      (lambda (processes signals)
+       (setf processes (%processes-in-pid-order processes))
        (ntop.shared.domain:read-monotonic-time
         (%process-collector-clock collector)
         (lambda (sampled-at)
