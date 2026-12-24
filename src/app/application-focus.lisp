@@ -64,6 +64,4 @@
   (let ((states (ntop.app.domain:app-state-widget-v-states state)))
     (loop for (nil . flag) in *process-panels*
           do (remhash flag states))
-    (when (focused-process-panel state)
-      (setf (ntop.app.domain:app-state-active-dialog state) nil))
     state))

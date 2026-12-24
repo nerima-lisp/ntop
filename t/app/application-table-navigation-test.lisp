@@ -199,10 +199,17 @@
           (cl-weave:expect (%table-session-index session :cpu-legend)
                            :to-equal 2)))
       (cl-weave:expect (%table-session-index session :disks) :to-equal 0)))
-  (cl-weave:it "ignores row keys while Disks shows its graph"
-    (let ((session (%open-table-session :disks)))
-      (%table-session-press session "v" "j")
-      (cl-weave:expect (%table-session-index session :disks) :to-equal 0)))
+  (cl-weave:it-each
+      ((:disks ("v") :disk-io-graph)
+       (:temperature ("v") :temperature-graph)
+       (:temperature ("v" "v") :battery))
+      "ignores row keys while ~A, after ~S, shows ~A"
+      (widget keys view)
+    (let ((session (%open-table-session widget)))
+      (apply #'%table-session-press session keys)
+      (cl-weave:expect (gethash widget (%table-session-states session)) :to-be view)
+      (%table-session-press session "j")
+      (cl-weave:expect (%table-session-index session widget) :to-equal 0)))
   (cl-weave:it-each
       ((nil "L" "H") (t "H" "L"))
       "stops at the CPU list on its side, left list ~A"
