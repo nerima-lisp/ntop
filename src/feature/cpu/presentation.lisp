@@ -196,6 +196,8 @@ The MHz column appears only when it leaves room for labels such as CPU10."
        (nth (mod (getf row :index) (length colors)) colors)))))
 
 (defun %draw-cpu-legend (target rectangle state sample config theme)
+  "Draw the CPU list, or only a message while SAMPLE is NIL.
+The message has no rows, so it leaves the selection in STATE alone."
   (let* ((external-frame-p *cpu-legend-external-frame-p*)
          (inner-height
           (if external-frame-p
@@ -211,10 +213,12 @@ The MHz column appears only when it leaves room for labels such as CPU10."
                             (if external-frame-p 2 0)))
            :height inner-height))
          (width (ntop.ui:rectangle-width inner-rectangle)))
-    (multiple-value-bind (columns rows)
+    (multiple-value-bind (columns all-rows)
         (%cpu-legend-view sample config (max 0 (1- width)))
       (when columns
-        (let* ((title-height 0)
+        (let* ((rows (and sample all-rows))
+               (state (if sample state (ntop.ui:make-table-state)))
+               (title-height 0)
                (header-p (and sample (> (ntop.ui:rectangle-height inner-rectangle) 1)))
                (body-y
                 (+ (ntop.ui:rectangle-y inner-rectangle)
