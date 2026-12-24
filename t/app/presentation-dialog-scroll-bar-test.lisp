@@ -60,8 +60,9 @@
   (cl-weave:it "keeps the whole signal message beside the scroll bar"
     (let ((row (cl-tty-kit:screen-row-string (%dialog-signal-screen 12 20) 1)))
       (cl-weave:expect
-       (not (null (search "│Kill process 'worker' with PID 1? Press ENTER to confirm.▲│" row)))
-       :to-be t)))
+       (not (null (search "Kill process 'worker' with PID 1? Press ENTER to confirm. " row)))
+       :to-be t)
+      (cl-weave:expect (subseq row 78) :to-equal "▲│")))
   (cl-weave:it "draws no signal bar when every choice fits"
     (let ((screen (%dialog-signal-screen 30 3)))
       (cl-weave:expect (find #\█ (cl-tty-kit:screen-to-string screen)) :to-equal nil))))

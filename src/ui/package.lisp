@@ -40,6 +40,7 @@
    #:table-column-hidden-p #:table-column-sortable-p #:table-column-value-function
    #:table-column-layout #:table-column-layout-id #:table-column-layout-x
    #:table-column-layout-width #:measure-table-text #:truncate-table-text #:compute-table-layout
+   #:chart-text-width #:chart-truncate-text #:draw-table-background
    #:cpu-legend-region
    #:cpu-legend-label #:draw-table-text #:table-config #:make-table-config #:table-config-columns
    #:table-config-title #:table-config-show-header-p #:table-config-empty-message

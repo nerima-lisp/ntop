@@ -145,7 +145,7 @@
    (:file "src/feature/process/presentation-search-render")
    (:file "src/feature/process/presentation-sort-menu")
    (:file "src/feature/process/presentation-termination-dialog")
-   (:file "src/feature/process/presentation-termination-error-dialog")
+   (:file "src/feature/process/presentation-termination-dialog-render")
    (:file "src/app/infrastructure-clock")
    ;; WP13: platform collector assembly.
    (:file "src/app/infrastructure-collectors")
@@ -346,6 +346,7 @@
    (:file "t/feature/process/presentation-sort-menu-test")
    (:file "t/feature/process/presentation-termination-dialog-test")
    (:file "t/feature/process/presentation-termination-dialog-render-test")
+   (:file "t/feature/process/presentation-termination-dialog-layout-test")
    (:file "t/app/application-sampler-test")
    (:file "t/app/application-sampler-catch-up-test")
    (:file "t/app/infrastructure-collection-test")

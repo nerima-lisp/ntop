@@ -12,7 +12,12 @@
   process-name
   mode
   error-message
+  pending-digit
   (selection-state (ntop.ui:make-table-state) :type ntop.ui:table-state))
+
+(defun process-termination-dialog-simple-p (state)
+  "Return true when STATE asks yes or no instead of listing signals."
+  (eq (process-termination-dialog-state-mode state) :simple))
 
 (defun %process-termination-mode (config)
   (if (or
@@ -48,6 +53,12 @@
             (ntop.process.domain:process-signal-number right))))
     nil))
 
+(defun %process-signal-label (signal)
+  (let ((name (ntop.process.domain:process-signal-name signal)))
+    (if (and (> (length name) 3) (string= "SIG" name :end2 3))
+        (subseq name 3)
+        name)))
+
 (defun process-termination-dialog-choices (state sample)
   (if (eq (process-termination-dialog-state-mode state) :simple)
       '((:yes . "Yes") (:no . "No"))
@@ -60,7 +71,7 @@
                            "~D: ~A"
                            (ntop.process.domain:process-signal-number
                             signal)
-                           (ntop.process.domain:process-signal-name signal))))
+                           (%process-signal-label signal))))
            (%process-sample-signals sample)))))
 
 (defun open-process-termination-dialog (target-pids process-name
@@ -118,6 +129,7 @@
 (defun move-process-termination-dialog-selection (state sample
                                                         amount
                                                         viewport-height)
+  (setf (process-termination-dialog-state-pending-digit state) nil)
   (let* ((choices (process-termination-dialog-choices state sample))
          (selection
           (process-termination-dialog-state-selection-state state)))
@@ -128,6 +140,7 @@
     state))
 
 (defun select-process-termination-dialog-choice (state sample index)
+  (setf (process-termination-dialog-state-pending-digit state) nil)
   (let ((choices (process-termination-dialog-choices state sample)))
     (if (and (integerp index) (<= 0 index) (< index (length choices)))
         (progn
@@ -137,6 +150,30 @@
             index)
           (values state :selected))
       (values state :unknown-choice))))
+
+(defun %process-termination-choice-number (choice)
+  (let ((value (car choice)))
+    (cond
+      ((eq value :cancel) 0)
+      ((typep value 'ntop.process.domain:process-signal)
+       (ntop.process.domain:process-signal-number value)))))
+
+(defun enter-process-termination-dialog-digit (state sample digit continued-p)
+  "Select the signal numbered DIGIT.
+When CONTINUED-P is true and the digit entered before it makes the number of
+another signal together with DIGIT, select that signal instead."
+  (check-type digit (integer 0 9))
+  (let* ((choices (process-termination-dialog-choices state sample))
+         (pending (and continued-p
+                       (process-termination-dialog-state-pending-digit state))))
+    (flet ((choice-index (number)
+             (position number choices :key #'%process-termination-choice-number)))
+      (let ((combined (and pending (choice-index (+ (* 10 pending) digit)))))
+        (select-process-termination-dialog-choice
+         state sample (or combined (choice-index digit)))
+        (unless combined
+          (setf (process-termination-dialog-state-pending-digit state) digit))
+        state))))
 
 (defun %process-termination-dialog-selected-choice (state sample)
   (nth
@@ -194,7 +231,7 @@
           (ntop.process.application:process-termination-state-target-pids
            (process-termination-dialog-state-termination-state state)))
          (name
-          (ntop.ui:truncate-table-text
+          (ntop.ui:chart-truncate-text
            (process-termination-dialog-state-process-name state)
            20)))
     (if (> (length pids) 1)
@@ -206,265 +243,3 @@
               "Kill process '~A' with PID ~D? Press ENTER to confirm."
               name
               (first pids)))))
-
-(defun %draw-dialog-line (target x y width text role &optional centered-p)
-  (when
-    (plusp width)
-    (let* ((visible (ntop.ui:truncate-table-text text width))
-           (visible-width (ntop.ui:measure-table-text visible))
-           (draw-x
-            (if centered-p (+ x (floor (- width visible-width) 2))
-              x)))
-      (ntop.ui:draw-table-text target draw-x y visible role))))
-
-(defun %draw-process-dialog-frame (target x y width height title)
-  (when
-    (and (>= width 2) (>= height 2))
-    (let ((horizontal (make-string (- width 2) :initial-element #\─)))
-      (%draw-dialog-line target
-                         x
-                         y
-                         width
-                         (format nil "┌~A┐" horizontal)
-                         :normal)
-      (loop
-        for
-        row
-        from
-        (1+ y)
-        below
-        (1- (+ y height))
-        do
-        (%draw-dialog-line target x row 1 "│" :normal)
-        (%draw-dialog-line target (+ x width -1) row 1 "│" :normal))
-      (%draw-dialog-line target
-                         x
-                         (+ y height -1)
-                         width
-                         (format nil "└~A┘" horizontal)
-                         :normal)
-      (%draw-dialog-line target (+ x 1) y (max 0 (- width 2)) title :title)
-      (%draw-dialog-line target
-                         (+ x
-                            (max 1
-                                 (- width
-                                    1
-                                    (ntop.ui:measure-table-text
-                                     " Esc to close "))))
-                         y
-                         (min (ntop.ui:measure-table-text " Esc to close ")
-                              (max 0 (- width 2)))
-                         " Esc to close "
-                         :title))))
-
-(defun %draw-process-termination-choice (target x
-                                                y
-                                                width
-                                                choice
-                                                selected-p)
-  (let ((label (cdr choice)))
-    (%draw-dialog-line target
-                       x
-                       y
-                       width
-                       label
-                       (if selected-p :selected
-                         :normal))))
-
-(defun %process-termination-dialog-width (rectangle state message choices
-                                                    scroll-bar-width)
-  (let* ((width (ntop.ui:rectangle-width rectangle))
-         (longest-choice
-          (loop
-            for
-            choice
-            in
-            choices
-            maximize
-            (ntop.ui:measure-table-text (cdr choice))
-            into
-            longest
-            finally
-            (return (or longest 0))))
-         (content-width
-          (max 12
-               (+ 2 scroll-bar-width (ntop.ui:measure-table-text message))
-               (+ 2 scroll-bar-width longest-choice)
-               (+ 2
-                  (ntop.ui:measure-table-text
-                   (if (eq (process-termination-dialog-state-mode state)
-                           :simple) " Confirm Kill Process "
-                     " Select Signal "))))))
-    (min width 100 content-width)))
-
-(defun %draw-simple-process-termination-choices (target x
-                                                        y
-                                                        width
-                                                        state
-                                                        choices)
-  (let* ((choice-widths
-          (mapcar
-           (lambda
-             (choice)
-             (ntop.ui:measure-table-text (cdr choice)))
-           choices))
-         (gap 3)
-         (total
-          (+ (reduce #'+ choice-widths :initial-value 0)
-             (* gap (max 0 (1- (length choices))))))
-         (start (+ x (max 0 (floor (- width total) 2))))
-         (selected-index
-          (ntop.ui:table-state-selected-index
-           (process-termination-dialog-state-selection-state state)))
-         (areas nil))
-    (loop
-      for
-      choice
-      in
-      choices
-      for
-      index
-      from
-      0
-      for
-      choice-width
-      in
-      choice-widths
-      for
-      visible-width
-      =
-      (min choice-width (max 0 (- (+ x width) start)))
-      do
-      (%draw-process-termination-choice target
-                                        start
-                                        y
-                                        visible-width
-                                        choice
-                                        (= index selected-index))
-      (when
-        (plusp visible-width)
-        (push
-         (ntop.ui:make-clickable-area :rectangle
-                                      (ntop.ui:make-rectangle :x
-                                                              start
-                                                              :y
-                                                              y
-                                                              :width
-                                                              visible-width
-                                                              :height
-                                                              1)
-                                      :action
-                                      :kill-choice
-                                      :value
-                                      index)
-         areas))
-      (incf start (+ choice-width gap)))
-    areas))
-
-(defun %draw-process-termination-dialog (target rectangle state sample)
-  (let* ((choices (process-termination-dialog-choices state sample))
-         (message (%process-termination-message state))
-         (height (ntop.ui:rectangle-height rectangle))
-         (visible-choice-count (min (length choices) (max 0 (- height 3))))
-         (scroll-bar-width
-          (if (and (eq (process-termination-dialog-state-mode state) :signals)
-                   (> (length choices) visible-choice-count))
-              1
-            0))
-         (width
-          (%process-termination-dialog-width rectangle
-                                             state
-                                             message
-                                             choices
-                                             scroll-bar-width))
-         (box-height (+ 3 visible-choice-count))
-         (x
-          (+ (ntop.ui:rectangle-x rectangle)
-             (max 0
-                  (floor (- (ntop.ui:rectangle-width rectangle) width) 2))))
-         (y
-          (+ (ntop.ui:rectangle-y rectangle)
-             (max 0 (floor (- height box-height) 2))))
-         (inner-x (1+ x))
-         (inner-width (max 0 (- width 2)))
-         (text-width (max 0 (- inner-width scroll-bar-width)))
-         (selection-state
-          (process-termination-dialog-state-selection-state state))
-         (selected-index
-          (ntop.ui:table-state-selected-index selection-state))
-         (title
-          (if (eq (process-termination-dialog-state-mode state) :simple)
-              " Confirm Kill Process "
-            " Select Signal "))
-         (areas nil))
-    (when
-      (and (plusp width) (>= height 3))
-      (%draw-process-dialog-frame target x y width box-height title)
-      (%draw-dialog-line target
-                         inner-x
-                         (1+ y)
-                         text-width
-                         message
-                         :normal
-                         t)
-      (if (eq (process-termination-dialog-state-mode state) :simple)
-          (setf
-            areas
-            (%draw-simple-process-termination-choices target
-                                                      inner-x
-                                                      (+ y 2)
-                                                      inner-width
-                                                      state
-                                                      choices))
-        (multiple-value-bind
-          (offset end)
-          (ntop.ui:table-visible-window selection-state
-                                        (length choices)
-                                        visible-choice-count)
-          (loop
-            for
-            index
-            from
-            offset
-            below
-            end
-            for
-            choice
-            in
-            (nthcdr offset choices)
-            for
-            row-y
-            from
-            (+ y 2)
-            do
-            (%draw-process-termination-choice target
-                                              inner-x
-                                              row-y
-                                              text-width
-                                              choice
-                                              (= index selected-index))
-            (push
-             (ntop.ui:make-clickable-area :rectangle
-                                          (ntop.ui:make-rectangle :x
-                                                                  inner-x
-                                                                  :y
-                                                                  row-y
-                                                                  :width
-                                                                  inner-width
-                                                                  :height
-                                                                  1)
-                                          :action
-                                          :kill-choice
-                                          :value
-                                          index)
-             areas))
-          (ntop.ui:draw-scroll-bar
-           target
-           (ntop.ui:make-rectangle :x x
-                                   :y (1+ y)
-                                   :width (max 0 (1- width))
-                                   :height (max 0 (- box-height 2)))
-           (length choices)
-           visible-choice-count
-           (ntop.ui:table-state-selected-index selection-state))))
-      (nreverse areas))))

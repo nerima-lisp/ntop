@@ -105,6 +105,7 @@
    #:open-process-termination-dialog
    #:move-process-termination-dialog-selection
    #:select-process-termination-dialog-choice
-   #:confirm-process-termination-dialog
+   #:confirm-process-termination-dialog #:enter-process-termination-dialog-digit
+   #:process-termination-dialog-page-size #:process-termination-dialog-simple-p
    #:process-termination-dialog-state-error-message
    #:copy-process-termination-dialog-state))

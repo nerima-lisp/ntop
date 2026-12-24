@@ -89,7 +89,7 @@
     (mapcar #'cdr
             (ntop.process.presentation::process-termination-dialog-choices
              dialog sample))
-    :to-equal '("0: Cancel" "2: SIGINT" "9: SIGKILL" "15: SIGTERM"))
+    :to-equal '("0: Cancel" "2: INT" "9: KILL" "15: TERM"))
    (cl-weave:expect
     (ntop.ui:table-state-selected-index
      (ntop.process.presentation::process-termination-dialog-state-selection-state
