@@ -37,11 +37,13 @@
     '((1 . "Running") (2 . "Stopped") (3 . "Waiting")
       (4 . "Uninterruptible") (5 . "Halted"))))
 (defstruct (process-name-record
-            (:constructor make-process-name-record (start-time kernel-name name))
+            (:constructor make-process-name-record
+                (start-time kernel-name name command))
             (:copier nil))
   (start-time nil :read-only t)
   (kernel-name nil :read-only t)
-  (name nil :read-only t))
+  (name nil :read-only t)
+  (command nil :read-only t))
 (defstruct (process-name-cache (:constructor make-process-name-cache ())
                                (:copier nil))
   (records (make-hash-table :test #'eql)))
@@ -67,9 +69,32 @@
                            (length octets))))
         (when (and (not (minusp argument-count)) (< path-start path-end))
           (decode-c-string octets :start path-start :end path-end)))))
+  (defun %darwin-procargs2-command (octets)
+    "Return the arguments in a KERN_PROCARGS2 buffer as btm shows them, or NIL.
+Empty arguments and control characters are dropped and the environment is not read."
+    (check-type octets (vector (unsigned-byte 8)))
+    (when (>= (length octets) 4)
+      (let* ((size (length octets))
+             (path-end (position 0 octets :start 4))
+             (start (and path-end (position-if #'plusp octets :start path-end)))
+             (arguments
+               (loop repeat (decode-little-endian-signed octets :start 0 :end 4)
+                     while (and start (< start size))
+                     for end = (or (position 0 octets :start start) size)
+                     when (< start end)
+                       collect (decode-c-string octets :start start :end end)
+                     do (setf start (1+ end))))
+             (command
+               (remove-if (lambda (character)
+                            (let ((code (char-code character)))
+                              (or (< code #x20) (<= #x7F code #x9F))))
+                          (format nil "~{~A~^ ~}" arguments))))
+        (and (plusp (length command)) command))))
   #+darwin
-  (defun %darwin-procargs2-name (pid)
+  (defun %darwin-procargs2-identity (pid)
+    "Return the executable name and the command line of PID."
     (let ((name nil)
+          (command nil)
           (layout +darwin-process-layout+))
       (sysctl-read-mib
        (list (getf layout :sysctl-kern)
@@ -78,9 +103,10 @@
        (lambda (octets)
          (setf name
                (%darwin-process-path-basename
-                (%darwin-procargs2-executable-path octets))))
+                (%darwin-procargs2-executable-path octets))
+               command (%darwin-procargs2-command octets)))
        (lambda (reason) (declare (ignore reason))))
-      name)))
+      (values name command))))
   (defun decode-darwin-proc-bsdinfo (octets)
   (check-type octets (vector (unsigned-byte 8)))
   (let ((layout +darwin-process-layout+))
@@ -327,28 +353,33 @@
           (%darwin-process-path-basename
            (decode-c-string buffer :start 0 :end end))))))
   (defun %darwin-process-executable-name (pid metadata-name)
-    "Return the name of PID and whether KERN_PROCARGS2 supplied it."
-    (let ((name (%darwin-try (lambda () (%darwin-procargs2-name pid)))))
+    "Return the name of PID, whether KERN_PROCARGS2 supplied it, and its command."
+    (multiple-value-bind (name command)
+        (%darwin-try (lambda () (%darwin-procargs2-identity pid)))
       (if name
-          (values name t)
+          (values name t command)
           (values (or (%darwin-try (lambda () (%darwin-pidpath-name pid)))
                       metadata-name)
                   nil))))
   (defun %darwin-cached-process-name (pid metadata own-p known-records records)
-    "Return the name of PID, reusing KNOWN-RECORDS and storing it in RECORDS."
+    "Return the name and command of PID, reusing KNOWN-RECORDS and filling RECORDS."
     (let ((start-time (getf metadata :start-time-unix-seconds))
           (kernel-name (getf metadata :name))
           (known (gethash pid known-records)))
       (if (and known
                (eql start-time (process-name-record-start-time known))
                (equal kernel-name (process-name-record-kernel-name known)))
-          (process-name-record-name (setf (gethash pid records) known))
-          (multiple-value-bind (name procargs-p)
+          (progn
+            (setf (gethash pid records) known)
+            (values (process-name-record-name known)
+                    (process-name-record-command known)))
+          (multiple-value-bind (name procargs-p command)
               (%darwin-process-executable-name pid kernel-name)
             (when (or procargs-p (not own-p))
               (setf (gethash pid records)
-                    (make-process-name-record start-time kernel-name name)))
-            name)))))
+                    (make-process-name-record
+                     start-time kernel-name name command)))
+            (values name command))))))
   #+darwin
 (defun %darwin-info-decoded (pid flavor size decoder &optional (argument 0))
   (handler-case
@@ -430,25 +461,27 @@
                              (error () nil))))
                (threads (and own-p include-threads-p
                              (%darwin-thread-rows pid timebase-numerator timebase-denominator))))
-          (list :pid (getf metadata :pid)
-                :ppid (getf metadata :ppid)
-                :uid (getf metadata :uid)
-                :ruid ruid
-                :name (%darwin-cached-process-name
-                       pid metadata own-p known-names names)
-                :state (getf metadata :state)
-                :kernel-thread-p (getf metadata :kernel-thread-p)
-                :start-time-unix-seconds
-                (getf metadata :start-time-unix-seconds)
-                :priority (getf metadata :priority)
-                :nice (getf metadata :nice)
-                :cpu-time-ns (getf task :cpu-time-ns)
-                :resident-memory-bytes (getf task :resident-memory-bytes)
-                :virtual-memory-bytes (getf task :virtual-memory-bytes)
-                :read-bytes (getf usage :read-bytes)
-                :write-bytes (getf usage :write-bytes)
-                :command nil
-                :threads threads))))))
+          (multiple-value-bind (name command)
+              (%darwin-cached-process-name
+               pid metadata own-p known-names names)
+            (list :pid (getf metadata :pid)
+                  :ppid (getf metadata :ppid)
+                  :uid (getf metadata :uid)
+                  :ruid ruid
+                  :name name
+                  :state (getf metadata :state)
+                  :kernel-thread-p (getf metadata :kernel-thread-p)
+                  :start-time-unix-seconds
+                  (getf metadata :start-time-unix-seconds)
+                  :priority (getf metadata :priority)
+                  :nice (getf metadata :nice)
+                  :cpu-time-ns (getf task :cpu-time-ns)
+                  :resident-memory-bytes (getf task :resident-memory-bytes)
+                  :virtual-memory-bytes (getf task :virtual-memory-bytes)
+                  :read-bytes (getf usage :read-bytes)
+                  :write-bytes (getf usage :write-bytes)
+                  :command (and own-p command)
+                  :threads threads)))))))
   #+darwin
 (defun read-darwin-process-rows (on-value on-unavailable
                                  &key include-threads-p
