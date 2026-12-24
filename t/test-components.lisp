@@ -108,6 +108,7 @@
  (:file "t/ui/presentation-table-layout-test")
  (:file "t/ui/presentation-input-test")
  (:file "t/ui/presentation-table-test")
+ (:file "t/ui/presentation-table-empty-test")
  (:file "t/ui/presentation-scroll-bar-cells-test")
  (:file "t/ui/presentation-scroll-bar-test")
  (:file "t/shared/domain-history-test")
