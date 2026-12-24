@@ -292,6 +292,7 @@
    (:file "t/e2e/golden-compare-test")
    (:file "t/e2e/measurements-test")
    (:file "t/e2e/n7-test")
+   (:file "t/e2e/pty-resize-test")
    (:file "t/e2e/pty-test")
    (:file "t/e2e/pty-route-test")
    (:file "t/e2e/route-frame-capture-test")
