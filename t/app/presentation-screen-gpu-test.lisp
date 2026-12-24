@@ -179,4 +179,15 @@
    (let ((rows (%gpu-screen-rows 180 50 (list (%gpu-screen-mac-device))
                                  :view :gpu)))
      (cl-weave:expect (%gpu-screen-contains-p title rows) :to-be t)
-     (cl-weave:expect (%gpu-screen-contains-p "┌GPU" rows) :to-be nil))))
+     (cl-weave:expect (%gpu-screen-contains-p "┌GPU" rows) :to-be nil)))
+
+  (cl-weave:it "draws the utilization graph in the top rows of a 100x20 screen"
+    (let ((rows (%gpu-screen-rows 100 20 (list (%gpu-screen-mac-device))
+                                  :view :gpu)))
+      (cl-weave:expect (search "┌ GPU utilization (%) " (first rows)) :to-be 67)
+      (cl-weave:expect (subseq (second rows) 67 73) :to-equal "│100%│")
+      (cl-weave:expect
+       (not (null (find-if (lambda (character)
+                             (< #x2800 (char-code character) #x2900))
+                           (second rows) :start 73)))
+       :to-be t))))

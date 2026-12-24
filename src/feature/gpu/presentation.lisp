@@ -50,7 +50,8 @@
       :width (ntop.ui:rectangle-width rectangle)
       :height (max 0 (1- height)))
      chart-config
-     series)))
+     series
+     :top-rows-p t)))
 
 (defun %draw-gpu-empty-state (target rectangle theme label)
   (let ((width (ntop.ui:rectangle-width rectangle))
