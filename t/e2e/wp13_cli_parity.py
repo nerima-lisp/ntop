@@ -13,7 +13,6 @@ COLUMN_CATALOG = ROOT / "src/app/domain-parity-process.lisp"
 PTY_ROWS, PTY_COLUMNS = 24, 80
 PROCESS_TIMEOUT_SECONDS, PTY_Q_GRACE_SECONDS, PTY_OBSERVATION_SECONDS = 8.0, 5.0, 3.5
 MAX_RETAINED_OUTPUT_BYTES, READ_CHUNK_BYTES = 8192, 65536
-CONFIG_DIFFERENCE_REASON = "Configuration-file handling is outside the CLI parity specification."
 @dataclass
 class CliCase:
     argv: tuple[str, ...]
@@ -116,8 +115,6 @@ def _generated_valid_case(row: list[Any]) -> tuple[int, str]:
     name, value_type = row[0], row[3]
     if value_type == "control":
         return 0, "capture"
-    if value_type == "path":
-        return 2, "config_difference"
     if name == "default_widget_count":
         return 2, "capture"
     if name == "hide_k_threads" and not sys.platform.startswith("linux"):
@@ -193,7 +190,7 @@ def _select_cases(cases: list[CliCase], all_cases: bool) -> list[CliCase]:
     }
     return [case for case in cases
             if "invalid" in case.groups or "explicit" in case.groups
-            or case.argv in focused_tui or case.execution == "config_difference"]
+            or case.argv in focused_tui or os.devnull in case.argv]
 def _run_captured(binary: str, argv: tuple[str, ...]) -> dict[str, Any]:
     result: dict[str, Any] = {"exit_status": None, "timed_out": False,
                               "execution_error": None, "output_channels": {}}
@@ -307,10 +304,9 @@ def _run_tui(binary: str, argv: tuple[str, ...]) -> dict[str, Any]:
         "cleanup_verified": bool(cleanup.get("verified")),
     }
 def _run_case(case: CliCase, ntop: str, btm: str) -> dict[str, Any]:
-    ntop_runner = _run_tui if case.execution == "tui" else _run_captured
-    btm_runner = _run_tui if case.execution == "config_difference" else ntop_runner
-    ntop_result = ntop_runner(ntop, case.argv)
-    btm_result = btm_runner(btm, case.argv)
+    runner = _run_tui if case.execution == "tui" else _run_captured
+    ntop_result = runner(ntop, case.argv)
+    btm_result = runner(btm, case.argv)
     ntop_status = ntop_result["exit_status"]
     btm_status = btm_result["exit_status"]
     status_match = None if None in (ntop_status, btm_status) else ntop_status == btm_status
@@ -323,21 +319,17 @@ def _run_case(case: CliCase, ntop: str, btm: str) -> dict[str, Any]:
             for name in ("stdout", "stderr")
         )
     unexpected: list[str] = []
-    expected_btm_status = 0 if case.execution == "config_difference" else case.expected_status
     for name, result in (("ntop", ntop_result), ("btm", btm_result)):
         if result["execution_error"] is not None:
             unexpected.append(f"{name} execution error")
         if result["timed_out"]:
             unexpected.append(f"{name} timed out")
         status = result["exit_status"]
-        expected_status = case.expected_status if name == "ntop" else expected_btm_status
-        if status != expected_status:
+        if status != case.expected_status:
             detail = "exit status was not observed" if status is None else (
-                f"expected status {expected_status}")
+                f"expected status {case.expected_status}")
             unexpected.append(f"{name} {detail}")
-        is_tui = case.execution == "tui" or (
-            case.execution == "config_difference" and name == "btm")
-        if not is_tui:
+        if case.execution != "tui":
             channels = result["output_channels"]
             if not channels["stdout"]["nonempty"] and not channels["stderr"]["nonempty"]:
                 unexpected.append(f"{name} produced no captured output")
@@ -352,7 +344,6 @@ def _run_case(case: CliCase, ntop: str, btm: str) -> dict[str, Any]:
     return {
         "argv": list(case.argv),
         "expected_status": case.expected_status,
-        "btm_expected_status": expected_btm_status,
         "execution": case.execution,
         "groups": sorted(case.groups),
         "sources": case.sources,
@@ -372,8 +363,7 @@ def _summary(available_cases: list[CliCase], planned_cases: list[CliCase],
         "planned_cases": len(planned_cases),
         "planned_invalid_cases": sum("invalid" in case.groups for case in planned_cases),
         "planned_explicit_cases": sum("explicit" in case.groups for case in planned_cases),
-        "planned_tui_cases": sum(case.execution in ("tui", "config_difference")
-                                 for case in planned_cases),
+        "planned_tui_cases": sum(case.execution == "tui" for case in planned_cases),
         "completed_cases": len(results),
         "passed_cases": sum(result["pass"] for result in results),
         "mismatched_statuses": sum(result["status_match"] is False for result in results),
@@ -405,31 +395,25 @@ def _markdown(report: dict[str, Any]) -> str:
         "",
         "## Cases",
         "",
-        "| # | Args | ntop exp | btm exp | ntop | btm | Draw | Channels | Difference | Result |",
-        "|---|---|---:|---:|---:|---:|---|---|---|---|",
+        "| # | Args | Expected | ntop | btm | Draw | Channels | Result |",
+        "|---|---|---:|---:|---:|---|---|---|",
     ]
     for number, case in enumerate(report["results"], start=1):
         ntop_status = case["ntop"]["exit_status"]
         btm_status = case["btm"]["exit_status"]
         channels = case["output_channels_match"]
         draw = "n/a"
-        if case["execution"] in ("tui", "config_difference"):
-            sides = ("ntop", "btm") if case["execution"] == "tui" else ("btm",)
-            drawn = [name for name in sides if case[name]["screen_drawn"]]
+        if case["execution"] == "tui":
+            drawn = [name for name in ("ntop", "btm") if case[name]["screen_drawn"]]
             draw = "both" if drawn == ["ntop", "btm"] else drawn[0] if drawn else "none"
         args = json.dumps(case["argv"], ensure_ascii=False)
-        difference_reason = (CONFIG_DIFFERENCE_REASON
-                             if case["execution"] == "config_difference" else "n/a")
-        result_label = ("expected difference" if difference_reason != "n/a" and case["pass"]
-                        else "pass" if case["pass"] else "fail")
         lines.append(
             f"| {number:03d} | `{args}` | {case['expected_status']} | "
-            f"{case['btm_expected_status']} | "
             f"{ntop_status if ntop_status is not None else 'n/a'} | "
             f"{btm_status if btm_status is not None else 'n/a'} | "
             f"{draw} | "
             f"{'match' if channels is True else 'mismatch' if channels is False else 'n/a'} | "
-            f"{difference_reason} | {result_label} |"
+            f"{'pass' if case['pass'] else 'fail'} |"
         )
     return "\n".join(lines) + "\n"
 

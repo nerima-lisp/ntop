@@ -284,3 +284,39 @@
                       (cl-weave:expect gc-interval :to-equal (* 16 1024 1024))
                       (cl-weave:expect promotion-delay :to-equal 1000000)
                       (cl-weave:expect captured :to-equal '((0 nil) (0 nil))))))
+
+(defun %config-file-run (contents)
+  (let ((result nil))
+    (host-kit:call-with-temporary-directory
+     (lambda (directory)
+       (let ((pathname (merge-pathnames "bottom.toml" directory)))
+         (with-open-file (stream pathname :direction :output)
+           (write-string contents stream))
+         (multiple-value-bind (status calls)
+             (cli-test-captured-run
+              (list "-C" (sb-ext:native-namestring pathname) "--basic"))
+           (setf result (list status calls (uiop:read-file-string pathname))))))
+     :prefix "ntop-cli-config-file-test-")
+    result))
+
+(cl-weave:describe
+ "configuration file argument"
+ (cl-weave:it
+  "starts with a configuration file that has nothing in it as btm 0.15.0 does"
+  (dolist (contents (list "" (format nil "~C ~C~C~C"
+                                     #\Tab #\Return #\Newline #\Newline)))
+    (cl-weave:expect (%config-file-run contents) :to-equal (list 0 1 contents)))
+  (cl-weave:expect
+   (subseq (multiple-value-list (cli-test-captured-run '("--config" "/dev/null")))
+           0 2)
+   :to-equal '(0 1)))
+ (cl-weave:it
+  "still rejects a configuration file that sets something"
+  (let ((contents (format nil "[flags]~%rate = 1000~%")))
+    (cl-weave:expect (%config-file-run contents) :to-equal (list 2 0 contents))))
+ (cl-weave:it
+  "rejects a directory and a missing path"
+  (dolist (path '("/" "" "/nonexistent-ntop/bottom.toml"))
+    (cl-weave:expect
+     (subseq (multiple-value-list (cli-test-captured-run (list "-C" path))) 0 2)
+     :to-equal '(2 0)))))
