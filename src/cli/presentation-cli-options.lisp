@@ -110,11 +110,20 @@
                     (t (values (list token) :flag))))))
         finally (return (values (list token) :flag))))
 
+(defun %check-long-option-case (token)
+  "Signal an unknown option when the name in TOKEN has an upper-case letter."
+  (let ((name (subseq token 0 (position #\= token))))
+    (when (some #'upper-case-p name)
+      (error 'cl-cli:cli-unknown-option
+             :message (format nil "Unknown option: ~A" name)
+             :option (subseq name 2)))))
+
 (defun %split-option-token (token)
   (cond
     ((or (< (length token) 2) (char/= #\- (char token 0)))
      (values (list token) :unknown))
     ((char/= #\- (char token 1)) (%split-short-cluster token))
+    ((%check-long-option-case token))
     ((find #\= token) (values (list token) :flag))
     (t (values (list token) (%long-option-kind (subseq token 2))))))
 

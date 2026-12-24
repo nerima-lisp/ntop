@@ -42,6 +42,9 @@
                      (("--default_widget_count" "18446744073709551615"
                        "--default_widget_type" "cpu") 0)
                      (("--default_widget_count" "-1" "--default_widget_type" "cpu") 0)
+                     (("--BASIC" "-V") 2) (("--Rate=1s" "-V") 2) (("--HELP") 2)
+                     (("--VERSION") 2) (("-V" "--BASIC") 0) (("--basic" "-V") 0)
+                     (("--rate" "1M" "-V") 0) (("--rate=1M" "-V") 0)
                      (("--") 0))
       "exits for ~S with status ~A"
       (arguments expected)
@@ -64,6 +67,10 @@
     (cl-weave:expect
      (nth-value 4 (cli-test-captured-run '("--retention" "99999999999999999999999")))
      :to-equal (format nil "Error: invalid command-line input.~%")))
+
+  (cl-weave:it "names an option written in capitals as the user typed it"
+    (cl-weave:expect (nth-value 4 (cli-test-captured-run '("--BASIC=1")))
+                     :to-equal (format nil "Unknown option: --BASIC~%")))
 
   (cl-weave:it "prints the version or the help, whichever comes first"
     (cl-weave:expect (nth-value 3 (cli-test-captured-run '("-bV" "-h")))
