@@ -5,32 +5,48 @@
      (:constructor make-help-state
                    (&key (selected-widget :process)
                          (query "")
+                         (cursor-index (length query))
                          (search-active-p nil)
                          (scroll-offset 0)
                          (sectioned-p nil))))
   selected-widget
   query
+  cursor-index
   search-active-p
   scroll-offset
   sectioned-p)
 
-(defun %help-delete-previous-word (query)
-  (let ((end (length query)))
-    (loop while (and (plusp end) (find (char query (1- end)) '(#\Space #\Tab)))
-          do (decf end))
-    (let ((start end))
-      (loop while (and (plusp start)
-                       (not (find (char query (1- start)) '(#\Space #\Tab))))
+(defun %help-previous-word-start (query cursor)
+  "Return where the word before CURSOR in QUERY starts."
+  (flet ((space-before-p (index)
+           (find (char query (1- index)) '(#\Space #\Tab))))
+    (let ((start cursor))
+      (loop while (and (plusp start) (space-before-p start))
             do (decf start))
-      (subseq query 0 start))))
+      (loop while (and (plusp start) (not (space-before-p start)))
+            do (decf start))
+      start)))
 
-(defun %help-query-after-action (query value)
-  (cond
-    ((stringp value) (concatenate 'string query value))
-    ((eq value :clear) "")
-    ((eq value :delete-backward) (subseq query 0 (max 0 (1- (length query)))))
-    ((eq value :delete-word-backward) (%help-delete-previous-word query))
-    (t query)))
+(defun %help-query-after-action (query cursor value)
+  "Return QUERY and its CURSOR after the edit or cursor move VALUE."
+  (let ((end (length query)))
+    (flet ((replace-range (start end text)
+             (values (concatenate 'string (subseq query 0 start) text
+                                  (subseq query end))
+                     (+ start (length text)))))
+      (if (stringp value)
+          (replace-range cursor cursor value)
+          (case value
+            (:clear (values "" 0))
+            (:delete-backward (replace-range (max 0 (1- cursor)) cursor ""))
+            (:delete-forward (replace-range cursor (min end (1+ cursor)) ""))
+            (:delete-word-backward
+             (replace-range (%help-previous-word-start query cursor) cursor ""))
+            (:cursor-start (values query 0))
+            (:cursor-end (values query end))
+            (:left (values query (max 0 (1- cursor))))
+            (:right (values query (min end (1+ cursor))))
+            (otherwise (values query cursor)))))))
 
 (defun %help-scroll-offset-after-action
     (state offset value page-size line-width)
@@ -66,22 +82,26 @@
   (let* ((kind (ntop.app.domain:app-action-kind action))
          (value (ntop.app.domain:app-action-value action))
          (query (help-state-query state))
+         (cursor-index (help-state-cursor-index state))
          (search-active-p (help-state-search-active-p state))
          (scroll-offset (help-state-scroll-offset state))
          (selected-widget (help-state-selected-widget state))
          (sectioned-p (help-state-sectioned-p state)))
     (cond
-      ((eq kind :search)
-       (cond
-         ((eq value :help)
-          (setf search-active-p t))
-         ((eq value :submit)
-          (setf search-active-p nil))
-         (t
-          (let ((next-query (%help-query-after-action query value)))
-            (unless (string= query next-query)
-              (setf scroll-offset 0))
-            (setf query next-query)))))
+      ((and (eq kind :search) (eq value :help))
+       (setf search-active-p t))
+      ((and (eq kind :search) (eq value :submit))
+       (setf search-active-p nil))
+      ((or (eq kind :search)
+           (and (eq kind :navigation)
+                search-active-p
+                (member value '(:left :right))))
+       (multiple-value-bind (next-query next-cursor)
+           (%help-query-after-action query cursor-index value)
+         (unless (string= query next-query)
+           (setf scroll-offset 0))
+         (setf query next-query
+               cursor-index next-cursor)))
       ((eq kind :navigation)
        (when (%help-action-section-number value)
          (setf sectioned-p t))
@@ -90,6 +110,7 @@
               state scroll-offset value page-size line-width))))
     (make-help-state :selected-widget selected-widget
                      :query query
+                     :cursor-index cursor-index
                      :search-active-p search-active-p
                      :scroll-offset scroll-offset
                      :sectioned-p sectioned-p)))
@@ -238,36 +259,28 @@
 
 (defun %help-draw-search-line
     (target x y width state title-style text-style selected-style)
-  (when (plusp width)
-    (let* ((query (help-state-query state))
-           (prefix "Search: ")
-           (prefix-width (min width (length prefix)))
-           (visible (ntop.ui:truncate-table-text
-                     query
-                     (max 0 (- width prefix-width 1))))
-           (query-width (ntop.ui:measure-table-text visible))
-           (cursor-x (+ x prefix-width query-width)))
-      (%help-write target x y (subseq prefix 0 prefix-width) title-style)
-      (%help-write target (+ x prefix-width) y visible text-style)
-      (when (< cursor-x (+ x width))
-        (%help-write target cursor-x y " " selected-style))
-      (let ((column (1+ cursor-x)))
-        (when (zerop (length query))
-          (when (< column (+ x width))
-            (%help-write target column y " " text-style))
-          (incf column)
-          (let* ((hint (ntop.ui:truncate-table-text
-                        "Type to search, Esc to close"
-                        (max 0 (- width (- column x)))))
-                 (hint-width (ntop.ui:measure-table-text hint)))
-            (%help-write target column y hint (append text-style '(:dim)))
-            (incf column hint-width)))
-        (%help-write target
-                     column
-                     y
-                     (make-string (max 0 (- width (- column x)))
-                                  :initial-element #\Space)
-                     text-style)))))
+  "Draw the query from its start and clip it at WIDTH, even past the cursor."
+  (let* ((query (help-state-query state))
+         (cursor (help-state-cursor-index state))
+         (limit (+ x width))
+         (column x))
+    (flet ((put (text style)
+             (loop for character across text
+                   for next = (+ column (cl-tty-kit:char-width character))
+                   while (<= next limit)
+                   do (%help-write target column y (string character) style)
+                      (setf column next))))
+      (put "Search: " title-style)
+      (put (subseq query 0 cursor) text-style)
+      (cond ((< cursor (length query))
+             (put (string (char query cursor)) selected-style)
+             (put (subseq query (1+ cursor)) text-style))
+            (t (put " " selected-style)))
+      (when (string= query "")
+        (put " " text-style)
+        (put "Type to search, Esc to close" (append text-style '(:dim))))
+      (put (make-string (max 0 (- limit column)) :initial-element #\Space)
+           text-style))))
 
 (ntop.ui:define-widget :help
                        (target rectangle state config series)
