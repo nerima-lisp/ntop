@@ -57,40 +57,17 @@
         (incf end))
       (values start end used))))
 
-(defun %process-search-query-style (state theme start end index)
-  (cond
-    ((and (process-search-field-state-focused-p state)
-          (= index (process-search-field-state-cursor-index state)))
-     (ntop.ui:presentation-theme-style
-       theme
-       :selected-text))
-    ((and (>= index start) (< index end))
-     (ntop.ui:presentation-theme-style
-       theme
-       :invalid-query))
-    (t
-     (ntop.ui:presentation-theme-style
-       theme
-       :text))))
+(defun %process-search-query-style (state theme index)
+  (ntop.ui:presentation-theme-style
+   theme
+   (if (and (process-search-field-state-focused-p state)
+            (= index (process-search-field-state-cursor-index state)))
+       :selected-text
+       :text)))
 
 (defun %process-search-write-query (target x y width state theme)
   (let* ((query (%process-search-query state))
-         (error
-          (ntop.process.application:process-search-state-syntax-error
-           (process-search-field-state-application-state state)))
          (cursor (process-search-field-state-cursor-index state))
-         (error-start
-          (if error
-              (min (length query)
-                   (ntop.process.domain:process-search-syntax-error-start-offset
-                    error))
-            -1))
-         (error-end
-          (if error
-              (min (length query)
-                   (ntop.process.domain:process-search-syntax-error-end-offset
-                    error))
-            -1))
          (prefix
           (cond
             ((>= width 4) "> ")
@@ -131,11 +108,7 @@
         for
         style
         =
-        (%process-search-query-style state
-                                     theme
-                                     error-start
-                                     error-end
-                                     index)
+        (%process-search-query-style state theme index)
         do
         (cl-tty-kit:screen-write-string target
                                         query-x
