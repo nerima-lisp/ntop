@@ -308,8 +308,9 @@
                (list "--default-widget-type" "proc"
                      "--default-widget-count" "1"))))
        (otherwise nil))
-     (when (and (eq (route-kind route) :mouse)
-                (string-equal context "basic-mode arrows"))
+     (when (or (string-equal context "basic memory")
+               (and (eq (route-kind route) :mouse)
+                    (string-equal context "basic-mode arrows")))
        (list "--basic"))
      (when (and (eq (route-kind route) :flag)
                 (string= flag "expanded"))

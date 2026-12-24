@@ -153,6 +153,12 @@
                               (append legend-series gpu-legend-series)
                               legend-series)))))))
 
+(defun %memory-gauge-label (used total percent-p)
+  (cond
+    ((not percent-p) (ntop.ui:format-memory-fraction used total))
+    ((zerop total) (ntop.ui:format-memory-percentage 0 1))
+    (t (ntop.ui:format-memory-percentage used total))))
+
 (defun %draw-memory-gauge (target rectangle series theme)
   (let ((row-index 0))
     (dolist (entry '((:ram-used-bytes :ram-total-bytes "RAM" :ram)
@@ -180,7 +186,7 @@
               :height 1)
              used
              total
-             (ntop.ui:format-memory-fraction used total)
+             (%memory-gauge-label used total (getf series :percent-p))
              (ntop.ui:presentation-theme-style theme role)
              label)
             (incf row-index)))))

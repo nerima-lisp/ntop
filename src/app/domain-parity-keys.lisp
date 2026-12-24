@@ -201,9 +201,9 @@
                        "Resets graph zoom."
                        ("src/app.rs:1195-1197; src/app.rs:2042-2045"))
    ("Toggle memory values" ("%")
-                           ("process table")
+                           ("process table" "basic memory")
                            "Toggles memory values/percentages."
-                           ("src/app.rs:1240"))
+                           ("src/app.rs:422-437" "src/app.rs:1240"))
    ("Toggle kernel threads" ("z")
                             ("process table")
                             "Toggles kernel-thread visibility on Linux."

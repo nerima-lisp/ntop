@@ -261,6 +261,15 @@
                         (cl-weave:expect (symbol-value name) :to-equal rows)))))
 
 (cl-weave:describe "keymap context routing and search text"
+  (cl-weave:it-each
+      ((:memory t nil t) (:memory nil nil nil) (:cpu t nil nil) (:memory t :help nil))
+      "routes % to basic memory for ~A, basic ~A, dialog ~A: ~A"
+      (widget basic-p dialog expected)
+    (cl-weave:expect
+     (ntop.app.application::keymap-context-matches-p
+      "basic memory" (ntop.app.domain:make-input-context
+                      :selected-widget widget :basic-mode-p basic-p :active-dialog dialog))
+     :to-be expected))
                    (cl-weave:it
                     "routes G to the last row in table and help contexts and to now in graphs"
                     (let* ((last-row-entry

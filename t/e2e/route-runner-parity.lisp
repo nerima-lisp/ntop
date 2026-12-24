@@ -67,6 +67,14 @@
             (criterion-projections-equal-p
              (project-criterion-grid initial) (car (last projections)))))
       (t t))))
+(defun %route-basic-memory-text (grid)
+  "Return the row of GRID that holds the RAM gauge of the basic layout."
+  (and grid
+       (loop for row below (grid-height grid)
+             for text = (criterion-row-text grid row)
+             when (search "RAM[" text)
+               return text)))
+
 (defun %route-action-state-default-p (route mode subcase side side-name)
   (let* ((action (route-action route))
          (before (getf side :initial-projection)) (after (getf side :projection))
@@ -125,6 +133,14 @@
             (and (some (lambda (row) (search "Name(n)" row)) old)
                  (notany (lambda (row) (search "Name(n)" row)) headers)
                  (some (lambda (row) (search "Command(n)" row)) headers))))
+         ((and (string= action "Toggle memory values")
+               (string-equal (or (getf subcase :context) "") "basic memory"))
+          (let ((before (%route-basic-memory-text initial))
+                (after (%route-basic-memory-text grid)))
+            (and before after
+                 (search "iB/" before)
+                 (not (search "iB/" after))
+                 (search "%" after))))
          ((string= action "Toggle memory values")
           (if (or (%route-widget-no-data-p initial "Processes")
                   (%route-widget-no-data-p grid "Processes"))

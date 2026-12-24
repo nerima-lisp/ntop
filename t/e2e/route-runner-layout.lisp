@@ -78,7 +78,8 @@
 
 (defun %route-widget-type (context)
   (cond
-    ((member context '("Memory" "memory widget") :test #'string-equal) "mem")
+    ((member context '("Memory" "memory widget" "basic memory")
+             :test #'string-equal) "mem")
     ((member context '("Temperatures" "temperature table")
              :test #'string-equal) "temp")
     ((member context '("Disks" "disk table") :test #'string-equal) "disk")

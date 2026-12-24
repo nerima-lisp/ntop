@@ -23,6 +23,67 @@
             collect (subseq text 0 3))))
 
 (cl-weave:describe "Basic mode like btm 0.15.0"
+  (cl-weave:it "switches every memory gauge between amounts and percentages with %"
+    (let ((session (%open-table-session :process :basic-p t :columns 80 :rows 24)))
+      (funcall (ntop.app.application:application-composition-on-snapshot
+                (%table-session-composition session))
+               (ntop.app.domain:make-collection-snapshot
+                :sampled-at 4d0
+                :memory-sample
+                (ntop.memory.domain:make-memory-sample
+                 :sampled-at 4d0
+                 :ram-used-bytes 2147483648 :ram-total-bytes 8589934592
+                 :swap-used-bytes 1073741824 :swap-total-bytes 2147483648
+                 :cache-used-bytes 0 :cache-total-bytes 8589934592)))
+      (%table-session-focus session :memory)
+      (flet ((gauges ()
+               (loop for name in '("RAM" "SWP" "CHE")
+                     collect (multiple-value-bind (x y)
+                                 (%table-session-find-text session :memory name)
+                               (string-trim
+                                " │"
+                                (subseq (cl-tty-kit:screen-row-string
+                                         (%table-session-screen session) y)
+                                        x 40)))))
+             (ends-with-p (text end)
+               (and (>= (length text) (length end))
+                    (string= end text :start2 (- (length text) (length end)))))
+             (bars (texts)
+               (mapcar (lambda (text) (count #\| text)) texts)))
+        (let ((amounts (gauges)))
+          (cl-weave:expect
+           (mapcar #'ends-with-p amounts
+                   '("2.0GiB/8.0GiB]" "1.0GiB/2.0GiB]" "0.0GiB/8.0GiB]"))
+           :to-equal '(t t t))
+          (%table-session-press session "%")
+          (cl-weave:expect
+           (mapcar #'ends-with-p (gauges) '(" 25%]" " 50%]" "  0%]"))
+           :to-equal '(t t t))
+          (cl-weave:expect (bars (gauges)) :to-equal (bars amounts))
+          (%table-session-press session "%")
+          (cl-weave:expect (gauges) :to-equal amounts)))))
+  (cl-weave:it-each
+      ((:cpu) (:network) (:process))
+      "keeps the memory amounts when % is pressed on ~A"
+      (widget)
+    (let ((session (%open-table-session :process :basic-p t :columns 80 :rows 24)))
+      (%table-session-focus session widget)
+      (%table-session-press session "%")
+      (cl-weave:expect
+       (not (null (%table-session-find-text session :memory "GiB/8.0GiB")))
+       :to-be t)
+      (cl-weave:expect
+       (not (null (%table-session-find-text session :process "Mem(m)")))
+       :to-be (eq widget :process))))
+  (cl-weave:it "shows 0% before the first memory sample"
+    (let ((screen (cl-tty-kit:make-screen 40 1)))
+      (ntop.ui:draw-widget
+       :memory screen (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 1)
+       nil (ntop.shared.application:make-application-config :basic-p t)
+       (list :percent-p t))
+      (cl-weave:expect
+       (not (null (search "  0%]" (cl-tty-kit:screen-row-string screen 0))))
+       :to-be t)))
   (cl-weave:it "draws the swap gauge only when the machine has swap"
     (cl-weave:expect (%basic-memory-lines 0 0) :to-equal '("RAM"))
     (cl-weave:expect (%basic-memory-lines 0 2048) :to-equal '("RAM" "SWP")))

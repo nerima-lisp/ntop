@@ -110,4 +110,6 @@
        (%process-direct-sort-action state action config snapshot))
       ((%process-display-action composition state action)
        t)
+      ((%basic-memory-action state config action)
+       t)
       (t nil))))

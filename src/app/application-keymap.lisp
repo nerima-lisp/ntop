@@ -102,6 +102,8 @@
                       :test (function eq))))
         ((string= name "basic-mode arrows")
          (and basic-p (normal-context-p)))
+        ((string= name "basic memory")
+         (and basic-p (normal-context-p) (eq widget :memory)))
         ((string= name "expanded widget") (normal-context-p))
         ((dialog-context-p) t)
         ((and (normal-context-p) widget (widget-context-p)) t)

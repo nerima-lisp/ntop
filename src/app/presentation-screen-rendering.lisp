@@ -32,8 +32,12 @@
     (:memory
      (values (%screen-state-for-widget state :memory)
              config
-             (%screen-memory-series (%screen-series series-by-widget :memory)
-                                    snapshot)))
+             (list* :percent-p
+                    (gethash :basic-memory-percent-p
+                             (ntop.app.domain:app-state-widget-v-states state))
+                    (%screen-memory-series
+                     (%screen-series series-by-widget :memory)
+                     snapshot))))
     (:gpu
      (let* ((series (copy-list (%screen-series series-by-widget :gpu)))
             (unavailability-reason

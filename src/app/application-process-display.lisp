@@ -99,6 +99,20 @@
                 (store (ntop.process.domain:process-display-toggle-kernel-threads
                         (shown-process-display state config))))))))))))
 
+(defun %basic-memory-action (state config action)
+  "Switch the basic memory gauges between amounts and percentages.
+Return true when ACTION asks for it."
+  (let ((states (ntop.app.domain:app-state-widget-v-states state)))
+    (when (and (eq (ntop.app.domain:app-action-kind action)
+                   :set-process-display-mode)
+               (eq (ntop.app.domain:app-action-value action) :memory-values)
+               (null (ntop.app.domain:app-state-active-dialog state))
+               (basic-layout-p state config)
+               (eq (ntop.app.presentation::%screen-basic-focus state) :memory))
+      (setf (gethash :basic-memory-percent-p states)
+            (not (gethash :basic-memory-percent-p states)))
+      t)))
+
 (defun %toggle-clicked-process-branch (state config table row)
   "Toggle the branch at ROW when it is the selected row of a process tree."
   (let ((table-state (gethash :process

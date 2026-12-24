@@ -469,3 +469,28 @@
      (cl-weave:expect passed :to-be t)
      (cl-weave:expect actual :to-equal "Scroll down")
      (cl-weave:expect cause :to-equal nil)))))
+(cl-weave:describe "basic memory route"
+ (cl-weave:it "opens basic mode on the memory section for its percentage key"
+  (let* ((route
+           (find "Toggle memory values" (ntop.e2e::route-catalog)
+                 :key #'ntop.e2e::route-action :test #'equal))
+         (subcase
+           (find "basic memory" (ntop.e2e::%route-subcases-expanded route)
+                 :key (lambda (entry) (getf entry :context)) :test #'equal)))
+    (cl-weave:expect
+     (ntop.e2e::%route-base-arguments
+      "ntop" #p"/tmp/route.toml" route subcase "/tmp")
+     :to-equal '("--basic" "--default-widget-type" "mem"
+                 "--default-widget-count" "1"))
+    (flet ((state-p (before after)
+             (let ((initial (criterion-test-grid 12 40 ""))
+                   (grid (criterion-test-grid 12 40 "")))
+               (criterion-test-write initial 3 1 "0" before)
+               (criterion-test-write grid 3 1 "0" after)
+               (and (ntop.e2e::%route-action-state-p
+                     route "paired" subcase
+                     (list :initial-grid initial :grid grid) :candidate)
+                    t))))
+      (cl-weave:expect (state-p "RAM[|| 2.0GiB/8.0GiB]" "RAM[||  25%]") :to-be t)
+      (cl-weave:expect (state-p "RAM[|| 2.0GiB/8.0GiB]" "RAM[|| 2.0GiB/8.0GiB]")
+                       :to-be nil)))))
