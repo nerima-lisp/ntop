@@ -120,7 +120,16 @@
         (cl-weave:expect
          (not (null (search "No data" (cl-tty-kit:screen-to-string empty-screen))))
          :to-be
-         t))))
+         t)))
+  (cl-weave:it-each ((1 "N") (5 "No da") (6 "No dat") (7 "No data"))
+      "cuts the empty CPU text to ~A columns"
+      (width expected)
+    (let ((screen (cl-tty-kit:make-screen width 1)))
+      (ntop.cpu.presentation::%draw-cpu-empty
+       screen (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 1)
+       "default")
+      (cl-weave:expect
+       (cl-tty-kit:screen-row-string screen 0) :to-equal expected))))
 
 (cl-weave:describe "CPU list usage rounding"
   (cl-weave:it-each
