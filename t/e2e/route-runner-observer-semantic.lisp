@@ -448,6 +448,7 @@
                 ((string-equal context "expanded widget")
                  (and (search "Esc to go back" before :test (function char-equal))
                       (not (search "Esc to go back" after :test (function char-equal)))
+                      (not (%route-modal-visible-p after-grid))
                       (every
                        (lambda (label) (search label after :test (function char-equal)))
                        (quote ("CPU" "Memory" "Network")))))
