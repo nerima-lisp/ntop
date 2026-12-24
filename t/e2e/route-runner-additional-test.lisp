@@ -274,3 +274,99 @@
            (ntop.e2e::%route-wait-owned-dialog nil #() 12 80 12345)
            (cl-weave:expect seen :to-be t))
       (setf (symbol-function symbol) original)))))
+
+(defun %route-leftover-test-grid (&rest overlay)
+  (apply #'%route-context-test-grid
+         (append (list "┌ CPU ─┐" "┌ Memory ─┐" "┌ Network ─┐") overlay)))
+
+(defun %route-close-dialog-side-passed (after)
+  "Run the owned kill dialog side up to Escape and judge it against AFTER."
+  (let* ((closed nil)
+         (stubs
+          (list
+           (cons "%ROUTE-BASE-ARGUMENTS" (constantly nil))
+           (cons "%ROUTE-PROCESS-DATA-REQUIRED-P" (constantly nil))
+           (cons "LAUNCH-E2E-PROCESS"
+                 (constantly (ntop.e2e::%make-e2e-session nil nil nil nil 0 0 1d0)))
+           (cons "PTY-SEND-INPUT" (constantly nil))
+           (cons "%ROUTE-CHILD-CAPTURE-FRAME"
+                 (lambda (session raw &rest arguments)
+                   (declare (ignore session arguments))
+                   (values raw nil nil)))
+           (cons "%ROUTE-WAIT-OWNED-MARKER-ROW"
+                 (lambda (session raw &rest arguments)
+                   (declare (ignore session arguments))
+                   (values :ready "" raw)))
+           (cons "%ROUTE-WAIT-OWNED-DIALOG"
+                 (lambda (session raw &rest arguments)
+                   (declare (ignore session arguments))
+                   (values :ready "" raw)))
+           (cons "%ROUTE-SEND-ACTION-INPUTS"
+                 (lambda (session inputs raw &rest arguments)
+                   (declare (ignore session inputs arguments))
+                   (setf closed t)
+                   (values t raw)))
+           (cons "%ROUTE-GRID" (lambda (&rest arguments)
+                                 (declare (ignore arguments))
+                                 after))
+           (cons "%ROUTE-OWNED-MARKER-ROW-P" (constantly t))
+           (cons "%ROUTE-OWNED-DIALOG-PID-MATCHES-P"
+                 (lambda (&rest arguments)
+                   (declare (ignore arguments))
+                   (not closed)))
+           (cons "CLOSE-E2E-SESSION" (constantly nil))
+           (cons "%ROUTE-WRITE-ANSI" (constantly "evidence"))))
+         (symbols (mapcar (lambda (stub) (find-symbol (car stub) "NTOP.E2E")) stubs))
+         (originals (mapcar #'symbol-function symbols)))
+    (unwind-protect
+         (progn
+           (loop for symbol in symbols
+                 for stub in stubs
+                 do (setf (symbol-function symbol) (cdr stub)))
+           (let ((route
+                  (find "key-36" (ntop.e2e::route-catalog)
+                        :key (function ntop.e2e::route-id)
+                        :test (function string=))))
+             (getf (ntop.e2e::%route-run-sleep-child-side
+                    "btm" route (nth 3 (ntop.e2e::%route-subcases-expanded route))
+                    "leftover" 12 80 250 1 nil nil)
+                   :passed)))
+      (loop for symbol in symbols
+            for original in originals
+            do (setf (symbol-function symbol) original)))))
+
+(cl-weave:describe
+ "screen left after Escape"
+ (cl-weave:it
+  "fails the owned kill dialog subcase unless the dashboard returns alone"
+  (cl-weave:expect
+   (mapcar #'%route-close-dialog-side-passed
+           (list (%route-leftover-test-grid)
+                 (%route-context-test-grid)
+                 (%route-leftover-test-grid "Help    Esc to close")
+                 (%route-leftover-test-grid "Sort By")))
+   :to-equal (list t nil nil nil)))
+ (cl-weave:it
+  "fails the expanded widget subcase while a dialog or sort list remains"
+  (let* ((route
+          (find "key-36" (ntop.e2e::route-catalog)
+                :key (function ntop.e2e::route-id)
+                :test (function string=)))
+         (subcase (nth 4 (ntop.e2e::%route-subcases-expanded route)))
+         (before (%route-context-test-grid "Processes  Esc to go back")))
+    (flet ((side (grid)
+             (list :grid grid :initial-grid before
+                   :projection (ntop.e2e:project-criterion-grid grid)
+                   :initial-projection (ntop.e2e:project-criterion-grid before))))
+      (flet ((passed (reference candidate)
+               (values (ntop.e2e::%route-all-expected-actual
+                        route "ntop" subcase (side reference) (side candidate)))))
+        (let ((clean (%route-leftover-test-grid))
+              (dialog (%route-leftover-test-grid "Select Signal"))
+              (sort (%route-leftover-test-grid "Sort By")))
+          (cl-weave:expect
+           (list (passed clean clean)
+                 (passed clean dialog)
+                 (passed clean sort)
+                 (passed dialog dialog))
+           :to-equal (list t nil nil nil))))))))

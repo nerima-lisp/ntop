@@ -197,6 +197,18 @@
         (write-char (cell-character (grid-cell-at grid row column)) stream))
       (terpri stream))))
 
+(defun %route-modal-visible-p (grid)
+  (let ((text (%route-grid-text grid)))
+    (some (lambda (marker) (search marker text :test (function char-equal)))
+          (quote ("Esc to close" "Sort By" "Select Signal"
+                  "Confirm Kill Process")))))
+
+(defun %route-dashboard-without-modal-p (grid)
+  (let ((text (%route-grid-text grid)))
+    (and (every (lambda (title) (search title text :test (function char-equal)))
+                (quote ("┌ CPU" "┌ Memory" "┌ Network")))
+         (not (%route-modal-visible-p grid)))))
+
 (defun %route-projection-first-difference (left right)
   (when (and left right (not (criterion-projections-equal-p left right)))
     (let ((left-cells (aref left 2))
