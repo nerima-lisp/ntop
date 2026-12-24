@@ -112,12 +112,12 @@
     (:process-table
      (let* ((sort-state (%screen-process-sort-state config state))
             (rows
-             (%screen-process-rows snapshot
-                                   state
-                                   config
-                                   sort-state
-                                   (%screen-series series-by-widget :process)
-                                   current-time-unix-seconds)))
+             (%screen-draw-process-rows snapshot
+                                        state
+                                        config
+                                        sort-state
+                                        (%screen-series series-by-widget :process)
+                                        current-time-unix-seconds)))
        (multiple-value-bind (table-state table-config)
            (%screen-process-widget-config
             snapshot state config
