@@ -121,6 +121,20 @@
             sort-state)
          (values table-state table-config rows))))))
 
+(defun %screen-old-network-legend-frames (rectangle selected-p)
+  (let* ((height (ntop.ui:rectangle-height rectangle))
+         (graph-height (max 0 (- height 4))))
+    (loop for (y-offset frame-height)
+            in (list (list 0 graph-height)
+                     (list graph-height (- height graph-height)))
+          collect (list (ntop.ui:make-rectangle
+                         :x (ntop.ui:rectangle-x rectangle)
+                         :y (+ (ntop.ui:rectangle-y rectangle) y-offset)
+                         :width (ntop.ui:rectangle-width rectangle)
+                         :height frame-height)
+                        selected-p
+                        nil))))
+
 (defun %screen-draw-widget (target widget
                                    rectangle
                                    selected-p
@@ -184,15 +198,7 @@
                  (list (list (third sort-layout) body-selected-p
                              basic-table-frame-p)))))
              (old-network-legend-p
-              (list
-               (list
-                (ntop.ui:make-rectangle
-                 :x (ntop.ui:rectangle-x rectangle)
-                 :y (ntop.ui:rectangle-y rectangle)
-                 :width (ntop.ui:rectangle-width rectangle)
-                 :height (max 0 (- (ntop.ui:rectangle-height rectangle) 4)))
-                body-selected-p
-                nil)))
+              (%screen-old-network-legend-frames rectangle body-selected-p))
              ((or (not basic-p) basic-table-frame-p)
               (list (list body-rectangle body-selected-p basic-table-frame-p)))
              (t nil)))

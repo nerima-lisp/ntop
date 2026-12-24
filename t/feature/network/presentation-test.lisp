@@ -209,7 +209,7 @@
     (let* ((snapshot (cl-tty-kit:screen-to-string screen))
            (chart-config
              (ntop.network.presentation::%network-chart-config
-              (ntop.network.presentation::%network-chart-rectangle rectangle config)
+              rectangle
               (aref samples 1) 16000d0 config)))
       (cl-weave:expect
        (list (not (null (search "RX Pkts" snapshot)))

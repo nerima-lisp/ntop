@@ -45,11 +45,14 @@
                                      :byte)
                                (%draw-network-basic target rectangle latest previous baseline
                                                     basic-config))
-                           (let* ((chart-area (%network-content-rectangle rectangle))
-                                  (chart-rectangle (%network-chart-rectangle chart-area config))
+                           (let* ((graph-rectangle
+                                   (%network-graph-rectangle rectangle config))
+                                  (chart-rectangle
+                                   (%network-content-rectangle graph-rectangle))
                                   (chart-config
-                                   (%network-chart-config rectangle latest maximum config)))
-                             (%draw-network-title target rectangle " Network " theme)
+                                   (%network-chart-config graph-rectangle latest maximum
+                                                          config)))
+                             (%draw-network-title target graph-rectangle " Network " theme)
                              (ntop.ui:draw-time-chart target
                                                       chart-rectangle
                                                       chart-config
@@ -57,7 +60,7 @@
                              (when (%network-old-legend-p config)
                                (%draw-network-old-legend target
                                                          (%network-old-legend-rectangle
-                                                          chart-area)
+                                                          rectangle)
                                                          latest
                                                          previous
                                                          baseline
@@ -287,26 +290,30 @@
                        (ntop.ui:rectangle-width rectangle)
                        (ntop.ui:presentation-theme-style theme :widget-title)))
 
-(defun %network-chart-rectangle (rectangle config)
+(defun %network-graph-rectangle (rectangle config)
+  "Return the title and graph area, inside its own frame when RECTANGLE holds two."
   (if (%network-old-legend-p config)
       (ntop.ui:make-rectangle :x
-                              (ntop.ui:rectangle-x rectangle)
+                              (1+ (ntop.ui:rectangle-x rectangle))
                               :y
                               (ntop.ui:rectangle-y rectangle)
                               :width
-                              (ntop.ui:rectangle-width rectangle)
+                              (max 0 (- (ntop.ui:rectangle-width rectangle) 2))
                               :height
-                              (max 0 (- (ntop.ui:rectangle-height rectangle) 4)))
+                              (let ((height (ntop.ui:rectangle-height rectangle)))
+                                (max 0 (min (- height 4) (max 1 (- height 5))))))
       rectangle))
 
 (defun %network-old-legend-rectangle (rectangle)
-  (let ((height (min 4 (ntop.ui:rectangle-height rectangle))))
+  "Return the area inside the legend frame that fills the last four rows."
+  (let ((height (ntop.ui:rectangle-height rectangle)))
     (ntop.ui:make-rectangle :x
-                            (ntop.ui:rectangle-x rectangle)
+                            (1+ (ntop.ui:rectangle-x rectangle))
                             :y
                             (+ (ntop.ui:rectangle-y rectangle)
-                               (- (ntop.ui:rectangle-height rectangle) height))
+                               (max 0 (- height 4))
+                               1)
                             :width
-                            (ntop.ui:rectangle-width rectangle)
+                            (max 0 (- (ntop.ui:rectangle-width rectangle) 2))
                             :height
-                            height)))
+                            (max 0 (- (min height 4) 2)))))
