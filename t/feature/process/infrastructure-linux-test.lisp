@@ -99,7 +99,8 @@
          (floor (* 9 1000000000)
                 (ntop.process.infrastructure::%linux-process-clock-ticks-per-second)))
         (cl-weave:expect (ntop.process.domain:process-record-command partial)
-                         :to-be-null)
+                         :to-equal
+                         "partial worker")
         (cl-weave:expect (ntop.process.domain:process-record-read-bytes partial)
                          :to-be-null)
         (cl-weave:expect
@@ -442,6 +443,19 @@
       (cl-weave:expect
        (ntop.process.domain:process-record-name (first (%linux-btm-records root)))
        :to-equal name)))
+  (cl-weave:it-each
+      ((t "[kworker/0:1]") (nil "kworker/0:1"))
+      "with a readable cmdline ~S shows an argumentless process as ~A"
+      (readable-p command)
+    (%with-linux-btm-root (root)
+      (%linux-btm-process root 7 "kworker/0:1")
+      (unless readable-p
+        (delete-file (merge-pathnames "proc/7/cmdline" root)))
+      (let ((record (first (%linux-btm-records root))))
+        (cl-weave:expect
+         (list (ntop.process.domain:process-record-name record)
+               (ntop.process.domain:process-record-command record))
+         :to-equal (list "kworker/0:1" command)))))
   (cl-weave:it "keeps a process whose name is not valid UTF-8"
     (%with-linux-btm-root (root)
       (%linux-btm-process root 7 (format nil "caf~C" (code-char #xE3)))
@@ -481,16 +495,4 @@
           (cl-weave:expect
            (hash-table-count
             (ntop.process.infrastructure::%process-collector-user-names collector))
-           :to-be 1)))))
-  (cl-weave:it "looks up the current user through the operating system"
-    (cl-weave:expect
-     (funcall ntop.process.infrastructure::*linux-user-name-reader*
-              (sb-posix:getuid))
-     :to-equal
-     (sb-posix:passwd-name (sb-posix:getpwuid (sb-posix:getuid)))))
-  (cl-weave:it "reports no owner for a process that is gone"
-    (%with-linux-btm-root (root)
-      (ntop.platform.linux:with-linux-root root
-        (cl-weave:expect
-         (funcall ntop.process.infrastructure::*linux-process-owner-reader* 99)
-         :to-be-null)))))
+           :to-be 1))))))

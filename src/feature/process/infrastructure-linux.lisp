@@ -72,9 +72,11 @@
     (if (integerp flags)
         (plusp (logand flags +linux-pf-kthread+))
         :unknown)))
-  (defun %linux-process-command (arguments)
-    (when arguments
-      (format nil "~{~A~^ ~}" arguments)))
+  (defun %linux-process-command (comm arguments)
+    "ARGUMENTS is :UNREADABLE when cmdline cannot be read, which btm shows unbracketed."
+    (cond ((eq arguments :unreadable) comm)
+          (arguments (format nil "~{~A~^ ~}" arguments))
+          (t (format nil "[~A]" comm))))
   (defun %linux-process-program-name (argument)
     "Return the file name of the program that ARGUMENT, a first argument, names."
     (let* ((options (search " -" argument))
@@ -85,7 +87,7 @@
       (subseq path (if slash (1+ slash) 0))))
   (defun %linux-process-name (comm arguments)
     "The kernel keeps 15 bytes of a name, so take a longer one from ARGUMENTS."
-    (let ((name (and arguments
+    (let ((name (and (consp arguments)
                      (>= (length (sb-ext:string-to-octets comm :external-format :utf-8))
                          15)
                      (%linux-process-program-name (first arguments)))))
@@ -129,7 +131,7 @@
          :pid pid
          :ppid (getf stat :ppid)
          :name (%linux-process-name (getf stat :comm) arguments)
-         :command (%linux-process-command arguments)
+         :command (%linux-process-command (getf stat :comm) arguments)
          :cpu-time-ns (%linux-process-cpu-time-ns stat clock-ticks)
          :resident-memory-bytes (* (getf stat :rss) (sb-posix:getpagesize))
          :virtual-memory-bytes (getf stat :vsize)
@@ -177,7 +179,13 @@
           #'ntop.platform.linux:read-linux-process-io
           (lambda (io)
             (read-optional
-             #'ntop.platform.linux:read-linux-process-cmdline
+             (lambda (pid on-value on-unavailable)
+               (declare (ignore on-unavailable))
+               (ntop.platform.linux:read-linux-process-cmdline
+                pid on-value
+                (lambda (reason)
+                  (declare (ignore reason))
+                  (funcall on-value :unreadable))))
              (lambda (arguments)
                (read-threads io arguments)))))))
      (lambda (reason)

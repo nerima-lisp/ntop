@@ -361,3 +361,17 @@
       (format nil "~D~C~D~C~A~C~A"
               42000000000 (code-char 9) 4242 (code-char 9)
               "N/A" (code-char 9) "N/A")))))))
+
+(cl-weave:describe "Linux user and owner lookups"
+  (cl-weave:it "looks up the current user through the operating system"
+    (cl-weave:expect
+     (funcall ntop.process.infrastructure::*linux-user-name-reader*
+              (sb-posix:getuid))
+     :to-equal
+     (sb-posix:passwd-name (sb-posix:getpwuid (sb-posix:getuid)))))
+  (cl-weave:it "reports no owner for a process that is gone"
+    (%with-linux-btm-root (root)
+      (ntop.platform.linux:with-linux-root root
+        (cl-weave:expect
+         (funcall ntop.process.infrastructure::*linux-process-owner-reader* 99)
+         :to-be-null)))))
