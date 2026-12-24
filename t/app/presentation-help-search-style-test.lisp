@@ -53,6 +53,8 @@
        ("abc" ((:search :delete-forward)) ("abc" 3))
        ("abc" ((:search :cursor-start) (:search :delete-backward)) ("abc" 0))
        ("ab cd" ((:navigation :left) (:search :delete-word-backward)) ("ab d" 3))
+       ("ab　cd" ((:search :delete-word-backward)) ("ab　" 3))
+       ("ab　" ((:search :delete-word-backward)) ("" 0))
        ("abc" ((:navigation :left) (:search :clear)) ("" 0))
        ("abc" ((:navigation :left) (:search :submit) (:navigation :left)
                (:search :help) (:search "x"))
