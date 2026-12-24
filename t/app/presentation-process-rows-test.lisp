@@ -21,7 +21,8 @@
   (let ((session (%open-table-session
                   :process
                   :config (ntop.shared.application:make-application-config
-                           :theme :default :process-default-tree-p t)
+                           :theme :default :process-default-tree-p t
+                           :process-default-grouped-p nil)
                   :count 1)))
     (funcall (ntop.app.application:application-composition-on-snapshot
               (%table-session-composition session))
@@ -109,7 +110,8 @@
  "process row movement"
  (cl-weave:it
   "builds the rows once for a key press"
-  (dolist (config-args '(() (:process-default-tree-p t)
+  (dolist (config-args '(() (:process-default-tree-p t
+                             :process-default-grouped-p nil)
                          (:process-default-grouped-p t)))
     (let ((session (apply #'%row-reuse-session config-args)))
       (cl-weave:expect
