@@ -59,7 +59,7 @@ In the default layout, the memory widget shows GPU utilization and memory withou
 
 The table keys act on the focused table: processes, disks, temperatures, or the CPU list. A page is the number of visible rows. Each table keeps its own selected row, and only the focused table highlights it, except that the CPU list always does. While process search or the sort list has focus, the process table highlights its row only when expanded. Selecting a row in the CPU list chooses which CPUs the graph shows.
 
-When you select widgets to the left or right, the CPU graph and the CPU list are selected separately. The graph keys work on the CPU, memory, network, and GPU graphs. In the CPU list they act on the CPU graph, except that =G= moves to the last row of the list. They have no effect on the disk I/O and temperature graphs.
+When you select widgets to the left or right, the CPU graph and the CPU list are selected separately. The graph keys work on the CPU, memory, network, and GPU graphs. In the CPU list, the zoom keys do nothing, =G= moves to the last row of the list, and =[= and =]= act on the CPU graph. The graph keys have no effect on the disk I/O and temperature graphs.
 
 The sort keys for the process, disk, and temperature tables, like a click on a column header, reverse the order when that column is already the sort column. ntop does not save the sort order.
 
