@@ -74,8 +74,7 @@
       ((eq kind :search)
        (cond
          ((eq value :help)
-          (setf search-active-p t
-                scroll-offset 0))
+          (setf search-active-p t))
          ((eq value :submit)
           (setf search-active-p nil))
          (t
@@ -215,7 +214,10 @@
            (match (and (plusp (length needle))
                        (search needle visible :test #'char-equal)))
            (prefix (if match (subseq visible 0 match) visible))
-           (column (+ x (ntop.ui:measure-table-text prefix))))
+           (column (+ x (ntop.ui:measure-table-text prefix)))
+           (selected-style (if (member :bold style)
+                               (adjoin :bold selected-style)
+                               selected-style)))
       (%help-write target x y prefix style)
       (when match
         (let ((hit (subseq visible match (+ match (length needle)))))

@@ -361,6 +361,7 @@
    (:file "t/app/application-compose-dialogs-test")
    (:file "t/app/application-compose-help-test")
    (:file "t/app/presentation-help-test")
+   (:file "t/app/presentation-help-search-style-test")
    (:file "t/app/presentation-dialog-scroll-bar-test")
    (:file "t/app/presentation-screen-test")
    (:file "t/app/application-table-test-support")

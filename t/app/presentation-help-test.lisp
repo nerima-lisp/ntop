@@ -220,7 +220,7 @@
         (cl-weave:expect (query word-deleted) :to-equal "")
         (cl-weave:expect (query unchanged) :to-equal query-text)
         (cl-weave:expect (offset unchanged) :to-equal 9)
-        (cl-weave:expect (offset opened) :to-equal 0)
+        (cl-weave:expect (offset opened) :to-equal 6)
         (cl-weave:expect (active-p opened) :to-be t)
         (cl-weave:expect (query submitted) :to-equal "cpu")
         (cl-weave:expect (active-p submitted) :to-be nil)
