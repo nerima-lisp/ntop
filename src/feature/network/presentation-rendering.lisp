@@ -107,7 +107,7 @@
                            rectangle
                            (%network-legend-values latest previous baseline config
                                                    show-packets-p)
-                           (%network-value-styles theme show-packets-p)
+                           (%network-value-styles theme show-packets-p '(:rx :tx))
                            1)))
 
 (defun %network-legend-values (latest previous baseline config show-packets-p)
@@ -142,17 +142,11 @@
                    (ntop.network.domain:network-average-packet-size previous latest :tx))
               config))))))
 
-(defun %network-value-styles (theme show-packets-p)
-  (append
-   (list (ntop.ui:presentation-theme-style theme :rx)
-         (ntop.ui:presentation-theme-style theme :tx)
-         (ntop.ui:presentation-theme-style theme :total-rx)
-         (ntop.ui:presentation-theme-style theme :total-tx))
-   (when show-packets-p
-     (list (ntop.ui:presentation-theme-style theme :rx)
-           (ntop.ui:presentation-theme-style theme :tx)
-           (ntop.ui:presentation-theme-style theme :total-rx)
-           (ntop.ui:presentation-theme-style theme :total-tx)))))
+(defun %network-value-styles (theme show-packets-p average-roles)
+  (loop for role in (append '(:rx :tx :total-rx :total-tx)
+                            (when show-packets-p
+                              (append '(:rx :tx) average-roles)))
+        collect (ntop.ui:presentation-theme-style theme role)))
 
 (defun %network-old-legend-columns (width count)
   "Return the start and end of COUNT columns that share WIDTH with one-cell gaps."
@@ -229,7 +223,8 @@
              (floor (+ (/ (* width column) column-count) 1/2))))
       (loop for value in values
             for label in +network-basic-labels+
-            for style in (%network-value-styles theme show-packets-p)
+            for style in (%network-value-styles theme show-packets-p
+                                                '(:total-rx :total-tx))
             for index from 0
             do (multiple-value-bind (column row) (floor index row-count)
                  (let ((start (column-start column)))

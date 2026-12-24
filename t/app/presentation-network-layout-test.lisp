@@ -51,6 +51,32 @@
            "│RX      TX      Total  Total T│"
            "│4.8Kb/s 9.6Kb/s 2.4KB  5.2KB  │"
            "└──────────────────────────────┘")))))
+  (cl-weave:it-each
+   ((:network-use-old-legend-p 80 8 1 (0 10 20 30 40 49 59 69)
+     (:rx :tx :total-rx :total-tx :rx :tx :rx :tx))
+    (:basic-p 50 4 0 (25) (:rx))
+    (:basic-p 50 4 2 (0 25) (:total-rx :total-rx)))
+   "colors the packet details of ~A as btm does"
+   (option width height row columns roles)
+   (let* ((screen (cl-tty-kit:make-screen width height))
+          (config (ntop.shared.application:make-application-config
+                   option t :network-show-packets-p t)))
+     (ntop.ui:draw-widget
+      :network screen
+      (ntop.ui:make-rectangle :x 0 :y 0 :width width :height height)
+      nil config
+      (vector (%f4-sample 1d0 1000 2000 10 20)
+              (%f4-sample 3d0 81000 6000 30 40)))
+     (cl-weave:expect
+      (loop for column in columns
+            collect (cl-tty-kit:cell-style
+                     (cl-tty-kit:screen-cell
+                      screen
+                      (if (eq option :basic-p) column (1+ column))
+                      (if (eq option :basic-p) row (- height 2)))))
+      :to-equal
+      (loop for role in roles
+            collect (ntop.ui:presentation-theme-style :default role)))))
   (cl-weave:it "keeps the title of a one-row graph frame above the old legend"
     (let ((screen (cl-tty-kit:make-screen 30 5)))
       (ntop.ui:draw-widget
