@@ -410,7 +410,10 @@ DISABLE-CLICK-P is true, mouse meanings go to ON-UNHANDLED."
              (progn
                (clear-keymap-prefix state)
                (multiple-value-bind (entry context-label)
-                   (find-printable-keymap-binding context)
+                   (unless (eq :help-search
+                               (ntop.app.domain:input-context-active-dialog
+                                context))
+                     (find-printable-keymap-binding context))
                  (if entry
                      (dispatch-keymap-match
                       entry context-label input context
