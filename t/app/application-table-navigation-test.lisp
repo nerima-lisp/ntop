@@ -56,10 +56,11 @@
         (cl-weave:expect (%table-session-index session widget)
                          :to-equal visible))))
   (cl-weave:it-each
-      (("+" :zoom :in) ("-" :zoom :out) ("=" :zoom :reset)
-       ("[" :history-scroll :backward) ("]" :history-scroll :forward))
-      "keeps ~A for the CPU graph while the CPU list has the focus"
-      (key kind value)
+      (("+" (:cpu) :zoom :in) ("-" (:cpu) :zoom :out) ("=" (:cpu) :zoom :reset)
+       ("[" (:cpu :cpu-legend) :history-scroll :backward)
+       ("]" (:cpu :cpu-legend) :history-scroll :forward))
+      "gives ~A to the CPU graph when the focus is in ~S"
+      (key widgets kind value)
     (dolist (widget '(:cpu :cpu-legend))
       (let ((actions nil))
         (ntop.app.application:dispatch-application-input
@@ -74,7 +75,8 @@
                    (list (ntop.app.domain:app-action-kind action)
                          (ntop.app.domain:app-action-value action)))
                  actions)
-         :to-equal (list (list kind value))))))
+         :to-equal (when (member widget widgets)
+                     (list (list kind value)))))))
   (cl-weave:it "pages by the rows left while updates are frozen"
     (let* ((session (%open-table-session :process))
            (before (length (%table-session-areas-in session :process :select-row))))
