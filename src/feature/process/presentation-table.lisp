@@ -97,7 +97,7 @@
      :scroll-bar-p t
      :title (unless basic-p " Processes ")
      :show-header-p t
-     :empty-message "No data"
+     :empty-message (process-table-config-empty-message config)
      :show-scroll-position-p
      (process-table-config-show-scroll-position-p config)
      :sort-column

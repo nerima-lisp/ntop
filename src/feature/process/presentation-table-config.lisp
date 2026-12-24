@@ -74,7 +74,8 @@
                                show-scroll-position-p
                                basic-p
                                column-ids
-                               name-share))
+                               name-share
+                               empty-message))
      (:copier %copy-process-table-config))
   (sort-state nil :read-only t)
   (grouped-p nil :read-only t)
@@ -88,6 +89,7 @@
   (basic-p nil :read-only t)
   (column-ids nil :read-only t)
   (name-share 3/10 :read-only t)
+  (empty-message nil :read-only t)
   (column-layout nil))
 
 (defun make-process-table-config (&key sort-state
@@ -101,7 +103,9 @@
                                        show-scroll-position-p
                                        (basic-p nil)
                                        column-ids
-                                       (name-share 3/10))
+                                       (name-share 3/10)
+                                       (empty-message "No data"))
+  (check-type empty-message (or null string))
   (when sort-state
     (check-type sort-state ntop.process.domain:process-sort-state))
   (unless
@@ -155,7 +159,8 @@
                                 show-scroll-position-p
                                 basic-p
                                 effective-column-ids
-                                name-share)))
+                                name-share
+                                empty-message)))
 
 (defun process-table-config-with-layout (config layout)
   (let ((copy (%copy-process-table-config config)))

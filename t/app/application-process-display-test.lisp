@@ -81,6 +81,16 @@
 (defun %display-session-process-rate (session)
   (and (%display-shows-p session "KB/s") t))
 
+(cl-weave:describe "Process table without rows"
+  (cl-weave:it "keeps the header when a search matches nothing"
+    (let ((session (%open-display-session '("/" "z" "z"))))
+      (cl-weave:expect (%display-shown session "Name(n)" "CPU%(c)" "parent" "No data")
+                       :to-equal '(t t nil nil))))
+  (cl-weave:it "says No data until the first processes arrive"
+    (let ((session (%open-table-session :process :count 0)))
+      (cl-weave:expect (%display-shown session "Name(n)" "No data")
+                       :to-equal '(nil t)))))
+
 (cl-weave:describe "Process table while it stays in place"
   (cl-weave:it "keeps read and write rates while updates are frozen"
     (let ((session (%open-display-session '())))

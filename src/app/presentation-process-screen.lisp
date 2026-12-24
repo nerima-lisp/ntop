@@ -91,6 +91,12 @@
                (ntop.app.domain:collection-snapshot-gpu-sample snapshot)))
          (gpu-devices
           (and gpu-sample (ntop.gpu.domain:gpu-sample-devices gpu-sample)))
+         (process-sample
+          (and snapshot
+               (ntop.app.domain:collection-snapshot-process-sample snapshot)))
+         (processes
+          (and process-sample
+               (ntop.process.domain:process-sample-processes process-sample)))
          (gpu-available-p
           (and
            (not
@@ -124,7 +130,8 @@
              :show-scroll-position-p show-scroll-position-p
              :basic-p
              (ntop.shared.application:application-config-basic-p config)
-             :column-ids column-ids))))
+             :column-ids column-ids
+             :empty-message (if processes nil "No data")))))
 
 (defun %screen-ungrouped-process-rows
     (snapshot config previous-sample current-time-unix-seconds)
