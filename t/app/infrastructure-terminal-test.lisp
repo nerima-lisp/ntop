@@ -52,17 +52,15 @@
        :to-equal
        (list 80 24))))
 
-  #+darwin
-  (cl-weave:it "releases saved Darwin termios after capture fails"
+  (cl-weave:it "refuses a session whose input is not a terminal"
     (with-open-file (stream #P"/dev/null" :direction :input)
-      (cl-weave:expect
-       (handler-case
-           (progn
-             (ntop.app.infrastructure::%capture-terminal-settings
-              (cl-tty-kit::%stream-fd stream))
-             nil)
-         (error () t))
-       :to-be t)))
+      (let ((output (make-string-output-stream)))
+        (cl-weave:signals ntop.app.infrastructure:terminal-unavailable
+          (ntop.app.infrastructure:call-with-terminal-session
+           (lambda (poll) (declare (ignore poll)))
+           :output-stream output
+           :fd (sb-sys:fd-stream-fd stream)))
+        (cl-weave:expect (get-output-stream-string output) :to-equal ""))))
 
   #+darwin
   (cl-weave:it "reports Darwin termios restoration failure"
