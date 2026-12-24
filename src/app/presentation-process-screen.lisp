@@ -1,29 +1,58 @@
 (in-package #:ntop.app.presentation)
 (declaim (ftype function ntop.app.application::%reconcile-process-row-selection))
 
+(defparameter *process-sort-shared-columns*
+  '((:pid . :count) (:count . :pid) (:name . :command) (:command . :name)))
+
+(defun %screen-default-process-sort (config)
+  "Return the shown sort key for CONFIG and its order, or NIL for the key's default."
+  (let* ((tree-p
+           (ntop.shared.application:application-config-process-default-tree-p
+            config))
+         (options
+           (ntop.process.presentation:process-table-sort-options
+            (ntop.process.presentation:make-process-table-config
+             :grouped-p
+             (and (not tree-p)
+                  (ntop.shared.application:application-config-process-default-grouped-p
+                   config))
+             :show-command-p
+             (ntop.shared.application:application-config-process-show-command-p
+              config)
+             :gpu-available-p t
+             :column-ids
+             (ntop.shared.application:application-config-process-columns config))))
+         (configured
+           (ntop.shared.application:application-config-process-sort-column config)))
+    (flet ((shown (key)
+             (car (assoc key options :test #'eq))))
+      (let ((key (or (shown configured)
+                     (shown (cdr (assoc configured *process-sort-shared-columns*
+                                        :test #'eq))))))
+        (if key
+            (values key
+                    (ntop.shared.application:application-config-process-sort-order
+                     config))
+            (values (or (shown (if tree-p :pid :cpu-percent))
+                        (car (first options)))
+                    nil))))))
+
 (defun %screen-process-sort-state (config &optional state)
   (let ((stored
           (and state
                (gethash :process-sort-state
                         (ntop.app.domain:app-state-widget-v-states state)))))
-    (if (typep stored (quote ntop.process.domain:process-sort-state))
+    (if (typep stored 'ntop.process.domain:process-sort-state)
         stored
-        (let* ((key
-                (ntop.shared.application:application-config-process-sort-column
-                 config))
-               (order
-                (ntop.shared.application:application-config-process-sort-order
-                 config))
-               (memory-mode
-                (if
-                 (ntop.shared.application:application-config-process-default-memory-value-p
-                  config)
-                 :bytes
-                 :percent)))
+        (multiple-value-bind (key order) (%screen-default-process-sort config)
           (ntop.process.domain:make-process-sort-state
            :key key
            :order order
-           :memory-mode memory-mode)))))
+           :memory-mode
+           (if (ntop.shared.application:application-config-process-default-memory-value-p
+                config)
+               :bytes
+               :percent))))))
 (defun %screen-process-search-layout (rectangle config)
   (let* ((basic-p
            (ntop.shared.application:application-config-basic-p config))

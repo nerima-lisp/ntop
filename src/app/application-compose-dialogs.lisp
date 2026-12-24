@@ -52,22 +52,7 @@
       (copy-structure state)
       (ntop.ui:make-table-state)))
 (defun %process-sort-state (state config)
-  (let ((stored
-          (gethash :process-sort-state
-                   (ntop.app.domain:app-state-widget-v-states state))))
-    (if (typep stored 'ntop.process.domain:process-sort-state)
-        stored
-        (ntop.process.domain:make-process-sort-state
-         :key
-         (ntop.shared.application:application-config-process-sort-column config)
-         :order
-         (ntop.shared.application:application-config-process-sort-order config)
-         :memory-mode
-         (if
-          (ntop.shared.application:application-config-process-default-memory-value-p
-           config)
-          :bytes
-          :percent)))))
+  (ntop.app.presentation::%screen-process-sort-state config state))
 (defun %process-dialog-table-config (config snapshot sort-state)
   (let* ((gpu-sample
            (and snapshot

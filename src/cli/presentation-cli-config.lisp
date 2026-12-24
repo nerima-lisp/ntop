@@ -60,6 +60,8 @@
     (and entry (%provided-p invocation entry))))
 
 (defun %column-sort-key (value invocation)
+  (when (string-equal value "swap")
+    (return-from %column-sort-key :swap))
   (let* ((columns
           (remove-if-not
            (lambda (entry)
@@ -312,4 +314,6 @@
               (values nil code)))
           (when key
             (setf initargs (append initargs (list key value)))))))
+    (when (%provided-name-p invocation "process_default_sort")
+      (setf initargs (append initargs (list :process-sort-order nil))))
     (values (apply #'ntop.shared.application:make-application-config initargs) 0)))
