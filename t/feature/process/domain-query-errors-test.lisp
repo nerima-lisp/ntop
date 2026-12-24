@@ -57,7 +57,7 @@
                      ("time = 1" 7 8)
                      ("time = xyz" 7 10)
                      ("time = 1fortnight" 7 17)
-                     ("time = 18446744074s" 7 19))
+                     ("time = 18446744073709551616s" 7 28))
                     "invalid numeric or duration query ~S has character span ~S to ~S"
                     (query start-offset end-offset)
                     (let ((syntax-error (process-query-test-syntax-error query)))
