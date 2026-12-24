@@ -12,6 +12,7 @@
           (list
            (list :pid 41 :ppid 2 :uid uid :ruid uid :name "metadata"
                  :command "/usr/bin/worker --flag"
+                 :priority 17
                  :cpu-time-ns 25
                  :threads
                  (list
@@ -20,7 +21,7 @@
         (ps-result
           (host-kit::make-process-result
            :exit-code 0
-           :stdout (format nil "41 3.5 8~%")))
+           :stdout (format nil "41 3.5~%")))
         (result :unset)
         (unavailable :unset))
    (cl-weave:with-mocked-functions
@@ -57,7 +58,7 @@
       (ntop.process.domain:process-record-ps-fallback-cpu-percent record)
       :to-be 3.5d0)
      (cl-weave:expect (ntop.process.domain:process-record-priority record)
-                      :to-be 8)
+                      :to-be 17)
      (cl-weave:expect (ntop.process.domain:process-thread-thread-id thread)
                       :to-be 7)
      (cl-weave:expect (length signals) :to-be 31)
@@ -80,7 +81,7 @@
         (declare (ignore arguments))
         (host-kit::make-process-result
          :exit-code 0
-         :stdout (format nil "41 3.5 8~%")))))
+         :stdout (format nil "41 3.5~%")))))
     (dolist (shown-p '(nil t))
       (ntop.process.infrastructure::read-darwin-process-data
        (ntop.process.infrastructure:make-process-collector

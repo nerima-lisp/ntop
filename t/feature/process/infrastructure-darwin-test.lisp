@@ -404,8 +404,8 @@
          (rows (list (list :pid 41 :ruid own-uid) (list :pid 42 :ruid other-uid)
                      (list :pid 43 :ruid other-uid) (list :pid 44 :ruid other-uid)))
          (stdout
-           (format nil "~{~A~%~}" '("41 2.5 7" "42 nope 6" "43 4.0 invalid"
-                                    "44 8.5 10")))
+           (format nil "~{~A~%~}" '("41 2.5" "42 nope" "43 4.0 extra"
+                                    "44 8.5")))
          (success (host-kit::make-process-result :exit-code 0 :stdout stdout))
          (exit-failure (host-kit::make-process-result :exit-code 1))
          (timeout-failure (host-kit::make-process-result :exit-code 0 :timed-out-p t))
@@ -433,8 +433,7 @@
           values (make-hash-table)))
         :to-equal "/usr/bin/worker --flag value")
        (cl-weave:expect (gethash 42 values) :to-be-null)
-       (cl-weave:expect (getf (gethash 43 values) :cpu) :to-be 4d0)
-       (cl-weave:expect (getf (gethash 43 values) :priority) :to-be-null)
+       (cl-weave:expect (gethash 43 values) :to-be-null)
        (let ((record
                (ntop.process.infrastructure::%darwin-process-record
                 '(:pid 44 :command "/usr/bin/other") values (make-hash-table))))
@@ -442,7 +441,7 @@
           (list (ntop.process.domain:process-record-command record)
                 (ntop.process.domain:process-record-priority record)
                 (ntop.process.domain:process-record-ps-fallback-cpu-percent record))
-          :to-equal '("/usr/bin/other" 10 8.5d0))))
+          :to-equal '("/usr/bin/other" nil 8.5d0))))
      (dolist (bad-mode
               '(:exit :timeout :stdout-truncated :stderr-truncated :raise))
        (setf mode bad-mode)
@@ -474,21 +473,20 @@
       (ntop.process.infrastructure::%darwin-user-name "4242")
       :to-be-null))))
  (cl-weave:it
- "asks ps only for CPU usage and priority"
+ "asks ps only for CPU usage"
  (let* ((rows (list (list :pid 41 :ruid (sb-posix:getuid))))
-        (stdout (format nil "41 2.5 7~%"))
+        (stdout (format nil "41 2.5~%"))
         (success (host-kit::make-process-result :exit-code 0 :stdout stdout)))
    (cl-weave:with-mocked-functions
     (((symbol-function (quote host-kit:run-program))
       (lambda (&rest arguments)
         (cl-weave:expect (third (second arguments))
-         :to-equal "pid=,pcpu=,pri=")
+         :to-equal "pid=,pcpu=")
         success)))
     (multiple-value-bind (values reason)
         (ntop.process.infrastructure::%darwin-ps-cpu-values rows)
       (cl-weave:expect reason :to-be-null)
-      (cl-weave:expect (getf (gethash 41 values) :cpu) :to-be 2.5d0)
-      (cl-weave:expect (getf (gethash 41 values) :priority) :to-be 7)))))
+      (cl-weave:expect (gethash 41 values) :to-be 2.5d0)))))
  )
 
 )
