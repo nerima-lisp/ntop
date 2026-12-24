@@ -165,12 +165,12 @@
                                    "Name▼")))
                    (cl-weave:it
                     "falls back to the plain title when the scroll suffix does not fit"
-                    (cl-weave:expect (ntop.ui:format-table-title "Long" 0 1 14 t)
+                    (cl-weave:expect (ntop.ui:format-table-title "Long" 0 1 12 t)
                                      :to-equal
                                      "Long"))
                    (cl-weave:it
-                    "includes the scroll position when the title and margin fit"
-                    (cl-weave:expect (ntop.ui:format-table-title "Long" 0 1 15 t)
+                    "includes the scroll position when the title fits inside the frame"
+                    (cl-weave:expect (ntop.ui:format-table-title "Long" 0 1 13 t)
                                      :to-equal
                                      "Long(1 of 1) "))
                    (cl-weave:it
