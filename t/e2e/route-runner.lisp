@@ -95,10 +95,12 @@
                   (criterion-label-spans header-text expected-heading))))
            (raw-name-end
             (and name-span
-                 (loop for label in (criterion-rule-values :process-header-labels)
-                       for span = (first (criterion-label-spans header-text label))
-                       when (and span (> (car span) (car name-span)))
-                       minimize (car span))))
+                 (let ((starts
+                         (loop for label in (criterion-rule-values :process-header-labels)
+                               for span = (first (criterion-label-spans header-text label))
+                               when (and span (> (car span) (car name-span)))
+                               collect (car span))))
+                   (and starts (reduce (function min) starts)))))
            (name-limit (or raw-name-end (and frame (fourth frame))))
            (diagnostic
             (format nil "Expected process heading ~a; observed ~a."
