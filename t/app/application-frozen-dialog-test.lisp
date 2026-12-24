@@ -26,6 +26,17 @@
        (string-right-trim " " (cl-tty-kit:screen-row-string screen 11))
        :to-equal expected)))
   (cl-weave:it-each
+      ((1 () "S") (5 () "Searc") (8 () "Search: ") (9 () "Search:  ")
+       (5 ("x") "Searc") (8 ("x") "Search: ") (10 ("x") "Search: x "))
+      "cuts the help search line at ~A columns after ~S"
+      (columns keys expected)
+    (let ((screen (%table-session-screen
+                   (apply #'%table-session-press
+                          (%open-table-session :process :columns columns :rows 12)
+                          "?" "/" keys))))
+      (cl-weave:expect
+       (cl-tty-kit:screen-row-string screen 11) :to-equal expected)))
+  (cl-weave:it-each
       ((("Delete") "Esc to close") (("?") " Help ") (("?" "/") " Help "))
       "leaves the last row blank after ~S"
       (keys title)

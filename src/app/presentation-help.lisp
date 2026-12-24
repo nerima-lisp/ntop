@@ -249,10 +249,12 @@
            (cursor-x (+ x prefix-width query-width)))
       (%help-write target x y (subseq prefix 0 prefix-width) title-style)
       (%help-write target (+ x prefix-width) y visible text-style)
-      (%help-write target cursor-x y " " selected-style)
+      (when (< cursor-x (+ x width))
+        (%help-write target cursor-x y " " selected-style))
       (let ((column (1+ cursor-x)))
         (when (zerop (length query))
-          (%help-write target column y " " text-style)
+          (when (< column (+ x width))
+            (%help-write target column y " " text-style))
           (incf column)
           (let* ((hint (ntop.ui:truncate-table-text
                         "Type to search, Esc to close"
