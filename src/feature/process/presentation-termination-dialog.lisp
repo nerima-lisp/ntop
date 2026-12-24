@@ -4,11 +4,13 @@
     (process-termination-dialog-state
      (:constructor %make-process-termination-dialog-state
                    (&key termination-state
+                         target-identities
                          process-name
                          mode
                          selection-state))
      (:copier %copy-process-termination-dialog-state))
   termination-state
+  (target-identities nil :type list)
   process-name
   mode
   error-message
@@ -76,7 +78,10 @@
 
 (defun open-process-termination-dialog (target-pids process-name
                                                     sample
-                                                    config)
+                                                    config
+                                                    &optional target-identities)
+  "Return a dialog that signals TARGET-PIDS. With TARGET-IDENTITIES, those of the same
+processes, the dialog signals only the processes that still run when it is confirmed."
   (cond
     ((ntop.shared.application:application-config-read-only-p config)
      (values nil :read-only))
@@ -89,6 +94,7 @@
                (ntop.process.application:make-process-termination-state
                  :target-pids
                  (copy-list target-pids))
+               :target-identities target-identities
                :process-name
                (ntop.ui:compose-display-text (or process-name "process"))
                :mode
@@ -197,11 +203,22 @@ another signal together with DIGIT, select that signal instead."
                                                            sender)
       (values selected-state selection-result))))
 
+(defun %running-termination-state (state sample)
+  "Return the termination state of the dialog STATE without the targets that ended."
+  (let ((termination-state
+          (process-termination-dialog-state-termination-state state))
+        (identities (process-termination-dialog-state-target-identities state)))
+    (if identities
+        (ntop.process.application:update-process-termination-targets
+         termination-state
+         (mapcar #'car (ntop.process.domain:running-process-identities
+                        identities sample)))
+        termination-state)))
+
 (defun confirm-process-termination-dialog (state sample config sender)
   (let* ((choice
           (%process-termination-dialog-selected-choice state sample))
-         (termination-state
-          (process-termination-dialog-state-termination-state state)))
+         (termination-state (%running-termination-state state sample)))
     (cond
       ((null choice) (values termination-state :no-choice))
       ((eq (car choice) :cancel) (values termination-state :cancel))

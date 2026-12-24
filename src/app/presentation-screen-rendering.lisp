@@ -344,6 +344,9 @@ each cell the hint covers."
                                                             (- columns 2)))
                                         :selected)))))
     (let* ((mode (%screen-layout-mode state config))
+           (*screen-background-only-p*
+            (or *screen-background-only-p*
+                (and (%screen-shown-kill-dialog state) t)))
            (*screen-selection-active-p*
             (or *screen-selection-active-p*
                 (eq (ntop.app.domain:app-state-active-dialog state)

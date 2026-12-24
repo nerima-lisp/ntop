@@ -8,6 +8,29 @@
               :key (function process-record-pid)
               :test (function eql)))))
 
+(defun process-identities (sample pids)
+  "Return a (pid . start time) pair for each of PIDS, as SAMPLE knows them."
+  (loop for pid in pids
+        for record = (%process-in-sample sample pid)
+        collect (cons pid
+                      (and record (process-record-start-time-unix-seconds record)))))
+
+(defun running-process-identities (identities sample)
+  "Return those of IDENTITIES whose process is in SAMPLE.
+A process that reuses a pid started at another time. Linux derives the start time from a
+boot time in whole seconds, so the times of one process can differ by one second."
+  (remove-if-not
+   (lambda (identity)
+     (destructuring-bind (pid . start) identity
+       (let* ((record (%process-in-sample sample pid))
+              (current (and record
+                            (process-record-start-time-unix-seconds record))))
+         (and record
+              (or (null start)
+                  (null current)
+                  (< (abs (- current start)) 2))))))
+   identities))
+
 (defun %sample-elapsed-seconds (previous-sample current-sample)
   (when (and previous-sample current-sample)
     (- (ntop.shared.domain:sample-record-sampled-at current-sample)

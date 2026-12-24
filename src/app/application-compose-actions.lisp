@@ -1,6 +1,7 @@
 (in-package #:ntop.app.application)
 
-(declaim (ftype function %blur-process-search-field))
+(declaim (ftype function %blur-process-search-field
+                ntop.app.presentation::%select-drawn-process-row))
 
 (defparameter *widget-view-cycles*
   '((:memory nil :gpu)
@@ -91,7 +92,8 @@
     (setf (ntop.ui:table-state-selected-index table-state) index
           (gethash key states) table-state)
     (when (eq table :process)
-      (remhash :process-selected-key states))
+      (remhash :process-selected-key states)
+      (ntop.app.presentation::%select-drawn-process-row state index))
     table-state))
 
 (defun %clicked-table-value (composition action x y)

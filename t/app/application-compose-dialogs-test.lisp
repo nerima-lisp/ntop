@@ -123,8 +123,11 @@
                          (push (list state action) forwarded))
             :draw-screen
             (lambda (target state draw-config snapshot columns rows reasons series)
-              (declare
-               (ignore target draw-config snapshot columns rows reasons series))
+              (declare (ignore target columns rows reasons series))
+              (ntop.app.presentation::%screen-draw-process-rows
+               snapshot state draw-config
+               (ntop.app.presentation::%screen-process-sort-state draw-config state)
+               nil)
               (case (ntop.app.domain:app-state-active-dialog state)
                 (:process-sort (list sort-area))
                 (:process-kill (list kill-area))
@@ -278,7 +281,6 @@
        :to-be nil)
       (cl-weave:expect sent :to-equal (quote (((42) 15))))
       (cl-weave:expect forwarded :to-be nil)))
-
   (cl-weave:it "copies nested kill selection for move and select transitions"
     (let* ((config (ntop.shared.application:make-application-config))
            (composition
@@ -474,7 +476,6 @@
                    (ntop.app.domain:app-state-widget-v-states next-state)))
          :to-be
          (1+ start-index))))))
-
   (cl-weave:it "matches BTM help geometry (src/canvas.rs:138-194)"
     (dolist (case '((40 12 0 0 40 12)
                     (80 24 0 0 80 24)
@@ -497,4 +498,3 @@
  (asdf:system-relative-pathname
   "ntop/test"
   "t/app/application-compose-kill-test.lisp"))
-

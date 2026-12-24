@@ -96,24 +96,25 @@
              (sort-state
                (ntop.app.presentation::%screen-process-sort-state
                 config state)))
-        (let ((rows (values
-                     (ntop.app.presentation::%screen-process-rows-to-move-in
-                      snapshot
-                      state
-                      config
-                      sort-state
-                      (list :previous-sample
-                            (%composition-previous-process-sample composition))))))
+        (let ((rows (ntop.app.presentation::%screen-process-rows-to-move-in
+                     snapshot
+                     state
+                     config
+                     sort-state
+                     (list :previous-sample
+                           (%composition-previous-process-sample composition)))))
           (multiple-value-bind (table-state table-config)
               (ntop.app.presentation::%screen-process-widget-config
                snapshot state config t sort-state)
             (declare (ignore table-state))
-            (%apply-process-row-navigation
-             state
-             action
-             rows
-             table-config
-             (%table-viewport-height composition state config :process))))))))
+            (when (%apply-process-row-navigation
+                   state
+                   action
+                   rows
+                   table-config
+                   (%table-viewport-height composition state config :process))
+              (ntop.app.presentation::%follow-process-row-movement state rows)
+              t)))))))
 
 (defun %confirm-process-kill-dialog (composition dialog sample)
   (nth-value

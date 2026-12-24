@@ -253,20 +253,31 @@
           (ntop.process.presentation:make-process-sort-menu-state sort-config))
     t))
 
+(defun %process-kill-target (composition state config snapshot)
+  "Return the identities of the processes in the selected row that still run, and its name.
+Return nothing when a screen was drawn but never showed the process table."
+  (when (and snapshot
+             (or (ntop.app.presentation::%screen-drawn-process-rows state)
+                 (null (application-composition-screen composition))))
+    (multiple-value-bind (pids name sample)
+        (ntop.app.presentation::resolve-selected-process-targets
+         state config snapshot
+         (%composition-previous-process-sample composition))
+      (values (ntop.process.domain:running-process-identities
+               (ntop.process.domain:process-identities sample pids)
+               (application-composition-latest-process-sample composition))
+              name))))
+
 (defun %open-process-kill-dialog (composition state config)
   (let* ((snapshot (%composition-current-snapshot composition))
          (sample
            (and snapshot
                 (ntop.app.domain:collection-snapshot-process-sample snapshot))))
-    (multiple-value-bind (pids process-name)
-        (if snapshot
-            (ntop.app.presentation::resolve-selected-process-targets
-             state config snapshot
-             (%composition-previous-process-sample composition))
-            (values nil nil))
+    (multiple-value-bind (identities process-name)
+        (%process-kill-target composition state config snapshot)
       (multiple-value-bind (dialog result)
           (ntop.process.presentation:open-process-termination-dialog
-           pids process-name sample config)
+           (mapcar #'car identities) process-name sample config identities)
         (if (eq result :opened)
             (setf (gethash :process-kill
                            (ntop.app.domain:app-state-widget-v-states state))

@@ -16,6 +16,7 @@
    #:process-signal #:make-process-signal #:process-signal-operating-system
    #:process-signal-name #:process-signal-number #:process-sample
    #:make-process-sample #:process-sample-processes #:process-sample-signals
+   #:process-identities #:running-process-identities
    #:process-row #:make-process-row #:process-row-p
    #:process-row-count #:process-row-pid #:process-row-ppid #:process-row-name #:process-row-command
    #:process-row-cpu-percent #:process-row-memory-percent

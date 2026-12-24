@@ -175,9 +175,7 @@
                               (min (ntop.ui:rectangle-height rectangle)
                                    (max 1 (1- (ntop.ui:rectangle-height rectangle)))))))
 
-(progn
-  (defvar *screen-selection-active-p* nil)
-  (defvar *screen-background-only-p* nil))
+(defvar *screen-selection-active-p* nil)
 
 (defun %screen-draw-frame (target rectangle config selected-p
                                   &optional right-edge-only-p side-borders-only-p
