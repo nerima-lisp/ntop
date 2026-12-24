@@ -126,13 +126,25 @@
            (values matched-p available-p)))))
     (otherwise
      (error "Invalid process search AST node: ~S." ast))))
+
+(defconstant +process-search-maximum-length+ 90000
+  "The longest query to compile. cl-regex-kit stops at 100,000 instructions.")
+
+(defun %check-process-search-length (query)
+  (when (> (length query) +process-search-maximum-length+)
+    (%signal-process-search-error
+     0 (length query)
+     "Compiled regex exceeds size limit of 10485760 bytes.")))
+
 (defmethod compile-process-search
     ((query string) regex-p case-sensitive-p whole-word-p command-p
      on-success on-syntax-error)
   (multiple-value-bind (predicate syntax-error)
       (handler-case
           (multiple-value-bind (ast spans)
-              (parse-process-search query)
+              (progn
+                (%check-process-search-length query)
+                (parse-process-search query))
             (let ((evaluate
                     (%process-search-compile-ast
                      ast regex-p case-sensitive-p whole-word-p command-p spans)))

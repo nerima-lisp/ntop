@@ -110,42 +110,6 @@
    (concatenate 'string (subseq query 0 cursor) text (subseq query cursor))
    (+ cursor (length text))))
 
-(defun %process-search-previous-word-start (query cursor)
-  (loop
-    while
-    (and (plusp cursor)
-         (find (char query (1- cursor))
-               (quote (#\Space #\Tab #\Newline #\Return #\Page))))
-    do
-    (decf cursor))
-  (loop
-    while
-    (and (plusp cursor)
-         (not
-          (find (char query (1- cursor))
-                (quote (#\Space #\Tab #\Newline #\Return #\Page)))))
-    do
-    (decf cursor))
-  cursor)
-
-(defun %process-search-next-word-end (query cursor)
-  (loop
-    while
-    (and (< cursor (length query))
-         (not
-          (find (char query cursor)
-                (quote (#\Space #\Tab #\Newline #\Return #\Page)))))
-    do
-    (incf cursor))
-  (loop
-    while
-    (and (< cursor (length query))
-         (find (char query cursor)
-               (quote (#\Space #\Tab #\Newline #\Return #\Page))))
-    do
-    (incf cursor))
-  cursor)
-
 (defun %move-process-search-cursor (state query cursor)
   "Put the cursor of STATE on the first cluster boundary of QUERY from CURSOR on."
   (let ((previous (process-search-field-state-cursor-index state))
@@ -208,7 +172,7 @@
            recompile-p
            t)))
       (:delete-previous-word
-       (let ((start (%process-search-previous-word-start query cursor)))
+       (let ((start (ntop.ui:previous-word-cursor query cursor)))
          (unless (= start cursor)
            (setf
              next-query
@@ -230,11 +194,11 @@
       (:move-word-left
        (setf
          next-cursor
-         (%process-search-previous-word-start query cursor)))
+         (ntop.ui:previous-word-cursor query cursor)))
       (:move-word-right
        (setf
          next-cursor
-         (%process-search-next-word-end query cursor)))
+         (ntop.ui:next-word-cursor query cursor)))
       (:move-home
        (setf
          next-cursor

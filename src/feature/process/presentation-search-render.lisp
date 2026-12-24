@@ -8,48 +8,63 @@
     (#+darwin "Regex(F3)" #-darwin "Regex(Alt+R)"
      process-search-field-state-regex-p)))
 
-(defun %process-search-clusters (query)
-  "Return (INDEX COLUMN END-COLUMN) for each cluster of QUERY and for its end."
-  (let ((column 0))
-    (append
-     (loop for (start end) on (cl-tty-kit:grapheme-boundaries query)
-           while end
-           collect (list start column
-                         (incf column (ntop.ui:chart-text-width
-                                       (ntop.ui:grapheme-cell-text
-                                        (subseq query start end))))))
-     (list (list (length query) column (1+ column))))))
+(defun %process-search-cluster-width (query start end)
+  (if (= 1 (- end start))
+      (cl-tty-kit:char-width (char query start))
+      (ntop.ui:chart-text-width
+       (ntop.ui:grapheme-cell-text (subseq query start end)))))
 
-(defun %process-search-view-start (clusters cursor width start direction)
-  "Return the index of the first cluster to draw, as btm scrolls its search field.
-START is the previous index. The view moves only when the cursor leaves it, or
-when it moves to the left onto the first cluster."
-  (destructuring-bind (cursor-column cursor-end)
-      (rest (find cursor clusters :key #'first :test #'<=))
-    (flet ((shows-cursor-p (cluster)
-             (<= (second cluster) cursor-column cursor-end
-                 (+ (second cluster) width))))
-      (let ((current (find start (butlast clusters) :key #'first)))
-        (cond
-          ((and current
-                (eq direction :left)
-                (< cursor-column (third current)))
-           cursor)
-          ((and current (shows-cursor-p current)) start)
-          (t (or (first (find-if #'shows-cursor-p clusters)) 0)))))))
+(defun %process-search-columns (query)
+  "Return the index and the column of each cluster of QUERY and of its end.
+The third value is the number of clusters."
+  (let* ((size (1+ (length query)))
+         (indices (make-array size :element-type '(unsigned-byte 32)))
+         (columns (make-array size :element-type '(unsigned-byte 32)))
+         (count 0)
+         (column 0))
+    (cl-tty-kit:do-grapheme-boundaries (start end query)
+      (setf (aref indices count) start
+            (aref columns count) column)
+      (incf column (%process-search-cluster-width query start end))
+      (incf count))
+    (setf (aref indices count) (length query)
+          (aref columns count) column)
+    (values indices columns count)))
 
 (defun %process-search-visible-range
     (query cursor width &key (start 0) (direction :right))
-  "Return the start, the end, and the columns of the part of QUERY in WIDTH."
-  (let* ((clusters (%process-search-clusters query))
-         (cursor (min (length query) (max 0 cursor)))
-         (start (%process-search-view-start
-                 clusters cursor width start direction))
-         (first-column (second (find start clusters :key #'first)))
-         (end (find-if (lambda (cluster)
-                         (<= (- (second cluster) first-column) width))
-                       clusters :from-end t)))
-    (values start (first end) (- (second end) first-column))))
+  "Return the start, the end, and the columns of the part of QUERY in WIDTH.
+START is the previous start. As in btm, the view moves only when the cursor
+leaves it, or when it moves to the left onto the first cluster."
+  (multiple-value-bind (indices columns count) (%process-search-columns query)
+    (let* ((limit (1+ count))
+           (cursor-cell (position (min (length query) (max 0 cursor)) indices
+                                  :end limit :test #'<=))
+           (cursor-column (aref columns cursor-cell))
+           (cursor-end (if (< cursor-cell count)
+                           (aref columns (1+ cursor-cell))
+                           (1+ cursor-column)))
+           (current (position start indices :end count)))
+      (flet ((shows-cursor-p (cell)
+               (<= (aref columns cell) cursor-column cursor-end
+                   (+ (aref columns cell) width))))
+        (let* ((first-cell
+                 (cond
+                   ((and current
+                         (eq direction :left)
+                         (< cursor-column (aref columns (1+ current))))
+                    cursor-cell)
+                   ((and current (shows-cursor-p current)) current)
+                   (t (or (loop for cell below limit
+                                when (shows-cursor-p cell)
+                                  return cell)
+                          0))))
+               (first-column (aref columns first-cell))
+               (end-cell (position (+ first-column width) columns
+                                   :end limit :test #'>= :from-end t)))
+          (values (aref indices first-cell)
+                  (aref indices end-cell)
+                  (- (aref columns end-cell) first-column)))))))
 
 (defun %process-search-view (state query width)
   "Return the visible range of QUERY and keep its start in STATE for the next frame."
