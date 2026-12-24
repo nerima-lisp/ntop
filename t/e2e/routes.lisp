@@ -136,7 +136,7 @@
                 (list "key-33" (list 1 2) :search :query-edit
                       nil (list :query-procedure :delete-next-character))
                 (list "key-35" (list 1 3) :processes :modal nil (list :modal-action :accept))
-                (list "key-36" (list 6) :processes :modal nil (list :modal-action :close))
+                (list "key-36" (list 5 6) :processes :modal nil (list :modal-action :close))
                 (list "key-37" (list 1) :processes :modal)
                 (list "key-38" (list 1) :processes :sort)
                 (list "key-39" (list 1) :processes :sort)
