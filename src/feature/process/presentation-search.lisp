@@ -1,12 +1,14 @@
 (in-package #:ntop.process.presentation)
 
+(deftype cursor-direction () '(member :left :right))
+
 (defstruct
     (process-search-field-state
      (:constructor %make-process-search-field-state))
-  (cursor-index 0 :type (integer 0 *))
-  (cursor-direction :right :type (member :left :right))
-  (view-start 0 :type (integer 0 *))
-  (view-width 0 :type (integer 0 *))
+  (cursor-index 0 :type unsigned-byte)
+  (cursor-direction :right :type cursor-direction)
+  (view-start 0 :type unsigned-byte)
+  (view-width 0 :type unsigned-byte)
   (regex-p nil)
   (case-sensitive-p nil)
   (whole-word-p nil)
