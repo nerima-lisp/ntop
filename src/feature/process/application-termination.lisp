@@ -7,6 +7,13 @@
   (target-pids nil :type list)
   (send-status :pending :type keyword))
 
+(define-condition process-signal-failure (error)
+  ((pid :initarg :pid :reader process-signal-failure-pid)
+   (reason :initarg :reason :reader process-signal-failure-reason))
+  (:report (lambda (condition stream)
+             (write-string (process-signal-failure-reason condition) stream)))
+  (:documentation "The process PID could not be signalled, for REASON."))
+
 (defun make-process-termination-state (&key target-pids)
   (%make-process-termination-state :target-pids target-pids))
 

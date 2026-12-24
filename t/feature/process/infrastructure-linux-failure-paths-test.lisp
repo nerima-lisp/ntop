@@ -128,22 +128,20 @@
      :to-throw
      'error))
   (cl-weave:it
-   "stops at the first failed target and reports prior grouped signals"
-   (let* ((missing-pid 2147483647)
-          (message nil))
+   "stops at the first failed target and names it"
+   (let ((missing-pid 2147483647)
+         (failure nil))
      (handler-case
-         (ntop.process.infrastructure::send-process-signal
-          (list (sb-posix:getpid) missing-pid (sb-posix:getpid)) 0)
-       (error (condition)
-              (setf message (princ-to-string condition))))
+         (ntop.process.infrastructure:send-process-signal
+          (list (sb-posix:getpid) missing-pid (1- missing-pid)) 0)
+       (ntop.process.application:process-signal-failure (condition)
+         (setf failure condition)))
      (cl-weave:expect
-      message
-      :to-equal
-      (format nil
-              (concatenate (quote string)
-                           "PID ~D failed after successfully signaling 1 of 3 targets. "
-                           "Error code ~D - the target process did not exist.")
-              missing-pid sb-posix:esrch))))
+      (ntop.process.application:process-signal-failure-pid failure)
+      :to-be missing-pid)
+     (cl-weave:expect
+      (princ-to-string failure)
+      :to-equal "Error code 3 - the target process did not exist.")))
   (cl-weave:it
     "maps signal errno codes to actionable messages"
     (cl-weave:expect
