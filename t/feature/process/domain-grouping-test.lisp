@@ -243,26 +243,44 @@
                        :to-equal
                        '("beta" "alpha"))))
                    (cl-weave:it
-                    "keeps a grouped measurement unavailable when any member is missing"
+                    "keeps grouped disk values unavailable when any member is missing"
                     (let* ((rows
                             (list
-                             (%wp4-grouping-row 1 :cpu-percent 10 :read-rate 2)
-                             (%wp4-grouping-row 2
-                                                :cpu-percent
-                                                nil
-                                                :read-rate
-                                                nil)))
+                             (%wp4-grouping-row 1 :read-rate 2 :write-rate 3
+                                                  :total-read 4 :total-write 5)
+                             (%wp4-grouping-row 2)))
                            (group
                             (first
                              (ntop.process.domain::group-process-domain-rows
                               rows
                               :name))))
                       (cl-weave:expect
-                       (list (ntop.process.domain:process-row-cpu-percent group)
-                             (ntop.process.domain:process-row-read-bytes-per-second
+                       (list (ntop.process.domain:process-row-read-bytes-per-second
+                              group)
+                             (ntop.process.domain:process-row-write-bytes-per-second
+                              group)
+                             (ntop.process.domain:process-row-total-read-bytes
+                              group)
+                             (ntop.process.domain:process-row-total-write-bytes
                               group))
                        :to-equal
-                       '(nil nil))))
+                       '(nil nil nil nil))))
+                   (cl-weave:it-each
+                    (((10 nil 5) 15) ((nil 10) 10) ((nil 0.0) 0.0) ((nil nil) nil))
+                    "sums the available CPU usage of grouped members ~A"
+                    (values expected)
+                    (let ((group
+                            (first
+                             (ntop.process.domain::group-process-domain-rows
+                              (loop for value in values
+                                    for pid from 1
+                                    collect (%wp4-grouping-row
+                                             pid :cpu-percent value))
+                              :name))))
+                      (cl-weave:expect
+                       (ntop.process.domain:process-row-cpu-percent group)
+                       :to-equal
+                       expected)))
                    (cl-weave:it
                     "sums available grouped memory and leaves all-missing groups unavailable"
                     (let* ((rows
