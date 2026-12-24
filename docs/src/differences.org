@@ -69,4 +69,4 @@ ntop supports macOS and Linux. It exits with status 1 on other platforms, includ
 ntop does not include Linux Intel GPU data, the Linux process swap column, per-process GPU usage, or metric export.
 
 * Process names on macOS
-ntop reads the executable name of a process once and keeps it while the PID, the start time, and the kernel's short process name stay the same. If a process calls =exec= to run a different executable with the same short name, ntop keeps showing the earlier name until that process exits.
+ntop reads the executable name of a process once and keeps it while the PID, the start time, and the kernel's short process name stay the same. If a process calls =exec= to run a different executable with the same short name, ntop keeps showing the earlier name until that process exits. The command line is kept with the name, so it also stays stale after such an =exec=.
