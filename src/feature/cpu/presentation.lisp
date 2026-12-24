@@ -328,7 +328,7 @@ The MHz column appears only when it leaves room for labels such as CPU10."
 
 (defun %cpu-load-text (value)
   (if (realp value)
-      (format nil "~,2F" value)
+      (ntop.ui:format-fixed value 2)
       "N/A"))
 
 (defun %cpu-title (sample)

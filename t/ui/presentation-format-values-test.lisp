@@ -179,3 +179,28 @@
                                    :cpu-basic-percent))
                                  :to-equal
                                  "bottom 0.14.9 src/canvas/widgets/cpu_basic.rs:159-173")))
+
+(cl-weave:describe "btm fixed-point rounding"
+  (cl-weave:it-each
+   ((0.05d0 1 "0.1") (0.15d0 1 "0.1") (0.25d0 1 "0.2") (0.35d0 1 "0.3")
+    (0.45d0 1 "0.5") (1.25d0 1 "1.2") (1.45d0 1 "1.4") (12.25d0 1 "12.2")
+    (0.375d0 1 "0.4") (0.125d0 2 "0.12") (0.375d0 2 "0.38") (2.675d0 2 "2.67")
+    (1.005d0 2 "1.00") (5/4 1 "1.2") (0.5d0 0 "0") (1.5d0 0 "2") (2.5d0 0 "2")
+    (12.5d0 0 "12") (13.5d0 0 "14") (-0.5d0 2 "-0.50") (-0.4d0 0 "-0")
+    (-0.04d0 1 "-0.0") (0 1 "0.0"))
+   "formats ~A with ~A decimals"
+   (value precision expected)
+   (cl-weave:expect (ntop.ui:format-fixed value precision) :to-equal expected))
+  (cl-weave:it-each
+   ((1.25d0 1 5 "  1.2") (12.5d0 0 3 " 12") (100 0 2 "100"))
+   "pads ~A with ~A decimals to ~A columns"
+   (value precision width expected)
+   (cl-weave:expect (ntop.ui:format-fixed value precision width) :to-equal expected))
+  (cl-weave:it "rounds network rates and load averages the same way"
+    (cl-weave:expect
+     (list (ntop.ui:format-network-rate 1250 :decimal :bit)
+           (ntop.ui:format-disk-io-rate 1250000000)
+           (ntop.ui:format-cpu-title 0.125d0 0.375d0 2)
+           (ntop.ui:format-temperature-graph-value -0.4d0 :celsius))
+     :to-equal
+     (list "1.2Kb/s" "1.2GB/s" " CPU ─ 0.12 0.38 2.00 " "-0°C"))))

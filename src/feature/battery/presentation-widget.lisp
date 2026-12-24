@@ -91,12 +91,12 @@
 
 (defun %battery-rate-text (watts)
   (if (realp watts)
-      (format nil "~,2FW" watts)
+      (concatenate 'string (ntop.ui:format-fixed watts 2) "W")
       "N/A"))
 
 (defun %battery-health-text (health)
   (if (realp health)
-      (format nil "~,2F%" health)
+      (concatenate 'string (ntop.ui:format-fixed health 2) "%")
       "N/A"))
 
 (defun %battery-state-text (state)
