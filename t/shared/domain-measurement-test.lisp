@@ -1,5 +1,17 @@
 (in-package #:ntop.test)
 
+(eval-when (:load-toplevel :execute)
+  (uiop:with-temporary-file (:pathname fasl :type "fasl")
+    (multiple-value-bind (output warnings failure)
+        (compile-file
+         (asdf:system-relative-pathname
+          "ntop" "src/shared/domain-measurement.lisp")
+         :output-file fasl)
+      (declare (ignore warnings))
+      (when failure
+        (error "Could not compile shared measurement definitions."))
+      (load output))))
+
 (defun constructor-slot-outcomes (constructor accessor
                                               required-initargs
                                               initarg
@@ -262,20 +274,6 @@
               '(nil nil nil)))
 
 (cl-weave:it "loads instrumented shared measurement definitions"
-             (uiop:with-temporary-file (:pathname fasl :type "fasl")
-                                       (multiple-value-bind (output warnings
-                                                                    failure)
-                                           (compile-file
-                                            (asdf:system-relative-pathname
-                                             "ntop"
-                                             "src/shared/domain-measurement.lisp")
-                                            :output-file
-                                            fasl)
-                                         (declare (ignore warnings))
-                                         (when failure
-                                           (error
-                                            "Could not compile shared measurement definitions."))
-                                         (load output)))
              (cl-weave:expect
               (typep 10 (quote ntop.shared.domain:measurement-counter))
               :to-be
