@@ -31,7 +31,7 @@
 
 (defun %screen-basic-table-focused-p (state)
   (and (eq (%screen-basic-focus state) (%screen-basic-table-selection state))
-       (not (eq (ntop.app.application::focused-process-panel state)
+       (not (eq (ntop.app.application:focused-process-panel state)
                 :process-search))))
 
 (defun %screen-basic-table-heading (state &optional config)
@@ -56,7 +56,7 @@
              (right-text
                (ntop.ui:truncate-table-text
                 (or (second series) "Temperature ►") available-width))
-             (right-width (ntop.ui::chart-text-width right-text))
+             (right-width (ntop.ui:chart-text-width right-text))
              (left-text
                (ntop.ui:truncate-table-text
                 (or (first series) "◄ Disks")
@@ -78,5 +78,5 @@
                      :rectangle
                      (ntop.ui:make-rectangle
                       :x x :y y
-                      :width (ntop.ui::chart-text-width text) :height 1)
+                      :width (ntop.ui:chart-text-width text) :height 1)
                      :action :basic-table-arrow :value offset))))))

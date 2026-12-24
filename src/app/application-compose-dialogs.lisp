@@ -75,7 +75,7 @@
          (stored (gethash :process-search states)))
     (unless
         (typep stored
-               'ntop.process.presentation::process-search-field-state)
+               'ntop.process.presentation:process-search-field-state)
       (setf stored
             (ntop.process.presentation:set-process-search-command
              (ntop.process.presentation:make-process-search-field-state
@@ -120,7 +120,7 @@
     copy))
 (defun %focus-process-search-field (state config)
   (let ((field (%ensure-process-search-field state config)))
-    (unless (ntop.process.presentation::process-search-field-state-focused-p field)
+    (unless (ntop.process.presentation:process-search-field-state-focused-p field)
       (setf field (%copy-process-search-field field)
             (gethash :process-search
                      (ntop.app.domain:app-state-widget-v-states state))
@@ -260,7 +260,7 @@ Return nothing when a screen was drawn but never showed the process table."
              (or (ntop.app.presentation::%screen-drawn-process-rows state)
                  (null (application-composition-screen composition))))
     (multiple-value-bind (pids name sample)
-        (ntop.app.presentation::resolve-selected-process-targets
+        (ntop.app.presentation:resolve-selected-process-targets
          state config snapshot
          (%composition-previous-process-sample composition))
       (values (ntop.process.domain:running-process-identities

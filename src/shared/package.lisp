@@ -21,6 +21,7 @@
 (define-ntop-package #:ntop.shared.application (:documentation "Configuration and collector ports.")
   (:export
    ;; WP0-4: configuration values and collector ports.
+   #:copy-application-config
    #:define-config #:application-config #:make-application-config #:application-config-rate-ms
    #:application-config-retention-seconds #:application-config-time-window-seconds
    #:application-config-zoom-window-seconds #:application-config-hide-time-p

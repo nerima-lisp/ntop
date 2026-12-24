@@ -98,6 +98,8 @@
    #:compute-process-table-layout #:process-table-config-with-layout
    #:process-table-visible-columns #:process-table-sort-options
    #:make-process-search-field-state
+   #:process-search-field-state
+   #:process-search-field-state-focused-p
    #:process-search-field-state-application-state
    #:process-search-field-state-regex-p
    #:process-search-field-state-case-sensitive-p
