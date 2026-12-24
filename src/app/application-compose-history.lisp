@@ -30,7 +30,7 @@
   paused-p
   selection-active-p
   screen
-  previous-screen
+  terminal-renderer
   screen-columns
   screen-rows
   clickable-areas
@@ -225,7 +225,7 @@
           (application-composition-latest-process-sample composition) nil
           (application-composition-disk-rows composition) nil
           (application-composition-clickable-areas composition) nil
-          (application-composition-previous-screen composition) nil
+          (application-composition-terminal-renderer composition) nil
           (application-composition-zoom-seconds composition) zoom-seconds
           (ntop.app.domain:app-state-zoom-seconds state)
           (ntop.shared.application:application-config-time-window-seconds

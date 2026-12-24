@@ -208,7 +208,7 @@
     (unless
         (and (eql columns (application-composition-screen-columns composition))
              (eql rows (application-composition-screen-rows composition)))
-      (setf (application-composition-previous-screen composition) nil
+      (setf (application-composition-terminal-renderer composition) nil
             (application-composition-screen-columns composition) columns
             (application-composition-screen-rows composition) rows))
     (let ((screen (cl-tty-kit:make-screen columns rows)))
@@ -283,12 +283,7 @@
           (append (unless help-active-p widget-areas)
                   (%draw-help-overlay screen state config columns rows))))
     (setf (application-composition-clickable-areas composition) areas)
-    (%write-terminal-diff
-     (%screen-diff screen (application-composition-previous-screen composition))
-     *standard-output*)
-    (finish-output)
-    (setf (application-composition-previous-screen composition)
-          (cl-tty-kit:screen-copy screen))
+    (%show-composition-screen composition screen)
     areas))
 (defun %process-panel-escape-action (composition state action)
   (if (and (eq (ntop.app.domain:app-action-kind action) :dialog)

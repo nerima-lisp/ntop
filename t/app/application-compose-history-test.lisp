@@ -473,8 +473,8 @@
                    (ntop.app.application:application-composition-render composition)
                    state config nil 80 24 nil 175)))
               (cl-weave:expect called-p :to-be t))
-            (let* ((render-diff-symbol (find-symbol "RENDER-DIFF" "CL-TTY-KIT"))
-                   (original-render-diff (symbol-function render-diff-symbol))
+            (let* ((renderer-render-symbol (find-symbol "RENDERER-RENDER" "CL-TTY-KIT"))
+                   (original-renderer-render (symbol-function renderer-render-symbol))
                    (composition (%make-composition-test-instance))
                    (state (ntop.app.domain:make-app-state :selected-widget :cpu))
                    (config (ntop.shared.application:make-application-config))
@@ -485,16 +485,16 @@
               (let ((actual
                       (unwind-protect
                            (progn
-                             (setf (symbol-function render-diff-symbol)
-                                   (lambda (screen previous output)
-                                     (declare (ignore screen previous))
-                                     (write-string raw-diff output)))
+                             (setf (symbol-function renderer-render-symbol)
+                                   (lambda (renderer)
+                                     (declare (ignore renderer))
+                                     raw-diff))
                              (with-output-to-string (stream)
                                (let ((*standard-output* stream))
                                  (funcall
                                   (ntop.app.application:application-composition-render
                                    composition)
                                   state config nil 80 24 nil))))
-                         (setf (symbol-function render-diff-symbol)
-                               original-render-diff))))
+                         (setf (symbol-function renderer-render-symbol)
+                               original-renderer-render))))
                 (cl-weave:expect actual :to-equal expected))))))))
