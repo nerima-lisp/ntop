@@ -96,15 +96,13 @@
              (sort-state
                (ntop.app.presentation::%screen-process-sort-state
                 config state)))
-        (multiple-value-bind (rows raw-rows)
-            (ntop.app.presentation::%screen-process-rows
-             snapshot
-             state
-             config
-             sort-state
-             (list :previous-sample
-                   (%composition-previous-process-sample composition)))
-          (declare (ignore raw-rows))
+        (let ((rows (ntop.app.presentation::%screen-process-rows-to-move-in
+                     snapshot
+                     state
+                     config
+                     sort-state
+                     (list :previous-sample
+                           (%composition-previous-process-sample composition)))))
           (multiple-value-bind (table-state table-config)
               (ntop.app.presentation::%screen-process-widget-config
                snapshot state config t sort-state)

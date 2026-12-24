@@ -86,3 +86,70 @@
      (ntop.process.domain:process-row-count
       (ntop.process.domain:process-tree-entry-row entry))
      :to-equal 2))))
+
+(defun %row-reuse-session (&rest config-args)
+  (%open-table-session
+   :process
+   :config (apply #'ntop.shared.application:make-application-config
+                  :theme :default config-args)))
+
+(defun %row-reuse-builds (function)
+  "Return how many times FUNCTION built the rows of every process."
+  (let ((builds 0)
+        (build #'ntop.app.presentation::%screen-ungrouped-process-rows))
+    (cl-weave:with-mocked-functions
+     (((symbol-function 'ntop.app.presentation::%screen-ungrouped-process-rows)
+       (lambda (&rest arguments)
+         (incf builds)
+         (apply build arguments))))
+     (funcall function))
+    builds))
+
+(cl-weave:describe
+ "process row movement"
+ (cl-weave:it
+  "builds the rows once for a key press"
+  (dolist (config-args '(() (:process-default-tree-p t)
+                         (:process-default-grouped-p t)))
+    (let ((session (apply #'%row-reuse-session config-args)))
+      (cl-weave:expect
+       (%row-reuse-builds (lambda () (%table-session-press session #\j #\j)))
+       :to-equal 2)
+      (cl-weave:expect (%table-session-index session :process) :to-equal 2))))
+ (cl-weave:it
+  "builds the rows again for a sample it has not drawn"
+  (let ((session (%row-reuse-session)))
+    (cl-weave:expect
+     (%row-reuse-builds
+      (lambda ()
+        (funcall (ntop.app.application:application-composition-on-snapshot
+                  (%table-session-composition session))
+                 (%table-test-snapshot 3))
+        (%table-session-press session #\G)))
+     :to-equal 2)
+    (cl-weave:expect (%table-session-index session :process) :to-equal 2)))
+ (cl-weave:it
+  "builds the rows for each movement when their order depends on the clock"
+  (let ((session (%row-reuse-session
+                  :process-sort-column :runtime-seconds
+                  :process-columns '(:pid-or-count :name-or-command
+                                     :time))))
+    (cl-weave:expect
+     (%row-reuse-builds (lambda () (%table-session-press session #\j)))
+     :to-equal 2)))
+ (cl-weave:it
+  "walks a changed display before it is drawn"
+  (let ((session (%row-reuse-session)))
+    (setf (gethash :process-display (%table-session-states session))
+          (ntop.process.domain:make-process-display :tree-p t))
+    (let* ((state (%table-session-state session))
+           (config (%table-session-config session))
+           (snapshot (ntop.app.application::%composition-current-snapshot
+                      (%table-session-composition session)))
+           (sort-state (ntop.app.presentation::%screen-process-sort-state
+                        config state))
+           (moved (ntop.app.presentation::%screen-process-rows-to-move-in
+                   snapshot state config sort-state (list :previous-sample nil))))
+      (cl-weave:expect
+       (every #'ntop.process.domain:process-tree-entry-p moved)
+       :to-be t)))))
