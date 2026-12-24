@@ -200,6 +200,25 @@ A tree is built from all ROWS so that it can keep the relatives of a match."
                :name))))
         (t (sorted matching-rows))))))
 
+(defun %screen-process-rows-inputs (snapshot state config sort-state previous-sample)
+  "Return what fixes the order of the process rows, or NIL when the clock does too.
+A search can test process ages and a sort can order by them."
+  (unless (or (%screen-process-search-predicate state)
+              (eq (ntop.process.domain:process-sort-state-key sort-state)
+                  :runtime-seconds))
+    (list snapshot previous-sample config
+          (ntop.app.application:shown-process-display state config)
+          sort-state)))
+
+(defun %screen-same-process-rows-inputs-p (left right)
+  (destructuring-bind (snapshot previous config display sort-state) left
+    (destructuring-bind (snapshot* previous* config* display* sort-state*) right
+      (and (eq snapshot snapshot*)
+           (eq previous previous*)
+           (equalp config config*)
+           (equalp display display*)
+           (equalp sort-state sort-state*)))))
+
 (defun %screen-process-rows (snapshot state config sort-state process-series
                                       &optional current-time-unix-seconds)
   "Return the shown rows, then the row of each process that they stand for."
@@ -223,7 +242,28 @@ A tree is built from all ROWS so that it can keep the relatives of a match."
       (declare (ignore table-state))
       (ntop.app.application::%reconcile-process-row-selection
        state displayed-rows table-config))
+    (let ((inputs (%screen-process-rows-inputs
+                   snapshot state config sort-state
+                   (getf process-series :previous-sample))))
+      (setf (gethash :process-shown-rows
+                     (ntop.app.domain:app-state-widget-v-states state))
+            (and inputs (cons inputs displayed-rows))))
     (values displayed-rows matching-rows)))
+
+(defun %screen-process-rows-to-move-in
+    (snapshot state config sort-state process-series)
+  "Return the rows a row movement walks: those last arranged from the same inputs.
+Their ages can be older than now, which changes neither their order nor their keys."
+  (let ((stored (gethash :process-shown-rows
+                         (ntop.app.domain:app-state-widget-v-states state)))
+        (inputs (%screen-process-rows-inputs
+                 snapshot state config sort-state
+                 (getf process-series :previous-sample))))
+    (if (and stored inputs
+             (%screen-same-process-rows-inputs-p (car stored) inputs))
+        (cdr stored)
+        (values (%screen-process-rows
+                 snapshot state config sort-state process-series)))))
 
 (defun %screen-process-gpu-memory-total (snapshot)
   (let* ((sample
