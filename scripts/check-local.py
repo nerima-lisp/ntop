@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,17 @@ from process_runner import ProcessTimeoutError, run_bounded
 MAX_LINES = 500
 MAX_COLUMNS = 100
 CODE_SUFFIXES = {".asd", ".lisp", ".py"}
+MAX_DEFINITION_LINES = 80
+MAX_DEFINITION_DEPTH = 2
+DEFINITION = re.compile(r"\(def(?:un|macro|method|generic)\s+\S")
+TOP_LEVEL_PROGN = re.compile(r"\(progn\b")
+IN_PACKAGE = re.compile(r"\(in-package #?:?\"?([^)\"\s]+)")
+INTERNAL_SYMBOL = re.compile(r"(ntop\.[a-z0-9.-]+)::[^\s()']", re.IGNORECASE)
+LISP_TOKEN = re.compile(
+    r'''(?P<skip>;[^\n]*|"(?:[^"\\]|\\.)*"|#\|.*?\|#|#\\.)'''
+    r'''|(?P<open>\()|(?P<close>\))|(?P<unterminated>"|#\|)''',
+    re.DOTALL,
+)
 
 
 def _code_files(root: Path) -> list[Path]:
@@ -37,6 +49,87 @@ def _check_file_limits(files: list[Path]) -> None:
     if violations:
         raise RuntimeError("\n".join(violations))
     print(f"Source limits passed for {len(files)} files.")
+
+
+def _lists(text: str) -> list[tuple[int, int, int]]:
+    stack, lists = [], []
+    for token in LISP_TOKEN.finditer(text):
+        if token["unterminated"]:
+            raise ValueError("unterminated string or comment")
+        if token["open"]:
+            stack.append(token.start())
+        elif token["close"]:
+            if not stack:
+                raise ValueError("unmatched closing parenthesis")
+            start = stack.pop()
+            lists.append((len(stack), start, token.start()))
+    if stack:
+        raise ValueError("unmatched opening parenthesis")
+    return lists
+
+
+def _long_definitions(text: str) -> list[int]:
+    return [
+        text.count("\n", 0, start) + 1
+        for depth, start, end in _lists(text)
+        if depth <= MAX_DEFINITION_DEPTH
+        and text.count("\n", start, end) + 1 > MAX_DEFINITION_LINES
+        and DEFINITION.match(text, start)
+    ]
+
+
+def _top_level_progns(text: str) -> list[int]:
+    lines = text.split("\n")
+    return [
+        number
+        for number, (previous, line) in enumerate(zip(["", *lines], lines), 1)
+        if TOP_LEVEL_PROGN.match(line)
+        and not previous.lstrip().startswith(("#+", "#-"))
+    ]
+
+
+def _internal_symbols(text: str) -> list[int]:
+    package = IN_PACKAGE.search(text)
+    own = package[1].lower() if package else ""
+    return [
+        text.count("\n", 0, reference.start()) + 1
+        for reference in INTERNAL_SYMBOL.finditer(text)
+        if reference[1].lower() != own
+    ]
+
+
+STRUCTURE_RULES = {
+    "definition-length": _long_definitions,
+    "top-level-progn": _top_level_progns,
+    "internal-symbol": _internal_symbols,
+}
+
+
+def _structure_violations(root: Path) -> list[str]:
+    files = sorted((root / "src").rglob("*.lisp"))
+    if not files:
+        raise RuntimeError("No Common Lisp sources were found under src.")
+    violations = []
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        name = path.relative_to(root)
+        try:
+            found = sorted(
+                (line, rule) for rule, find in STRUCTURE_RULES.items() for line in find(text)
+            )
+        except ValueError as condition:
+            raise RuntimeError(f"{name}: {condition}.") from condition
+        violations.extend(f"{name}:{line}: {rule}" for line, rule in found)
+    return violations
+
+
+def _check_structure(root: Path) -> None:
+    violations = _structure_violations(root)
+    if violations:
+        raise RuntimeError(
+            "\n".join([f"{len(violations)} structure violations.", *violations])
+        )
+    print("Structure rules passed.")
 
 
 def _check_python_supervisor(root: Path) -> None:
@@ -73,6 +166,7 @@ def main() -> int:
     arguments = parser.parse_args()
     root = arguments.root.resolve()
     _check_file_limits(_code_files(root))
+    _check_structure(root)
     _check_python_supervisor(root)
     _check_package_use(root, arguments.sbcl)
     return 0
