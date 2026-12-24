@@ -14,6 +14,27 @@
                     (cl-tty-kit:key-event-modifiers event)))
             (funcall poll nil 0))))
 
+(defun %cat-program ()
+  ;; cl-tty-kit passes :environment NIL to SBCL.
+  ;; Resolve the program before the child is created.
+  (let ((path (sb-ext:posix-getenv "PATH")))
+    (unless path
+      (error "PATH is unset."))
+    (or
+     (loop for directory in (uiop:split-string path :separator ":")
+           for candidate =
+             (uiop:ensure-absolute-pathname
+              (merge-pathnames
+               "cat"
+               (uiop:ensure-directory-pathname
+                (if (string= directory "")
+                    (uiop:getcwd)
+                    directory)))
+              (uiop:getcwd))
+           when (probe-file candidate)
+             return (namestring candidate))
+     (error "Executable cat was not found on PATH."))))
+
 (cl-weave:describe "terminal input"
   (cl-weave:it "returns no event when no read is ready"
     (cl-weave:expect (%decoded-terminal-reads) :to-equal nil))
@@ -143,7 +164,7 @@
       (sb-posix:close input)))
 
   (cl-weave:it "asks the terminal to bracket pastes and stops asking on exit"
-    (let ((pty (cl-tty-kit:make-pty :program "/bin/cat"))
+    (let ((pty (cl-tty-kit:make-pty :program (%cat-program)))
           (output (make-string-output-stream)))
       (unwind-protect
            (progn
