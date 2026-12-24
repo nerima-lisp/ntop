@@ -165,3 +165,69 @@
       (cl-weave:expect
        (every #'ntop.process.domain:process-tree-entry-p moved)
        :to-be t)))))
+
+(defun %row-walk-undrawn (session &rest keys)
+  "Press KEYS with no draw between them, as the loop handles queued input."
+  (let ((state (%table-session-state session))
+        (keymap (ntop.app.application:make-application-keymap-state)))
+    (dolist (key keys session)
+      (ntop.app.application:dispatch-application-input
+       keymap
+       (ntop.ui:make-input-meaning :kind :key :key key)
+       (ntop.app.application::%input-context-for-state
+        state (%table-session-config session))
+       (lambda (action)
+         (funcall (ntop.app.application:application-composition-on-action
+                   (%table-session-composition session))
+                  state action))
+       (constantly nil)
+       :now (incf (%table-session-clock session) 2d0)))))
+
+(defun %row-walk-pids (session)
+  "Return the pids of the rows a movement in SESSION would walk now."
+  (let* ((state (%table-session-state session))
+         (config (%table-session-config session)))
+    (mapcar #'ntop.process.domain:process-row-pid
+            (ntop.app.presentation::%screen-process-rows-to-move-in
+             (ntop.app.application::%composition-current-snapshot
+              (%table-session-composition session))
+             state config
+             (ntop.app.presentation::%screen-process-sort-state config state)
+             (list :previous-sample nil)))))
+
+(defun %row-walk-selected (session)
+  (gethash :process-selected-key (%table-session-states session)))
+
+(cl-weave:describe
+ "process row movement after a change that is not drawn yet"
+ (cl-weave:it
+  "walks the new sort order"
+  (let ((session (%open-table-session :process :count 3)))
+    (%row-walk-undrawn session #\I #\k)
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 101))))
+ (cl-weave:it
+  "walks the rows a new search keeps"
+  (let ((session (%open-table-session :process :count 3)))
+    (dolist (value '(:process "proc01"))
+      (funcall (ntop.app.application:application-composition-on-action
+                (%table-session-composition session))
+               (%table-session-state session)
+               (ntop.app.domain:make-app-action :kind :search :value value)))
+    (cl-weave:expect (%row-walk-pids session) :to-equal '(101))))
+ (cl-weave:it
+  "builds the rows again when the CPU normalization differs"
+  (let* ((session (%row-reuse-session))
+         (state (%table-session-state session))
+         (snapshot (ntop.app.application::%composition-current-snapshot
+                    (%table-session-composition session))))
+    (flet ((builds (&rest config-args)
+             (let* ((config (apply #'ntop.shared.application:make-application-config
+                                   :theme :default config-args))
+                    (sort-state (ntop.app.presentation::%screen-process-sort-state
+                                 config state)))
+               (%row-reuse-builds
+                (lambda ()
+                  (ntop.app.presentation::%screen-process-rows-to-move-in
+                   snapshot state config sort-state (list :previous-sample nil)))))))
+      (cl-weave:expect (builds) :to-equal 0)
+      (cl-weave:expect (builds :unnormalized-cpu-p t) :to-equal 1)))))
