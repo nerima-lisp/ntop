@@ -242,6 +242,21 @@
                         groups)
                        :to-equal
                        '("beta" "alpha"))))
+                   (cl-weave:it-each
+                    ((nil "worker") ("worker --run" "worker --run"))
+                    "shows the process name in place of the command ~A when it is missing"
+                    (command expected)
+                    (let ((sample
+                            (ntop.process.domain:make-process-sample
+                             :sampled-at 1d0
+                             :processes
+                             (list (ntop.process.domain:make-process-record
+                                    :pid 1 :name "worker" :command command)))))
+                      (cl-weave:expect
+                       (ntop.process.domain:process-row-command
+                        (ntop.process.domain::process-row-from-samples
+                         nil sample 1))
+                       :to-equal expected)))
                    (cl-weave:it
                     "keeps grouped disk values unavailable when any member is missing"
                     (let* ((rows
