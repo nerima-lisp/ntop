@@ -6,26 +6,6 @@
           (asdf:component-pathname
            (asdf:find-component "ntop/test"
                                 "t/app/infrastructure-terminal-test"))))))
-(defun %cat-program ()
-  ;; cl-tty-kit passes :environment NIL to SBCL.
-  ;; Resolve the program before the child is created.
-  (let ((path (sb-ext:posix-getenv "PATH")))
-    (unless path
-      (error "PATH is unset."))
-    (or
-     (loop for directory in (uiop:split-string path :separator ":")
-           for candidate =
-             (uiop:ensure-absolute-pathname
-              (merge-pathnames
-               "cat"
-               (uiop:ensure-directory-pathname
-                (if (string= directory "")
-                    (uiop:getcwd)
-                    directory)))
-              (uiop:getcwd))
-           when (probe-file candidate)
-             return (namestring candidate))
-     (error "Executable cat was not found on PATH."))))
 (cl-weave:describe "application terminal restoration"
   (cl-weave:it "restores terminal settings after normal return"
     (multiple-value-bind (status before after)
@@ -316,7 +296,8 @@
         (cl-tty-kit:close-pty pty))))
   (cl-weave:it "runs its callback in a PTY terminal session"
   (let ((pty (cl-tty-kit:make-pty
-               :program (%cat-program)))
+               :program
+               (%cat-program)))
         (installed-signals nil)
         (defaults-restored nil)
         (callback-event :unset)
