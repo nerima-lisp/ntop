@@ -362,8 +362,9 @@ Single characters are search text, so they move nothing in the search box."
                   (application-keymap-state-pending-at state) now)
             (return-from dispatch-keymap-key :pending))))
     (multiple-value-bind (entry context-label)
-        (when (or (ntop.ui:input-meaning-text input)
-                  (and key (= 1 (length key))))
+        (when (and (or (ntop.ui:input-meaning-text input)
+                       (and key (= 1 (length key))))
+                   (null (remove :shift (ntop.ui:input-meaning-modifiers input))))
           (find-printable-keymap-binding context))
       (if entry
           (dispatch-keymap-match entry context-label input context key

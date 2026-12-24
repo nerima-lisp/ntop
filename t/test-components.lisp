@@ -124,6 +124,7 @@
  (:file "t/feature/gpu/presentation-test")
  (:file "t/app/application-keymap-test-support")
  (:file "t/app/application-keymap-test")
+ (:file "t/app/application-keymap-search-test")
  (:file "t/app/application-keymap-sequences-test")
  (:file "t/feature/temperature/domain-names-test")
  (:file "t/feature/temperature/infrastructure-collector-test")
