@@ -121,13 +121,16 @@
               (when previous-device
                 (funcall counter-accessor previous-device))))
         (if previous-counter
-            (ntop.shared.domain:counter-rate-per-second
-             previous-counter
-             current-counter
-             (-
-              (ntop.shared.domain:sample-record-sampled-at
-               current-sample)
-              (%disk-device-counted-at previous-device previous-sample)))
+            (values
+             (floor
+              (+ (ntop.shared.domain:counter-rate-per-second
+                  previous-counter
+                  current-counter
+                  (-
+                   (ntop.shared.domain:sample-record-sampled-at
+                    current-sample)
+                   (%disk-device-counted-at previous-device previous-sample)))
+                 1/2)))
             0)))))
 
 (defun %disk-sample-row (previous-sample current-sample mount)

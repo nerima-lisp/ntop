@@ -361,7 +361,7 @@
                             (expected-write-rate
                               (and write-byte-delta
                                    (plusp sample-elapsed-seconds)
-                                   (/ write-byte-delta sample-elapsed-seconds)))
+                                   (floor write-byte-delta sample-elapsed-seconds)))
                             (write-rate
                               (ntop.process.domain:process-write-bytes-per-second
                                before after pid))

@@ -18,10 +18,11 @@
          (current (%process-in-sample current-sample pid))
          (elapsed (%sample-elapsed-seconds previous-sample current-sample)))
     (when (and previous current elapsed (plusp elapsed))
-      (ntop.shared.domain:counter-rate-per-second
-       (funcall accessor previous)
-       (funcall accessor current)
-       elapsed))))
+      (let ((rate (ntop.shared.domain:counter-rate-per-second
+                   (funcall accessor previous)
+                   (funcall accessor current)
+                   elapsed)))
+        (and rate (values (floor rate)))))))
 
 (defun process-read-bytes-per-second (previous-sample current-sample pid)
   (%process-counter-rate previous-sample current-sample pid
