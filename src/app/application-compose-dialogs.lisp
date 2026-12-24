@@ -218,7 +218,7 @@
        menu-state index (length choices))
       (multiple-value-bind (next-sort-state result)
           (ntop.process.presentation:apply-process-sort-menu-choice
-           sort-config menu-state)
+           sort-config menu-state (shown-process-display state config))
         (when (eq result :selected)
           (%store-process-sort-state state next-sort-state))
         (setf (gethash :process-sort

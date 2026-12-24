@@ -138,8 +138,8 @@
              config))
            (pid-index (position :pid choices :key #'car :test #'eq)))
       (multiple-value-bind (same-state result)
-          (ntop.process.presentation::apply-process-sort-menu-choice config
-                                                                     state)
+          (ntop.process.presentation::apply-process-sort-menu-choice
+           config state (ntop.process.domain:make-process-display))
         (cl-weave:expect
           (list (ntop.process.domain:process-sort-state-key same-state)
                 (ntop.process.domain:process-sort-state-order same-state)
@@ -152,8 +152,8 @@
           :selected))
       (setf (ntop.ui:table-state-selected-index state) pid-index)
       (multiple-value-bind (next-state result)
-          (ntop.process.presentation::apply-process-sort-menu-choice config
-                                                                     state)
+          (ntop.process.presentation::apply-process-sort-menu-choice
+           config state (ntop.process.domain:make-process-display))
         (cl-weave:expect
           result
           :to-be
@@ -244,8 +244,8 @@
       (setf (ntop.ui:table-state-selected-index state) (length choices))
       (cl-weave:expect
         (multiple-value-list
-         (ntop.process.presentation::apply-process-sort-menu-choice config
-                                                                    state))
+         (ntop.process.presentation::apply-process-sort-menu-choice
+           config state (ntop.process.domain:make-process-display)))
         :to-equal
         (list sort-state :no-choice))
       (let* ((unmatched-config

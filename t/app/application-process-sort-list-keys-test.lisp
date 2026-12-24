@@ -39,4 +39,16 @@
     (cl-weave:expect
      (not (null (%table-session-find-text
                  (apply #'%sort-list-session keys) :process "CPU%(c)▲")))
-     :to-be t)))
+     :to-be t))
+  (cl-weave:it-each
+      ((("Tab" "s" "Home" "Enter") (:count :descending))
+       (("Tab" "s" "Home" "Enter" "s" "Enter") (:count :ascending))
+       (("s" "Home" "Enter") (:pid :ascending)))
+      "sorts by the first column as btm 0.15.0 does after ~S"
+      (keys expected)
+    (let ((sort-state (gethash :process-sort-state
+                               (%table-session-states (%open-display-session keys)))))
+      (cl-weave:expect
+       (list (ntop.process.domain:process-sort-state-key sort-state)
+             (ntop.process.domain:process-sort-state-order sort-state))
+       :to-equal expected))))

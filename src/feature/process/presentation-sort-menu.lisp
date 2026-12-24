@@ -29,14 +29,15 @@
     index)
   (values state :selected))
 
-(defun apply-process-sort-menu-choice (config state)
+(defun apply-process-sort-menu-choice (config state display)
   (let* ((sort-state (process-table-config-sort-state config))
          (choices (process-table-sort-options config))
          (choice (nth (ntop.ui:table-state-selected-index state) choices)))
     (if (null choice) (values sort-state :no-choice)
       (let ((key (car choice)))
         (values
-         (ntop.process.domain:process-sort-select-key sort-state key)
+         (ntop.process.domain:process-display-select-sort-key
+          display sort-state key)
          :selected)))))
 
 (defun %process-sort-label (header)
