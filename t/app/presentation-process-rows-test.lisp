@@ -228,9 +228,9 @@
 (defun %row-clock-session (&rest config-args)
   "Show processes 1 to 4, started in an order that differs from their pid order."
   (let ((session (apply #'%row-reuse-session
-                        :process-columns '(:pid-or-count :name-or-command :time)
-                        :process-default-grouped-p nil
-                        config-args)))
+                        (append config-args
+                                '(:process-columns (:pid-or-count :name-or-command :time)
+                                  :process-default-grouped-p nil)))))
     (funcall (ntop.app.application:application-composition-on-snapshot
               (%table-session-composition session))
              (ntop.app.domain:make-collection-snapshot
@@ -246,9 +246,9 @@
                               :start-time-unix-seconds start)))))
     session))
 
-(defun %row-clock-search-session ()
+(defun %row-clock-search-session (&rest config-args)
   "Draw, at time 1000, the processes younger than 100 seconds."
-  (let ((session (%row-clock-session :process-sort-column :pid)))
+  (let ((session (apply #'%row-clock-session :process-sort-column :pid config-args)))
     (dolist (value '(:process "time < 100s"))
       (funcall (ntop.app.application:application-composition-on-action
                 (%table-session-composition session))
@@ -289,3 +289,26 @@
     (cl-weave:expect
      (%row-reuse-builds (lambda () (%row-walk-pids session)))
      :to-equal 0))))
+
+(defun %row-kill-pids (session)
+  "Return the pids a kill in SESSION would signal now."
+  (sort (copy-list
+         (ntop.app.presentation::resolve-selected-process-targets
+          (%table-session-state session) (%table-session-config session)
+          (ntop.app.application::%composition-current-snapshot
+           (%table-session-composition session))
+          (ntop.app.application::%composition-previous-process-sample
+           (%table-session-composition session))))
+        #'<))
+
+(cl-weave:describe
+ "kill targets of a search by age"
+ (cl-weave:it
+  "signals the selected row on the screen"
+  (let ((session (%row-clock-search-session)))
+    (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 4))
+    (cl-weave:expect (%row-kill-pids session) :to-equal '(4))))
+ (cl-weave:it
+  "signals the drawn members of the selected group"
+  (let ((session (%row-clock-search-session :process-default-grouped-p t)))
+    (cl-weave:expect (%row-kill-pids session) :to-equal '(1 4)))))
