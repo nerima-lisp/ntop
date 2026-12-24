@@ -58,7 +58,7 @@
                             label-style gauge-style))
         (:none
          (%draw-gauge-text target x y start-label
-                           (rectangle-width rectangle) label-style)
+                           (- (cl-tty-kit:screen-width target) x) label-style)
          (%draw-gauge-pipes target
                             rectangle
                             gauge
@@ -76,10 +76,9 @@
          (open-x (+ x start-width))
          (bar-start (1+ open-x))
          (close-x (1- right)))
-    (when (< open-x right)
+    (when (< open-x (cl-tty-kit:screen-width target))
       (%draw-gauge-text target open-x y "[" 1 label-style))
-    (when (and (< bar-start close-x)
-               (>= close-x x))
+    (when (< bar-start right)
       (%draw-gauge-text target close-x y "]" 1 label-style)
       (let* ((pipe-width (- close-x bar-start))
              (filled-width (floor (* pipe-width (gauge-value-ratio gauge)))))

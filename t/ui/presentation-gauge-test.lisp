@@ -435,7 +435,7 @@
                       (cl-weave:expect (cl-tty-kit:screen-row-string screen 0)
                                        :to-equal
                                        "CPU")))
-                   (cl-weave:it "omits the closing bracket when no bars fit"
+                   (cl-weave:it "closes the brackets when no bars fit"
                                 (let ((screen (cl-tty-kit:make-screen 2 1)))
                                   (ntop.ui:draw-pipe-gauge screen
                                                            (%chart-test-rectangle
@@ -451,7 +451,7 @@
                                   (cl-weave:expect
                                    (cl-tty-kit:screen-row-string screen 0)
                                    :to-equal
-                                   "[ ")))
+                                   "[]")))
                    (cl-weave:it "handles empty labels with a visible pipe"
                                 (let ((screen (cl-tty-kit:make-screen 4 1)))
                                   (ntop.ui:draw-pipe-gauge screen
