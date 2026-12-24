@@ -72,7 +72,7 @@
          target
          x
          y
-         label
+         (subseq label 0 (min width (length label)))
          :style (ntop.ui:presentation-theme-style theme :widget-title))))))
 
 (ntop.ui:define-widget :gpu (target rectangle state config series)
