@@ -109,16 +109,20 @@
      :show-current-entry-when-unfocused-p
      (process-table-config-show-current-entry-when-unfocused-p config))))
 
+(defun compute-process-table-layout (config rows width)
+  "Return the column widths that fit ROWS in a table WIDTH cells wide."
+  (ntop.ui:compute-table-layout (process-table-visible-columns config)
+                                (max 0 (1- width))
+                                :rows (%process-table-display-rows config rows)))
+
 (ntop.ui:define-widget :process-table
                        (target rectangle state config rows)
                        (let* ((columns (process-table-visible-columns config))
                               (display-rows (%process-table-display-rows config rows))
                               (layout
-                               (ntop.ui:compute-table-layout columns
-                                                             (max 0 (1- (ntop.ui:rectangle-width
-                                                                         rectangle)))
-                                                             :rows
-                                                             display-rows))
+                               (or (process-table-config-column-layout config)
+                                   (compute-process-table-layout
+                                    config rows (ntop.ui:rectangle-width rectangle))))
                               (render-columns (%process-table-hard-columns columns layout))
                               (render-rows
                                (%process-table-rows-with-time-width display-rows layout))

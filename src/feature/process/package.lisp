@@ -91,6 +91,7 @@
    #:process-table-config-show-current-entry-when-unfocused-p
    #:process-table-config-show-scroll-position-p
    #:process-table-config-column-ids
+   #:compute-process-table-layout #:process-table-config-with-layout
    #:process-table-visible-columns #:process-table-sort-options
    #:make-process-search-field-state
    #:process-search-field-state-application-state

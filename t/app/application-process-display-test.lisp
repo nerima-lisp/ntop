@@ -96,4 +96,42 @@
         (cl-weave:expect (%display-session-process-rate session) :to-be t)
         (collect 7d0 2048)
         (collect 8d0 2048)
-        (cl-weave:expect (%display-session-process-rate session) :to-be t)))))
+        (cl-weave:expect (%display-session-process-rate session) :to-be t))))
+  (cl-weave:it "keeps column positions when a search removes the long names"
+    (let ((session (%open-display-session '())))
+      (flet ((column ()
+               (nth-value 0 (%table-session-find-text session :process "CPU%")))
+             (collect (time)
+               (%display-session-collect
+                session time
+                (list (%display-process 10 1 "a-process-with-a-long-name")
+                      (%display-process 20 1 "zz")))))
+        (collect 5d0)
+        (%table-session-press session "/")
+        (let ((before (column)))
+          (%table-session-press session "z" "z")
+          (cl-weave:expect (%display-shows-p session "a-process") :to-be nil)
+          (cl-weave:expect (column) :to-equal before)
+          (collect 6d0)
+          (cl-weave:expect (column) :to-equal before)))))
+  (cl-weave:it-each (("?") ("Delete"))
+      "fits the columns again once the dialog of ~A closes"
+      (key)
+    (let ((session (%open-display-session '())))
+      (flet ((column ()
+               (nth-value 0 (%table-session-find-text session :process "CPU%")))
+             (collect (time name)
+               (%display-session-collect
+                session time (list (%display-process 10 1 name)))))
+        (collect 5d0 "zz")
+        (%table-session-press session "l" "h")
+        (let ((before (column)))
+          (collect 6d0 "a-process-with-a-long-name")
+          (cl-weave:expect (column) :to-equal before)
+          (%table-session-press session key)
+          (cl-weave:expect
+           (null (ntop.app.domain:app-state-active-dialog
+                  (%table-session-state session)))
+           :to-be nil)
+          (%table-session-press session "Escape")
+          (cl-weave:expect (< before (column)) :to-be t))))))

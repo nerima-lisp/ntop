@@ -75,7 +75,7 @@
                                basic-p
                                column-ids
                                name-share))
-     (:copier nil))
+     (:copier %copy-process-table-config))
   (sort-state nil :read-only t)
   (grouped-p nil :read-only t)
   (grouped-by-tab-p nil :read-only t)
@@ -87,7 +87,8 @@
   (show-scroll-position-p nil :read-only t)
   (basic-p nil :read-only t)
   (column-ids nil :read-only t)
-  (name-share 3/10 :read-only t))
+  (name-share 3/10 :read-only t)
+  (column-layout nil))
 
 (defun make-process-table-config (&key sort-state
                                        (grouped-p t)
@@ -155,3 +156,8 @@
                                 basic-p
                                 effective-column-ids
                                 name-share)))
+
+(defun process-table-config-with-layout (config layout)
+  (let ((copy (%copy-process-table-config config)))
+    (setf (process-table-config-column-layout copy) layout)
+    copy))

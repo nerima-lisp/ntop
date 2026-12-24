@@ -199,6 +199,11 @@
                                unavailability-reasons
                                current-time-unix-seconds
                                widget-selected-p)
+      (when (eq widget :process-table)
+        (setf widget-config
+              (%screen-hold-process-columns
+               state config snapshot widget-config widget-series
+               (ntop.ui:rectangle-width widget-rectangle))))
       (loop for (frame-rectangle frame-selected-p side-borders-only-p)
               in frame-rectangles
             do (%screen-draw-frame target
