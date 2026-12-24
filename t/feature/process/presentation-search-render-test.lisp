@@ -402,4 +402,22 @@
              when (equal (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen x 1))
                          (ntop.ui:presentation-theme-style :default :selected-text))
                collect x)
-       :to-equal (list (1+ column))))))
+       :to-equal (list (1+ column)))))
+  (cl-weave:it "draws nothing for line breaks and tabs inside a pasted query"
+    (let* ((config (ntop.shared.application:make-application-config
+                    :theme :default))
+           (state (ntop.process.presentation::make-process-search-field-state
+                   :config config))
+           (screen (cl-tty-kit:make-screen 40 5)))
+      (ntop.process.presentation::transition-process-search-field
+       state :insert-paste (format nil "a~Cb~%c~Cd" #\Return #\Tab))
+      (ntop.ui:draw-widget
+       :process-search screen
+       (ntop.ui:make-rectangle :x 0 :y 0 :width 40 :height 5) state config nil)
+      (cl-weave:expect
+       (coerce (loop for x from 1 below 9
+                     collect (char (string (cl-tty-kit:cell-char
+                                            (cl-tty-kit:screen-cell screen x 1)))
+                                   0))
+               'string)
+       :to-equal "> abcd  "))))

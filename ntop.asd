@@ -154,6 +154,7 @@
    (:file "src/app/application-process-display")
    (:file "src/app/application-table-sort")
    (:file "src/app/application-loop")
+   (:file "src/app/infrastructure-terminal-input")
    (:file "src/app/infrastructure-terminal")
    (:file "src/app/application-compose-actions")
    (:file "src/app/application-compose-history")
