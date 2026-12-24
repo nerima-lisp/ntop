@@ -137,6 +137,21 @@
                     (cl-weave:expect (ntop.ui:measure-table-text "é")
                                      :to-be
                                      3))
+                   (cl-weave:it-each
+                       (((#x30AB #x3099 #x30AD #x3099) (#x30AC #x30AE))
+                        ((#x65 #x301) (#xE9))
+                        ((#x1112 #x1161 #x11AB) (#xD55C))
+                        ((#x3055 #x309A) (#x3055 #x309A))
+                        ((#xFA19) (#xFA19)))
+                       "shows a combining character in the cell of its base"
+                       (codes expected)
+                     (cl-weave:expect
+                      (map 'list #'char-code
+                           (ntop.ui::table-column-cell-text
+                            (ntop.ui:make-table-column :id :name :header "Name"
+                                                       :width-kind :hard :width 9)
+                            (list :name (map 'string #'code-char codes))))
+                      :to-equal expected))
                    (cl-weave:it "rejects negative text widths"
                                 (cl-weave:expect
                                  (lambda ()

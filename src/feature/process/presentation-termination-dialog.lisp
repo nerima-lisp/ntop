@@ -90,7 +90,7 @@
                  :target-pids
                  (copy-list target-pids))
                :process-name
-               (or process-name "process")
+               (ntop.ui:compose-display-text (or process-name "process"))
                :mode
                mode
                :selection-state
