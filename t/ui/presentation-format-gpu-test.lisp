@@ -62,6 +62,14 @@
      (ntop.ui:format-gpu-legend (%gpu-test-reading "GPU" 33 1 0))
      :to-equal "GPU: 33% use 1.0GiB")))
 
+(cl-weave:describe "GPU reading"
+  (cl-weave:it-each
+   ((:memory-used-bytes -1) (:memory-capacity-bytes -1))
+   "rejects ~S ~D"
+   (key bytes)
+   (cl-weave:expect (lambda () (apply #'ntop.ui:make-gpu-reading (list key bytes)))
+                    :to-throw 'type-error)))
+
 (cl-weave:describe "GPU title text"
   (cl-weave:it-each
    ((14 "GPU 33% 2.7GiB") (13 "GPU 33%") (7 "GPU 33%") (6 nil) (0 nil) (-3 nil))

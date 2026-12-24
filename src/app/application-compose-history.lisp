@@ -242,6 +242,8 @@
             (and snapshot
                  (ntop.app.domain:collection-snapshot-gpu-sample snapshot)))
            (devices (and sample (ntop.gpu.domain:gpu-sample-devices sample))))
+      ;; SBCL signals an internal TYPE-ERROR inlining this call when a slot type is empty.
+      (declare (notinline ntop.ui:make-gpu-reading))
       (loop for device in devices
             for position from 0
             collect
