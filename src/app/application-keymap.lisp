@@ -324,7 +324,7 @@ Single characters are search text, so they move nothing in the search box."
       (let ((pending-at (application-keymap-state-pending-at state)))
         (when (or (not (equal (application-keymap-state-pending-context state)
                               (keymap-context-signature context)))
-                  (<= now pending-at)
+                  (< now pending-at)
                   (>= (- now pending-at) +keymap-prefix-timeout-seconds+))
           (clear-keymap-prefix state)
           (setf pending nil))))
