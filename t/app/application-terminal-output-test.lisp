@@ -1,18 +1,37 @@
 (in-package #:ntop.test)
 
-(defun %terminal-output-screen (text)
-  (let ((screen (cl-tty-kit:make-screen 12 1)))
-    (cl-tty-kit:screen-write-string screen 0 0 text)
-    screen))
-
+(defun %composition-test-frames (draw-frames sizes)
+  "Render one frame per DRAW-FRAMES entry at the matching (COLUMNS ROWS) in SIZES.
+Return the terminal output of each frame and the final composed screen."
+  (let* ((config (ntop.shared.application:make-application-config))
+         (state (ntop.app.domain:make-app-state :selected-widget :cpu))
+         (draw-frame nil)
+         (composition
+          (ntop.app.application:make-application-composition
+           config :draw-screen
+           (lambda (target state config snapshot columns rows reasons series)
+             (declare (ignore state config snapshot columns rows reasons series))
+             (funcall draw-frame target)
+             nil))))
+    (values
+     (loop for draw in draw-frames
+           for (columns rows) in sizes
+           do (setf draw-frame draw)
+           collect (with-output-to-string (stream)
+                     (let ((*standard-output* stream))
+                       (funcall
+                        (ntop.app.application:application-composition-render
+                         composition)
+                        state config nil columns rows nil))))
+     (ntop.app.application::application-composition-screen composition))))
 (defun %terminal-output (text previous-text)
-  (let ((diff (with-output-to-string (output)
-                (cl-tty-kit:render-diff
-                 (%terminal-output-screen text)
-                 (and previous-text (%terminal-output-screen previous-text))
-                 output))))
-    (with-output-to-string (output)
-      (ntop.app.application::%write-terminal-diff diff output))))
+  "Return what a 12-column terminal receives for TEXT after PREVIOUS-TEXT, if any."
+  (first (last (%composition-test-frames
+                (loop for shown in (if previous-text (list previous-text text) (list text))
+                      collect (let ((shown shown))
+                                (lambda (screen)
+                                  (cl-tty-kit:screen-write-string screen 0 0 shown))))
+                '((12 1) (12 1))))))
 
 (cl-weave:describe "terminal output"
   (cl-weave:it-each
@@ -40,30 +59,6 @@
      :to-equal
      (format nil "a~C~%b~C~%" #\Return #\Return))))
 
-(defun %composition-test-frames (draw-frames sizes)
-  "Render one frame per DRAW-FRAMES entry at the matching (COLUMNS ROWS) in SIZES.
-Return the terminal output of each frame and the final composed screen."
-  (let* ((config (ntop.shared.application:make-application-config))
-         (state (ntop.app.domain:make-app-state :selected-widget :cpu))
-         (draw-frame nil)
-         (composition
-          (ntop.app.application:make-application-composition
-           config :draw-screen
-           (lambda (target state config snapshot columns rows reasons series)
-             (declare (ignore state config snapshot columns rows reasons series))
-             (funcall draw-frame target)
-             nil))))
-    (values
-     (loop for draw in draw-frames
-           for (columns rows) in sizes
-           do (setf draw-frame draw)
-           collect (with-output-to-string (stream)
-                     (let ((*standard-output* stream))
-                       (funcall
-                        (ntop.app.application:application-composition-render
-                         composition)
-                        state config nil columns rows nil))))
-     (ntop.app.application::application-composition-screen composition))))
 (defun %draw-dense-composition-frame (character color)
   (lambda (screen)
     (dotimes (y (cl-tty-kit:screen-height screen))
@@ -124,6 +119,33 @@ Return the terminal output of each frame and the final composed screen."
                        :to-equal
                        (format nil "~A~C[0K" (cl-tty-kit:ansi-move-cursor 1 7)
                                #\Escape))))
+  (cl-weave:it "clears and repaints an unchanged frame after the terminal changed"
+    (let* ((outputs nil)
+           (composition
+            (ntop.app.application:make-application-composition
+             (ntop.shared.application:make-application-config)
+             :draw-screen
+             (lambda (screen &rest arguments)
+               (declare (ignore arguments))
+               (funcall (%draw-dense-composition-frame #\a 1) screen)
+               nil))))
+      (flet ((render ()
+               (push (with-output-to-string (*standard-output*)
+                       (funcall
+                        (ntop.app.application:application-composition-render composition)
+                        (ntop.app.domain:make-app-state :selected-widget :cpu)
+                        (ntop.shared.application:make-application-config)
+                        nil 40 10 nil))
+                     outputs)))
+        (render)
+        (render)
+        (funcall (ntop.app.application:application-composition-on-terminal-change
+                  composition))
+        (render))
+      (destructuring-bind (repainted unchanged first) outputs
+        (cl-weave:expect unchanged :to-equal "")
+        (cl-weave:expect (search (cl-tty-kit:ansi-clear-screen) first) :to-be 0)
+        (cl-weave:expect repainted :to-equal first))))
   (cl-weave:it "clears the terminal again after its size changes"
     (let ((outputs
            (%composition-test-frames
@@ -135,14 +157,17 @@ Return the terminal output of each frame and the final composed screen."
                outputs)
        :to-equal '(0 0 0)))))
 
+(defun %flag-letter-cell-p (cell)
+  (and (characterp (first cell))
+       (<= #x1F1E6 (char-code (first cell)) #x1F1FF)))
 (defun %terminal-put (grid y x character style)
-  "Put CHARACTER into GRID and damage the other half of any wide glyph it splits."
+  "Put CHARACTER into GRID and damage the other half of any wide glyph it splits.
+Two flag letters in a row become one wide glyph."
   (let* ((width (cl-tty-kit:char-width character))
          (end (+ x width)))
     (unless (and (plusp width) (<= end (array-dimension grid 1)))
       (error "~S does not fit the terminal at row ~D, column ~D." character y x))
-    (when (or (<= #x1F1E6 (char-code character) #x1F1FF)
-              (<= #x1F3FB (char-code character) #x1F3FF))
+    (when (<= #x1F3FB (char-code character) #x1F3FF)
       (error "~S would merge with its neighbor at row ~D, column ~D." character y x))
     (when (eq :right (first (aref grid y x)))
       (setf (aref grid y (1- x)) '(:damaged)))
@@ -150,6 +175,11 @@ Return the terminal output of each frame and the final composed screen."
                (eq :right (first (aref grid y end))))
       (setf (aref grid y end) '(:damaged)))
     (setf (aref grid y x) (list character style))
+    (when (and (%flag-letter-cell-p (aref grid y x))
+               (plusp x)
+               (%flag-letter-cell-p (aref grid y (1- x))))
+      (setf (aref grid y (1- x)) (list (list (first (aref grid y (1- x))) character) style)
+            (aref grid y x) (list :right style)))
     (when (= width 2)
       (setf (aref grid y (1+ x)) (list :right style)))
     end))
@@ -225,12 +255,14 @@ Only the first eight processes are busy, as on an ordinary machine."
                             (list 119 8 "│"))
                    do (cl-tty-kit:screen-write-string
                        screen x y text :style (list (list :fg color)))))))
-(defun %random-overlay-frames (count columns rows)
-  "Return COUNT drawers whose random texts overlay and split one another."
+(defun %random-overlay-frames (count columns rows more-codes)
+  "Return COUNT drawers whose random texts overlay and split one another.
+The texts use the characters of MORE-CODES beside the usual ones."
   (let ((random (sb-ext:seed-random-state 15))
         (characters (concatenate 'string "ab  日本カ😀"
-                                 (mapcar #'code-char '(#x301 #x3099 #xFE0F #x200D #xFFFF
-                                             #x1F3FD #x1F1EF #x1F1F5))))
+                                 (mapcar #'code-char
+                                         (append '(#x301 #x3099 #xFE0F #x200D #xFFFF #x1F3FD)
+                                                 more-codes))))
         (writes nil))
     (loop repeat count
           collect
@@ -294,8 +326,9 @@ Only the first eight processes are busy, as on an ordinary machine."
          :to-equal '(#\日 :right #\Space #\│ #\語 :right)))))
   (cl-weave:it-each
       (((#x1F44D #x1F3FD) (#x1F44D :right #x20 #x20 #x78))
-       ((#x1F1EF #x1F1F5) (#x20 #x20 #x78 #x20 #x20)))
-      "blanks characters that a terminal merges into one glyph"
+       ((#x1F1EF) (#x20 #x78 #x20 #x20 #x20))
+       ((#x1F1EF #x1F1F5 #x1F1FA) ((#x1F1EF #x1F1F5) :right #x20 #x78 #x20)))
+      "keeps whole flags and blanks what would merge into another glyph"
       (codes expected)
     (let* ((text (format nil "~{~C~}x" (mapcar #'code-char codes)))
            (grid (%terminal-replay
@@ -306,7 +339,28 @@ Only the first eight processes are busy, as on an ordinary machine."
                   20 2)))
       (cl-weave:expect (loop for x below 5 collect (first (aref grid 0 x)))
                        :to-equal (loop for cell in expected
-                                       collect (if (integerp cell) (code-char cell) cell)))))
+                                       collect (typecase cell
+                                                 (integer (code-char cell))
+                                                 (list (mapcar #'code-char cell))
+                                                 (t cell))))))
+  (cl-weave:it "clears and repaints only the frames that change a flag"
+    (flet ((draw (x flag style count)
+             (lambda (screen)
+               (cl-tty-kit:screen-fill screen #\x)
+               (cl-tty-kit:screen-write-string screen 0 1 (princ-to-string count))
+               (cl-tty-kit:screen-write-string
+                screen x 2 (map 'string #'code-char flag) :style style))))
+      (let* ((japan '(#x1F1EF #x1F1F5))
+             (outputs (%expect-frames-shown-whole
+                       (list (draw 5 japan nil 1) (draw 5 japan nil 2)
+                             (draw 5 '(#x1F1EF #x1F1F2) nil 2) (draw 6 japan nil 2)
+                             (draw 6 japan '((:bg 4)) 2) (draw 6 '(#x78) nil 2)
+                             (draw 6 '(#x78) nil 3))
+                       40 4)))
+        (cl-weave:expect (loop for output in outputs
+                               collect (search (cl-tty-kit:ansi-clear-screen) output))
+                         :to-equal '(0 nil 0 0 0 0 nil))
+        (cl-weave:expect (length (second outputs)) :to-be-less-than 20))))
   (cl-weave:it "keeps a wide character that ends in the last column"
     (let ((grid (%terminal-replay
                  (%expect-frames-shown-whole
@@ -317,5 +371,7 @@ Only the first eight processes are busy, as on an ordinary machine."
                  20 2)))
       (cl-weave:expect (list (first (aref grid 0 18)) (first (aref grid 0 19)))
                        :to-equal '(#\日 :right))))
-  (cl-weave:it "shows random overlapping frames as a full repaint would"
-    (%expect-frames-shown-whole (%random-overlay-frames 200 24 4) 24 4)))
+  (cl-weave:it-each ((nil) ((#x1F1EF #x1F1F5)))
+      "shows random overlapping frames as a full repaint would"
+      (more-codes)
+    (%expect-frames-shown-whole (%random-overlay-frames 200 24 4 more-codes) 24 4)))

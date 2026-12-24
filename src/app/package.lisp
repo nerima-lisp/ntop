@@ -55,6 +55,7 @@
    #:application-composition-history-stores
    #:application-composition-on-action
    #:application-composition-on-snapshot
+   #:application-composition-on-terminal-change
    #:application-composition-render
    #:application-composition-process-command-p
    #:focused-table #:process-panel-open-p #:shown-process-display

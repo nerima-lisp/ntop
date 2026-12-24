@@ -4,7 +4,8 @@
   (resize (cl-concurrent-kit:make-atomic-counter))
   (interrupt (cl-concurrent-kit:make-atomic-counter))
   (terminate (cl-concurrent-kit:make-atomic-counter))
-  (hangup (cl-concurrent-kit:make-atomic-counter)))
+  (hangup (cl-concurrent-kit:make-atomic-counter))
+  (resume (cl-concurrent-kit:make-atomic-counter)))
 
 #+darwin
 (progn
@@ -34,7 +35,8 @@
   (list (cons sb-posix:sigint (%terminal-signals-interrupt signals))
         (cons sb-posix:sigterm (%terminal-signals-terminate signals))
         (cons sb-posix:sighup (%terminal-signals-hangup signals))
-        (cons sb-posix:sigwinch (%terminal-signals-resize signals))))
+        (cons sb-posix:sigwinch (%terminal-signals-resize signals))
+        (cons sb-posix:sigcont (%terminal-signals-resume signals))))
 
 (progn
   #+darwin
@@ -49,15 +51,26 @@
   (defun %capture-terminal-settings (fd)
     (sb-posix:tcgetattr fd))
   #+darwin
-  (defun %restore-terminal-settings (fd termios)
-    (unless (zerop (%darwin-terminal-tcsetattr fd sb-posix:tcsadrain termios))
-      (error "Unable to restore terminal settings for file descriptor ~D."
-             fd))
-    ;; A zero-time input check processes Darwin PENDIN without consuming queued bytes.
-    (cl-tty-kit:fd-wait fd :input 0))
+  (defun %try-terminal-settings (fd termios)
+    "Return true when FD has TERMIOS, or false when a signal came first."
+    (or (zerop (%darwin-terminal-tcsetattr fd sb-posix:tcsadrain termios))
+        (unless (= (sb-alien:get-errno) sb-posix:eintr)
+          (error "Unable to restore terminal settings for file descriptor ~D."
+                 fd))))
   #-darwin
+  (defun %try-terminal-settings (fd termios)
+    "Return true when FD has TERMIOS, or false when a signal came first."
+    (handler-case (progn (sb-posix:tcsetattr fd sb-posix:tcsadrain termios) t)
+      (sb-posix:syscall-error (condition)
+        (unless (= (sb-posix:syscall-errno condition) sb-posix:eintr)
+          (error condition)))))
   (defun %restore-terminal-settings (fd termios)
-    (sb-posix:tcsetattr fd sb-posix:tcsadrain termios))
+    "Give FD the settings TERMIOS.
+A background process is stopped here, and the signal that resumes it interrupts
+the attempt."
+    (loop until (%try-terminal-settings fd termios))
+    ;; A zero-time input check processes Darwin PENDIN without consuming queued bytes.
+    #+darwin (cl-tty-kit:fd-wait fd :input 0))
   #+darwin
   (defun %release-terminal-settings (termios)
     (sb-alien:free-alien termios))
@@ -82,18 +95,38 @@
   (loop for entry in (%signal-counters signals)
         for signal = (car entry)
         for counter = (cdr entry)
-        unless (= signal sb-posix:sigwinch)
+        unless (member signal (list sb-posix:sigwinch sb-posix:sigcont))
         when (plusp (cl-concurrent-kit:atomic-counter-value counter))
           do (return signal)))
 
+(defun %take-signals (counter)
+  "Return true when COUNTER counted any signal, and count from zero again."
+  (let ((count (cl-concurrent-kit:atomic-counter-value counter)))
+    (when (plusp count)
+      (cl-concurrent-kit:atomic-counter-decf counter count)
+      t)))
+
 (defun %poll-terminal-event (signals)
-  (or
-   (let ((signal (%pending-termination-signal signals)))
-     (and signal (list :terminate signal)))
-   (let ((counter (%terminal-signals-resize signals)))
-     (when (plusp (cl-concurrent-kit:atomic-counter-value counter))
-       (cl-concurrent-kit:atomic-counter-decf counter)
-       :resize))))
+  (let ((terminated (%pending-termination-signal signals)))
+    (if terminated
+        (list :terminate terminated)
+        (let ((resized-p (%take-signals (%terminal-signals-resize signals)))
+              (resumed-p (%take-signals (%terminal-signals-resume signals))))
+          (cond (resumed-p :resume)
+                (resized-p :resize))))))
+
+(defun %call-with-terminal-event-poller (function signals fd)
+  "Call FUNCTION with a poller that puts the settings FD has now back on resume.
+A shell replaces them while the process is suspended."
+  (let ((settings (%capture-terminal-settings fd)))
+    (unwind-protect
+         (funcall function
+                  (lambda ()
+                    (let ((event (%poll-terminal-event signals)))
+                      (when (eq event :resume)
+                        (%restore-terminal-settings fd settings))
+                      event)))
+      (%release-terminal-settings settings))))
 
 (defun call-with-terminal-session (function &key
                                             (output-stream *standard-output*)
@@ -120,9 +153,7 @@
                                        :mouse
                                        :normal)
                        (let ((*standard-output* session-output))
-                         (funcall function
-                                  (lambda ()
-                                    (%poll-terminal-event signals)))))
+                         (%call-with-terminal-event-poller function signals fd)))
                     (%restore-terminal-settings fd original-termios))
                 (let ((signal (%pending-termination-signal signals)))
                   (when signal
@@ -252,7 +283,8 @@
                                (fd 0)
                                history-stores
                                on-snapshot
-                               on-action)
+                               on-action
+                               on-terminal-change)
   (unless (functionp render)
     (error "RENDER must be a function."))
   (call-with-terminal-session
@@ -283,7 +315,9 @@
                                                       :on-snapshot
                                                       on-snapshot
                                                       :on-action
-                                                      on-action)
+                                                      on-action
+                                                      :on-terminal-change
+                                                      on-terminal-change)
          (stop-collection-worker worker))))
    :output-stream
    output-stream
