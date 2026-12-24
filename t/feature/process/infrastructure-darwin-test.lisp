@@ -210,7 +210,7 @@
            (threads (getf row :threads))
            (record
              (ntop.process.infrastructure::%darwin-process-record
-              row (make-hash-table :test (function eql))))
+              row (make-hash-table :test (function eql)) (make-hash-table)))
            (record-threads
              (ntop.process.domain:process-record-threads record)))
       (cl-weave:expect (not (null threads)) :to-be t)
@@ -434,14 +434,14 @@
        (cl-weave:expect reason :to-be-null)
        (cl-weave:expect
         (ntop.process.domain:process-record-command
-         (ntop.process.infrastructure::%darwin-process-record '(:pid 41) values))
+         (ntop.process.infrastructure::%darwin-process-record '(:pid 41) values (make-hash-table)))
         :to-equal "/usr/bin/worker --flag value")
        (cl-weave:expect (gethash 42 values) :to-be-null)
        (cl-weave:expect (getf (gethash 43 values) :cpu) :to-be 4d0)
        (cl-weave:expect (getf (gethash 43 values) :priority) :to-be-null)
        (let ((record
                (ntop.process.infrastructure::%darwin-process-record
-                '(:pid 44) values)))
+                '(:pid 44) values (make-hash-table))))
          (cl-weave:expect
           (list (ntop.process.domain:process-record-command record)
                 (ntop.process.domain:process-record-priority record)
@@ -464,7 +464,7 @@
            (error "mock passwd lookup failure"))
          nil)))
      (let ((record (ntop.process.infrastructure::%darwin-process-record
-                    (list :pid 41 :uid 4242 :ruid 1000) nil)))
+                    (list :pid 41 :uid 4242 :ruid 1000) nil (make-hash-table))))
        (cl-weave:expect
         (list (ntop.process.infrastructure::%darwin-user-name 4242)
               (ntop.process.domain:process-record-uid record)
