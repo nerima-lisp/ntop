@@ -32,9 +32,13 @@
   (let ((previous (ntop.ui:previous-text-cursor query cursor))
         (next (ntop.ui:next-text-cursor query cursor)))
     (flet ((replace-range (start end text)
-             (values (concatenate 'string (subseq query 0 start) text
-                                  (subseq query end))
-                     (+ start (length text)))))
+             (let ((edited (concatenate 'string (subseq query 0 start) text
+                                        (subseq query end)))
+                   (position (+ start (length text))))
+               (values edited
+                       (if (plusp position)
+                           (ntop.ui:next-text-cursor edited (1- position))
+                           0)))))
       (if (stringp value)
           (replace-range cursor cursor value)
           (case value
@@ -265,12 +269,14 @@
          (cursor (help-state-cursor-index state))
          (cursor-end (ntop.ui:next-text-cursor query cursor))
          (limit (+ x width))
-         (column x))
+         (column x)
+         (clipped-p nil))
     (flet ((put (text style)
              (loop for grapheme in (cl-tty-kit:string-graphemes text)
                    for cells = (ntop.ui:grapheme-cell-text grapheme)
                    for next = (+ column (ntop.ui:chart-text-width cells))
-                   while (<= next limit)
+                   do (setf clipped-p (or clipped-p (> next limit)))
+                   until clipped-p
                    do (%help-write target column y cells style)
                       (setf column next))))
       (put "Search: " title-style)
@@ -282,6 +288,7 @@
       (when (string= query "")
         (put " " text-style)
         (put "Type to search, Esc to close" (append text-style '(:dim))))
+      (setf clipped-p nil)
       (put (make-string (max 0 (- limit column)) :initial-element #\Space)
            text-style))))
 
