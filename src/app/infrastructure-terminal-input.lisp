@@ -25,7 +25,8 @@
         open-p)))
 
 (defun %undecodable-key-p (event)
-  (eql (cl-tty-kit:key-event-code event) (code-char #xFFFD)))
+  (and (typep event 'cl-tty-kit:key-event)
+       (eql (cl-tty-kit:key-event-code event) (code-char #xFFFD))))
 
 (defun %make-terminal-input-poller (next-chunk)
   "Return a poller that decodes every octet vector NEXT-CHUNK has ready.
