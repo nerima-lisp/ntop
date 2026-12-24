@@ -199,6 +199,26 @@
         (aref (%f8b-sort-target-roles target) 2 0)
         :to-be
         :selected)))
+  (cl-weave:it-each
+    ((1 ("Mem%")) (2 ("Sort By" "Mem%")))
+    "shows the selected choice before the header in ~D rows"
+    (height expected)
+    (let* ((config (%f8b-sort-config :key :memory))
+           (target (%f8b-sort-target 12 height))
+           (areas
+            (ntop.ui:draw-widget
+             :process-sort-menu target
+             (ntop.ui:make-rectangle :x 0 :y 0 :width 12 :height height)
+             (ntop.process.presentation::make-process-sort-menu-state config)
+             config nil)))
+      (cl-weave:expect (%f8b-sort-lines target) :to-equal expected)
+      (cl-weave:expect
+        (mapcar (lambda (area)
+                  (list (ntop.ui:clickable-area-value area)
+                        (ntop.ui:rectangle-y
+                         (ntop.ui:clickable-area-rectangle area))))
+                areas)
+        :to-equal (list (list :memory (1- height))))))
   (cl-weave:it
     "matches the deterministic visible-column golden"
     (let* ((config (%f8b-sort-config :key :memory))

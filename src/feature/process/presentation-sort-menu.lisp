@@ -67,17 +67,19 @@
                               (height (ntop.ui:rectangle-height rectangle))
                               (x (ntop.ui:rectangle-x rectangle))
                               (y (ntop.ui:rectangle-y rectangle))
-                              (body-height (max 0 (- height 1)))
+                              (header-height (if (> height 1) 1 0))
+                              (body-height (- height header-height))
                               (areas nil))
                          (when
                            (and (plusp width) (plusp height))
-                           (ntop.ui:draw-table-text target
-                                                    x
-                                                    y
-                                                    (ntop.ui:truncate-table-text
-                                                     "Sort By"
-                                                     width)
-                                                    :header)
+                           (when (plusp header-height)
+                             (ntop.ui:draw-table-text target
+                                                      x
+                                                      y
+                                                      (ntop.ui:truncate-table-text
+                                                       "Sort By"
+                                                       width)
+                                                      :header))
                            (multiple-value-bind
                              (start end)
                              (ntop.ui:table-visible-window state
@@ -98,7 +100,7 @@
                                for
                                row-y
                                from
-                               (+ y 1)
+                               (+ y header-height)
                                do
                                (%draw-process-sort-choice target
                                                           x
