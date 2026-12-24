@@ -127,10 +127,7 @@
       (cond
         ((string= "Enter search text" (keymap-test-action-label entry))
          (run-input
-          (ntop.ui::make-input-meaning :kind
-                                       :paste
-                                       :text
-                                       "generated search text")))
+          (ntop.ui::make-input-meaning :kind :key :key "z" :text "z")))
         ((and (eq :key (ntop.app.domain:parity-entry-kind entry))
               (keymap-test-prefix-binding-p binding context))
          (loop for character across binding

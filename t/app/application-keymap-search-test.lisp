@@ -38,4 +38,12 @@
        (%keymap-action-values (list (%character-input #\x)
                                     (%character-input #\H :shift))
                               context)
-       :to-equal '((:search "x") (:search "H"))))))
+       :to-equal '((:search "x") (:search "H")))))
+
+  (cl-weave:it "ignores a paste in the help search"
+    (cl-weave:expect
+     (%keymap-action-values
+      (list (ntop.ui::make-input-meaning :kind :paste :text "cpu"))
+      (ntop.app.domain::make-input-context
+       :active-dialog :help-search :search-mode-p t))
+     :to-equal nil)))
