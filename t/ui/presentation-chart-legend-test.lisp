@@ -36,6 +36,19 @@
                                          expected-y)
                         (cl-weave:expect visible :to-equal series))))
                    (cl-weave:it-each
+                    ((17 3) (18 4))
+                    "lowers a top legend by a row in a graph starting at column ~A as btm does"
+                    (x expected-y)
+                    (cl-weave:expect
+                     (ntop.ui:rectangle-y
+                      (ntop.ui:chart-legend-layout
+                       (%chart-test-rectangle x 3 40 20)
+                       (list (ntop.ui:make-chart-series :name "CPU"))
+                       (ntop.ui:make-chart-config :legend-position :top
+                                                  :legend-width-ratio 1
+                                                  :legend-height-ratio 1)))
+                     :to-equal expected-y))
+                   (cl-weave:it-each
                     ((nil 1 1) (:top-right 0 1) (:top-right 1 0))
                     "omits an unusable legend with ~A"
                     (position width-ratio height-ratio)
