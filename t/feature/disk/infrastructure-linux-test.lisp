@@ -288,3 +288,102 @@
                                                :to-be
                                                expected-write))))))))))
 
+(defun %linux-disk-mapper-sample (sampled-at read-sectors)
+  (cl-weave:with-mocked-functions
+   (((symbol-function 'ntop.platform.linux:read-proc-diskstats)
+     (lambda (on-value on-unavailable)
+       (ntop.platform.linux::parse-proc-diskstats
+        (format nil "253 0 dm-0 10 0 ~D 0 10 0 200 0 0 0 0~%" read-sectors)
+        on-value
+        on-unavailable))))
+   (let ((values (capture-linux-disk-values)))
+     (ntop.disk.domain:make-disk-sample :sampled-at sampled-at
+                                        :mounts (getf values :mounts)
+                                        :devices (getf values :devices)))))
+
+(cl-weave:describe
+ "Linux disk rates behind device symlinks"
+ (cl-weave:it
+  "reports the rate of a mapper volume from its dm device"
+  (let ((ntop.platform.linux::*linux-readlink-function*
+         (lambda (path)
+           (and (uiop:string-suffix-p path "dev/mapper/cryptroot") "../dm-0"))))
+    (ntop.platform.linux:with-linux-root
+     #p"t/feature/disk/fixtures/linux/mapper/"
+     (let ((row (first (ntop.disk.domain:disk-sample-rows
+                        (%linux-disk-mapper-sample 10d0 100)
+                        (%linux-disk-mapper-sample 12d0 300)))))
+       (cl-weave:expect (getf row :read-rate) :to-equal 51200d0)
+       (cl-weave:expect (getf row :disk) :to-equal "/dev/dm-0")
+       (cl-weave:expect (getf row :io-key) :to-equal "dm-0"))))))
+
+(defun %linux-disk-link-mount (device links)
+  (let* ((root "t/feature/disk/fixtures/linux/mapper/")
+         (queried nil)
+         (ntop.platform.linux::*linux-readlink-function*
+          (lambda (path)
+            (push path queried)
+            (cdr (assoc (subseq path (length root)) links :test #'string=)))))
+    (ntop.platform.linux:with-linux-root
+     (pathname root)
+     (let ((mount (ntop.disk.infrastructure::linux-disk-mount-from-entry
+                   (list :device device :mount-point "/" :type "ext4"))))
+       (values (ntop.disk.domain:disk-mount-device-name mount)
+               (ntop.disk.domain:disk-mount-io-key mount)
+               (nreverse queried))))))
+
+(defun %linux-disk-link-chain (length)
+  (loop for index below length
+        collect (cons (format nil "dev/link~D" index)
+                      (format nil "link~D" (1+ index)))))
+
+(cl-weave:describe
+ "Linux disk device symlink resolution"
+ (cl-weave:it-each
+  (("/dev/mapper/cryptroot" (("dev/mapper/cryptroot" . "../dm-0")) "/dev/dm-0" "dm-0")
+   ("/dev/vg0/root" (("dev/vg0/root" . "../dm-1")) "/dev/dm-1" "dm-1")
+   ("/dev/mapper/abs" (("dev/mapper/abs" . "/dev/dm-2")) "/dev/dm-2" "dm-2")
+   ("/dev/disk/by-uuid/1234" (("dev/disk/by-uuid/1234" . "../../sda2")) "/dev/sda2" "sda2")
+   ("/dev/mapper/sda" (("dev/mapper/sda" . "../dm-3")) "/dev/dm-3" "dm-3")
+   ("/dev/mapper/up" (("dev/mapper/up" . "../../../.././dm-4")) "/dm-4" "dm-4")
+   ("/dev/root" nil "/dev/root" "root")
+   ("/dev/sda1" nil "/dev/sda1" "sda1")
+   ("/dev/mapper/loop" (("dev/mapper/loop" . "loop")) "/dev/mapper/loop" "loop"))
+  "resolves ~A"
+  (device links expected-name expected-io-key)
+  (multiple-value-bind (name io-key)
+      (%linux-disk-link-mount device links)
+    (cl-weave:expect name :to-equal expected-name)
+    (cl-weave:expect io-key :to-equal expected-io-key)))
+ (cl-weave:it
+  "keeps a source without a leading slash whole and never reads it as a link"
+  (multiple-value-bind (name io-key queried)
+      (%linux-disk-link-mount "tank/sda" nil)
+    (cl-weave:expect name :to-equal "tank/sda")
+    (cl-weave:expect io-key :to-equal "tank/sda")
+    (cl-weave:expect queried :to-be-null)))
+ (cl-weave:it
+  "follows at most eight links"
+  (cl-weave:expect (%linux-disk-link-mount "/dev/link0" (%linux-disk-link-chain 8))
+                   :to-equal "/dev/link8")
+  (cl-weave:expect (%linux-disk-link-mount "/dev/link0" (%linux-disk-link-chain 9))
+                   :to-equal "/dev/link0"))
+ (cl-weave:it
+  "keeps the mounted name when the link cannot be read"
+  (let ((ntop.platform.linux::*linux-readlink-function* #'sb-posix:readlink))
+    (ntop.platform.linux:with-linux-root
+     #p"t/feature/disk/fixtures/linux/mapper/"
+     (cl-weave:expect
+      (ntop.platform.linux::resolve-linux-device-path "/dev/mapper/cryptroot")
+      :to-equal "/dev/mapper/cryptroot"))))
+ (cl-weave:it
+  "keeps the mounted name without a root or a link reader"
+  (let ((ntop.platform.linux::*linux-readlink-function* (lambda (path) path))
+        (ntop.platform.linux:*linux-root* nil))
+    (cl-weave:expect (ntop.platform.linux::resolve-linux-device-path "/dev/x")
+                     :to-equal "/dev/x"))
+  (let ((ntop.platform.linux::*linux-readlink-function* nil))
+    (ntop.platform.linux:with-linux-root
+     #p"t/feature/disk/fixtures/linux/mapper/"
+     (cl-weave:expect (ntop.platform.linux::resolve-linux-device-path "/dev/x")
+                      :to-equal "/dev/x")))))

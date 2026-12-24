@@ -1,11 +1,13 @@
 (in-package #:ntop.disk.infrastructure)
 
+(defun linux-disk-io-key (device-name)
+  (if (uiop:string-prefix-p "/" device-name)
+      (subseq device-name (1+ (position #\/ device-name :from-end t)))
+      device-name))
+
 (defun linux-disk-mount-from-entry (entry)
   (let* ((filesystem-type (getf entry :type))
          (source-device (getf entry :device))
-         (device-name
-          (and source-device
-               (ntop.platform.linux::decode-linux-mount-field source-device)))
          (mount-path (getf entry :mount-point))
          (statistics nil))
     (when (ntop.disk.domain:disk-filesystem-type-supported-p filesystem-type)
@@ -14,7 +16,11 @@
                                                 (setf statistics value))
                                               (lambda (reason)
                                                 (declare (ignore reason))))
-      (let* ((total-bytes (getf statistics :total-bytes))
+      (let* ((device-name
+              (and source-device
+                   (ntop.platform.linux::resolve-linux-device-path
+                    (ntop.platform.linux::decode-linux-mount-field source-device))))
+             (total-bytes (getf statistics :total-bytes))
              (free-bytes (getf statistics :available-bytes)))
         (ntop.disk.domain:make-disk-mount :device-name
                                           device-name
@@ -32,15 +38,7 @@
                                           total-bytes
                                           :io-key
                                           (and device-name
-                                               (let ((separator
-                                                      (position #\/
-                                                                device-name
-                                                                :from-end
-                                                                t)))
-                                                 (subseq device-name
-                                                         (if separator
-                                                             (1+ separator)
-                                                             0)))))))))
+                                               (linux-disk-io-key device-name)))))))
 
 (defun linux-disk-device-from-entry (entry)
   (ntop.disk.domain:make-disk-device :device-name

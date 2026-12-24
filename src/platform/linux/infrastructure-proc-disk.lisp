@@ -79,6 +79,49 @@
                           "proc/diskstats"
                           parse-proc-diskstats)
 
+(defconstant +linux-device-link-limit+
+  8)
+
+(defparameter *linux-readlink-function*
+  #+linux #'sb-posix:readlink
+  #-linux nil)
+
+(defun linux-device-link-target (device-path)
+  (when (and *linux-root* *linux-readlink-function*)
+    (handler-case
+        (funcall *linux-readlink-function*
+                 (concatenate 'string
+                              (sb-ext:native-namestring *linux-root*)
+                              (subseq device-path 1)))
+      (sb-posix:syscall-error () nil))))
+
+(defun linux-device-target-path (link-path target)
+  (let ((segments nil))
+    (dolist (segment (uiop:split-string
+                      (if (uiop:string-prefix-p "/" target)
+                          target
+                          (concatenate 'string
+                                       (subseq link-path
+                                               0
+                                               (1+ (position #\/ link-path :from-end t)))
+                                       target))
+                      :separator "/"))
+      (cond
+        ((string= segment "..") (pop segments))
+        ((not (member segment '("" ".") :test #'string=))
+         (push segment segments))))
+    (format nil "/~{~A~^/~}" (reverse segments))))
+
+(defun resolve-linux-device-path (device)
+  (if (uiop:string-prefix-p "/" device)
+      (loop with path = device
+            repeat (1+ +linux-device-link-limit+)
+            for target = (linux-device-link-target path)
+            while target
+            do (setf path (linux-device-target-path path target))
+            finally (return (if target device path)))
+      device))
+
 #+linux
 (sb-alien:define-alien-type linux-statvfs
   (sb-alien:struct statvfs
