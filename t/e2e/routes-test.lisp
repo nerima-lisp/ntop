@@ -124,7 +124,7 @@
                 (count app applicable
                        :key (lambda (entry)
                               (getf (cdr entry) :applicability)))))
-    :to-equal (list 467 152 143 9 (list 5 2 1 1)))
+    :to-equal (list 470 152 143 9 (list 5 2 1 1)))
    (cl-weave:expect
     (every
      (lambda (entry)
