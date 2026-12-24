@@ -9,9 +9,9 @@
 (defstruct (%history-ring
             (:constructor %make-history-ring
                 (timestamps values present head count last-time)))
-  timestamps
-  values
-  present
+  (timestamps nil :type (simple-array double-float (*)))
+  (values nil :type (simple-array double-float (*)))
+  (present nil :type simple-bit-vector)
   (head 0 :type fixnum)
   (count 0 :type fixnum)
   last-time)
@@ -32,6 +32,8 @@
   paused-rings
   (resume-follows-p nil)
   retention-clock)
+
+(defparameter *initial-ring-length* 64)
 
 (defun %positive-seconds (value name)
   (unless (and (realp value) (plusp value))
@@ -71,7 +73,7 @@
     (%make-history-store
      (map 'vector (lambda (ignore)
                     (declare (ignore ignore))
-                    (%make-ring capacity))
+                    (%make-ring (min capacity *initial-ring-length*)))
           (make-array series-count))
      retention sample-interval capacity zoom-step
      minimum-window initial-window initial-window)))
@@ -150,23 +152,26 @@
   (loop for ring across rings
         sum (%prune-ring ring cutoff)))
 
-(defun %copy-ring (ring)
-  (let* ((capacity (length (%history-ring-timestamps ring)))
-         (copy (%make-ring capacity)))
-    (setf (%history-ring-last-time copy) (%history-ring-last-time ring))
-    (loop for offset below (%history-ring-count ring)
-          for source = (%ring-index ring offset)
-          do (setf (aref (%history-ring-timestamps copy) offset)
-                   (aref (%history-ring-timestamps ring) source)
-                   (aref (%history-ring-values copy) offset)
-                   (aref (%history-ring-values ring) source)
-                   (sbit (%history-ring-present copy) offset)
-                   (sbit (%history-ring-present ring) source)))
-    (setf (%history-ring-count copy) (%history-ring-count ring))
+(defun %copy-ring (ring capacity)
+  "Return a ring of CAPACITY slots with the samples of RING, oldest first."
+  (let* ((copy (%make-ring capacity))
+         (head (%history-ring-head ring))
+         (count (%history-ring-count ring))
+         (unwrapped (min count (- (length (%history-ring-timestamps ring)) head))))
+    (flet ((copy-samples (target source)
+             (replace target source :start2 head :end2 (+ head unwrapped))
+             (replace target source :start1 unwrapped :end2 (- count unwrapped))))
+      (copy-samples (%history-ring-timestamps copy) (%history-ring-timestamps ring))
+      (copy-samples (%history-ring-values copy) (%history-ring-values ring))
+      (copy-samples (%history-ring-present copy) (%history-ring-present ring)))
+    (setf (%history-ring-count copy) count
+          (%history-ring-last-time copy) (%history-ring-last-time ring))
     copy))
 
 (defun %copy-rings (rings)
-  (map 'vector #'%copy-ring rings))
+  (map 'vector
+       (lambda (ring) (%copy-ring ring (max 1 (%history-ring-count ring))))
+       rings))
 
 (defun %ensure-series-index (store series-index)
   (unless (and (integerp series-index)
@@ -174,56 +179,30 @@
                (< series-index (history-store-series-count store)))
     (error "SERIES-INDEX ~S is outside the history store." series-index)))
 
-(defun %store-ring-sample (store ring timestamp value)
-  (let* ((count (%history-ring-count ring))
-         (capacity (length (%history-ring-timestamps ring)))
+(defun %ring-with-free-slot (store series-index)
+  (let* ((ring (aref (history-store-series store) series-index))
+         (length (length (%history-ring-timestamps ring))))
+    (if (< (%history-ring-count ring) length)
+        ring
+        (progn
+          (when (>= length (history-store-capacity store))
+            (setf (history-store-capacity store) (* 2 length)))
+          (setf (aref (history-store-series store) series-index)
+                (%copy-ring ring (min (* 2 length) (history-store-capacity store))))))))
+
+(defun %store-ring-sample (store series-index timestamp value)
+  (let* ((ring (aref (history-store-series store) series-index))
          (present (if value 1 0))
          (stored-value (if value (coerce value 'double-float) 0d0)))
-    (if (and (plusp count)
-             (= timestamp (%history-ring-last-time ring)))
-        (let ((index (%ring-index ring (1- count))))
-          (setf (aref (%history-ring-values ring) index) stored-value
-                (sbit (%history-ring-present ring) index) present))
-        (progn
-          (when (>= count capacity)
-            (let ((new-capacity (* 2 capacity)))
-              (labels ((grow-ring (target)
-                         (let* ((old-count (%history-ring-count target))
-                                (timestamps
-                                  (make-array new-capacity
-                                              :element-type 'double-float
-                                              :initial-element 0d0))
-                                (value-array
-                                  (make-array new-capacity
-                                              :element-type 'double-float
-                                              :initial-element 0d0))
-                                (present-bits
-                                  (make-array new-capacity
-                                              :element-type 'bit
-                                              :initial-element 0)))
-                           (loop for offset below old-count
-                                 for source = (%ring-index target offset)
-                                 do (setf (aref timestamps offset)
-                                          (aref (%history-ring-timestamps target)
-                                                source)
-                                          (aref value-array offset)
-                                          (aref (%history-ring-values target) source)
-                                          (sbit present-bits offset)
-                                          (sbit (%history-ring-present target)
-                                                source)))
-                           (setf (%history-ring-timestamps target) timestamps
-                                 (%history-ring-values target) value-array
-                                 (%history-ring-present target) present-bits
-                                 (%history-ring-head target) 0))))
-                (loop for target across (history-store-series store)
-                      do (grow-ring target)))
-            (setf (history-store-capacity store) new-capacity)))
-          (let ((index (%ring-index ring count)))
-            (setf (aref (%history-ring-timestamps ring) index) timestamp
-                  (aref (%history-ring-values ring) index) stored-value
-                  (sbit (%history-ring-present ring) index) present
-                  (%history-ring-count ring) (1+ count)))))
-    (setf (%history-ring-last-time ring) timestamp)
+    (unless (and (plusp (%history-ring-count ring))
+                 (= timestamp (%history-ring-last-time ring)))
+      (setf ring (%ring-with-free-slot store series-index))
+      (incf (%history-ring-count ring)))
+    (let ((index (%ring-index ring (1- (%history-ring-count ring)))))
+      (setf (aref (%history-ring-timestamps ring) index) timestamp
+            (aref (%history-ring-values ring) index) stored-value
+            (sbit (%history-ring-present ring) index) present
+            (%history-ring-last-time ring) timestamp))
     (%make-history-sample timestamp (if value stored-value nil))))
 
 (defun history-append (store series-index sample-record value)
@@ -248,7 +227,7 @@
           (progn
             (%clamp-live-endpoint store)
             :expired)
-        (let ((result (%store-ring-sample store ring timestamp value)))
+        (let ((result (%store-ring-sample store series-index timestamp value)))
           (%clamp-live-endpoint store)
           result)))))
 
@@ -351,6 +330,18 @@
   (setf (history-store-window-width store)
         (history-store-initial-window store)))
 
+(defun %first-offset-from (ring time)
+  "Return the offset of the oldest sample at or after TIME, or the sample count."
+  (let ((low 0)
+        (high (%history-ring-count ring)))
+    (loop while (< low high)
+          for middle = (floor (+ low high) 2)
+          do (if (< (aref (%history-ring-timestamps ring) (%ring-index ring middle))
+                    time)
+                 (setf low (1+ middle))
+                 (setf high middle)))
+    low))
+
 (defun history-slice (store series-index &key start end)
   (%ensure-series-index store series-index)
   (let* ((rings (%current-rings store))
@@ -370,10 +361,11 @@
     (if (null from)
         #()
       (let ((samples (make-array 0 :adjustable t :fill-pointer 0)))
-        (loop for offset below (%history-ring-count ring)
+        (loop for offset from (%first-offset-from ring from)
+                below (%history-ring-count ring)
               for index = (%ring-index ring offset)
               for timestamp = (aref (%history-ring-timestamps ring) index)
-              when (<= from timestamp through)
+              while (<= timestamp through)
               do (vector-push-extend
                   (%make-history-sample
                    timestamp
