@@ -155,12 +155,10 @@
       (:process-sort
        (focus-process-panel state nil)))))
 
-(defun %step-basic-table (state config offset)
+(defun %step-basic-table (state config origin offset)
+  "Show the table OFFSET places to the right of the table ORIGIN."
   (let* ((tables (ntop.app.presentation::%screen-basic-tables config))
-         (index (or (position
-                     (ntop.app.presentation::%screen-basic-table-selection state)
-                     tables :test #'eq)
-                    0)))
+         (index (or (position origin tables :test #'eq) 0)))
     (setf (gethash :basic-table-selection
                    (ntop.app.domain:app-state-widget-v-states state))
           (nth (mod (+ index offset) (length tables)) tables))))
@@ -213,7 +211,8 @@
            (%focus-clicked-widget
             composition state
             (%step-basic-table
-             state (application-composition-config composition) arrow)
+             state (application-composition-config composition)
+             (ntop.app.presentation::%screen-basic-table-selection state) arrow)
             x y))
           (clicked
            (%blur-process-panels state)

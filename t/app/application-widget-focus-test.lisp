@@ -165,6 +165,36 @@
       (cl-weave:expect
        (loop repeat 4 collect (%focus-after session "H"))
        :to-equal '(:disks :battery :temperature :process))))
+  (cl-weave:it-each
+      (("H" :temperature) ("L" :disks))
+      "moves with ~A from the battery named at startup, not from Processes, to ~A"
+      (key expected)
+    (let* ((config (ntop.shared.application:make-application-config
+                    :theme :default :basic-p t :battery-p t
+                    :default-widget-type :battery))
+           (session (%focus-session :process :basic-p t :columns 80 :rows 24
+                                             :config config)))
+      (setf (%table-session-state session)
+            (ntop.app.infrastructure::%startup-app-state config))
+      (cl-weave:expect
+       (ntop.app.presentation::%screen-basic-table-selection
+        (%table-session-state session))
+       :to-be :process)
+      (cl-weave:expect (%focus-after session key) :to-be expected)
+      (cl-weave:expect
+       (ntop.app.presentation::%screen-basic-table-selection
+        (%table-session-state session))
+       :to-be expected)))
+  (cl-weave:it "steps from the shown table when an arrow is clicked at a battery startup"
+    (let* ((config (ntop.shared.application:make-application-config
+                    :theme :default :basic-p t :battery-p t
+                    :default-widget-type :battery))
+           (session (%focus-session :process :basic-p t :columns 80 :rows 24
+                                             :config config)))
+      (setf (%table-session-state session)
+            (ntop.app.infrastructure::%startup-app-state config))
+      (%session-click-area (%render-table-session session) :basic-table-arrow 1)
+      (cl-weave:expect (%focus-session-place session) :to-be :temperature)))
   (cl-weave:it "gives the arrow keys to a clicked Battery table"
     (let ((session (%focus-session
                     :process :basic-p t :columns 80 :rows 24

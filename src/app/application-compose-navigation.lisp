@@ -251,7 +251,7 @@ Left and right of a table are other tables, which %STEP-BASIC-TABLE shows."
               (not (member focus '(:cpu :memory :network) :test #'eq)))
          (%focus-basic-widget
           state
-          (%step-basic-table state config (if (eq direction :left) -1 1)))
+          (%step-basic-table state config focus (if (eq direction :left) -1 1)))
          (when (and (null panel)
                     (eq focus :disks)
                     (eq direction :right)
