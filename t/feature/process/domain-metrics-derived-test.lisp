@@ -200,3 +200,21 @@
                 91)))
      (cl-weave:expect (list rate (ntop.ui:format-process-io-rate rate))
                       :to-equal (list expected-rate expected-cell)))))
+
+(cl-weave:describe "Age of a process"
+  (cl-weave:it-each
+      (;; start time, current time, expected seconds
+       (100.75d0 134 34)
+       (100.75d0 134.5d0 34)
+       (100 134 34)
+       (134.25d0 134 0))
+      "from ~S to ~S is ~S whole seconds"
+      (start now expected)
+    (cl-weave:expect
+     (ntop.process.domain:process-row-elapsed-seconds
+      (ntop.process.domain:process-row-from-samples
+       nil
+       (%wp4-metrics-sample
+        1 (%wp4-metrics-record 1 :start-time-unix-seconds start))
+       1 :current-time-unix-seconds now))
+     :to-be expected)))

@@ -136,9 +136,10 @@ boot time in whole seconds, so the times of one process can differ by one second
     (* 100 (/ memory-bytes total-memory-bytes))))
 
 (defun %runtime-seconds (record current-time-unix-seconds)
+  "Return the age of RECORD between the whole seconds of its start and of now."
   (let ((start-time (process-record-start-time-unix-seconds record)))
     (when (and start-time current-time-unix-seconds)
-      (max 0 (- current-time-unix-seconds start-time)))))
+      (max 0 (- (floor current-time-unix-seconds) (floor start-time))))))
 
 (defun process-row-from-samples
     (previous-sample current-sample pid
