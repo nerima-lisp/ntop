@@ -49,7 +49,9 @@
 (defun %run-cli (argv)
   (handler-case
       (let* ((app (%make-cli-app))
-             (invocation (cl-cli:parse-argv app argv)))
+             (invocation
+               (cl-cli:parse-argv app
+                                  (cons (first argv) (%btm-arguments (rest argv))))))
         (case (cl-cli:invocation-action invocation)
           (:help
            (cl-cli:print-app-help app)

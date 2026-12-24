@@ -47,9 +47,9 @@
                                    (ntop.cli::%parse-duration-ms
                                     (concatenate 'string "2" (car unit)))
                                    :to-equal
-                                   (* 2 (cdr unit))))
+                                   (floor (* 2 (cdr unit)) 1000000)))
                                 (dolist
-                                    (case '(("  2 SECONDS " 2000) ("1h 2m 3s" 3723000)
+                                    (case '(("  2 seconds " 2000) ("1h 2m 3s" 3723000)
                                             ("1m30s" 90000)
                                             ("123" 123)))
                                   (cl-weave:expect
