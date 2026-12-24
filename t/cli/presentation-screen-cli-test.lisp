@@ -30,7 +30,10 @@
                                         :state
                                         (and selected-widget
                                              (ntop.app.domain:make-app-state
-                                              :selected-widget selected-widget))
+                                              :selected-widget selected-widget
+                                              :expanded-p
+                                              (ntop.shared.application:application-config-expanded-p
+                                               config)))
                                         :config config)
                                      (declare (ignore areas))
                                      (setf captured-screen screen)))))
@@ -61,6 +64,10 @@
                   (cl-weave:expect flagged-calls :to-equal 1)
                   (cl-weave:expect
                    (ntop.shared.application:application-config-expanded-p flagged-config)
+                   :to-equal expanded)
+                  (cl-weave:expect
+                   (not (null (search "Esc to go back"
+                                      (cl-tty-kit:screen-row-string base-screen 0))))
                    :to-equal expanded)
                   (cl-weave:expect (screen-cells flagged-screen)
                                    :to-equal

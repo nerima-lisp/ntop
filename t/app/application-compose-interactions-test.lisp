@@ -198,7 +198,8 @@
   (let* ((config (ntop.shared.application:make-application-config))
          (composition
            (ntop.app.application:make-application-composition config))
-         (state (ntop.app.domain:make-app-state :selected-widget :cpu))
+         (state (ntop.app.domain:make-app-state :selected-widget :cpu
+                                              :expanded-p t))
          (snapshot (%composition-test-snapshot 10d0 :cpu-usage 50d0))
          (on-action
            (ntop.app.application:application-composition-on-action composition)))
@@ -208,6 +209,9 @@
         (funcall
          (ntop.app.application:application-composition-render composition)
          state config snapshot 80 24 nil)))
+    (cl-weave:expect
+     (ntop.app.presentation::%screen-layout-mode state config)
+     :to-be :expanded)
     (let* ((areas
              (ntop.app.application::application-composition-clickable-areas
               composition))
