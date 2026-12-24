@@ -225,6 +225,27 @@
                                        :to-equal nil)
                       (cl-weave:expect (names '() '()) :to-equal nil)))
                    (cl-weave:it
+                    "shows N/A and keeps the axis when one direction has no samples"
+                    (let ((series
+                           (ntop.disk.presentation::%disk-io-chart-series
+                            (list :read
+                                  (list (%f5-disk-graph-history "disk8" '(0 512)))
+                                  :write
+                                  (list (%f5-disk-graph-history "disk8" '())))
+                            "default")))
+                      (cl-weave:expect
+                       (mapcar #'ntop.ui:chart-series-name series)
+                       :to-equal
+                       '("disk8 R:   512.0B/s" "disk8 W:        N/A"))
+                      (cl-weave:expect
+                       (ntop.ui:chart-config-x-end
+                        (ntop.disk.presentation::%disk-io-chart-config
+                         "default"
+                         (ntop.shared.application:make-application-config)
+                         series))
+                       :to-be
+                       2d0)))
+                   (cl-weave:it
                     "leaves an empty axis at zero without disk series"
                     (let ((series
                            (ntop.disk.presentation::%disk-io-chart-series
