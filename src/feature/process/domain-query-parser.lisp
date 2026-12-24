@@ -90,10 +90,10 @@
                    *process-search-byte-units*
                    :test #'string-equal))))
 (defun %signal-missing-process-search-comparison (state field-token next-token)
-  (if (member (%process-search-token-type next-token) '(nil :right-paren) :test #'eq)
+  (if next-token
+      (%signal-invalid-process-search-query state field-token)
       (%signal-process-search-token-error
-       state field-token "Missing argument for search prefix")
-      (%signal-invalid-process-search-query state field-token)))
+       state field-token "Missing argument for search prefix")))
 (defun %require-process-search-value (state value-token)
   "Signal an error unless VALUE-TOKEN is a word that follows a comparison."
   (case (%process-search-token-type value-token)

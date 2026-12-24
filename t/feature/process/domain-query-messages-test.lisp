@@ -25,7 +25,17 @@
        ("pid =" "Invalid query")
        ("a or" "Invalid query")
        ("a and" "Invalid query")
-       ("(a or )" "Invalid query")
+       ("(a or )" "Missing opening parentheses")
+       ("(a and )" "Missing opening parentheses")
+       ("(a or" "Invalid query")
+       ("(cpu )" "Invalid query")
+       ("(time )" "Invalid query")
+       ("(pid )" "Missing closing parentheses")
+       ("(pid = )" "Missing closing parentheses")
+       (">=" "Comparison not valid here")
+       ("(a) >" "Comparison not valid here")
+       ("a and b >" "Comparison not valid here")
+       ("!> a" "`!` must be followed by an expression; use `\"!\"` to match a literal `!`")
        ("a or )" "Missing opening parentheses")
        (")" "Missing opening parentheses")
        ("(" "Missing closing parentheses")
@@ -45,6 +55,17 @@
       "query ~S reports ~S"
       (query message)
     (cl-weave:expect (%query-error-message query) :to-equal message))
+  (cl-weave:it-each ((">") ("=") ("<") ("!="))
+      "searches names for ~S at the start of an expression"
+      (query)
+    (dolist (text (list query (format nil "(~A)" query)))
+      (cl-weave:expect
+       (nth-value 0 (ntop.process.domain::parse-process-search text))
+       :to-equal (list :match :name query))))
+  (cl-weave:it "takes a closing parenthesis as the value of a text prefix"
+    (cl-weave:expect
+     (nth-value 0 (ntop.process.domain::parse-process-search "pid )"))
+     :to-equal '(:match :pid ")")))
   (cl-weave:it "names the alternatives to a negated prefix keyword"
     (cl-weave:expect
      (%query-error-message "!cpu > 5")

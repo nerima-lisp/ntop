@@ -316,7 +316,8 @@
          (errors '("Invalid query" "Missing value"
                    "Missing argument for search prefix"
                    "Comparison not valid here"
-                   "expected number at" "time unit needed" "unknown time unit"
+                   "expected number at" "invalid character at" "value was empty"
+                   "time unit needed" "unknown time unit"
                    "Missing closing quotation" "Missing closing parentheses"
                    "Missing opening parentheses" "No values within parentheses"
                    "`!` ")))

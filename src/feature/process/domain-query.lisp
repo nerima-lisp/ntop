@@ -212,15 +212,16 @@
         (%signal-process-search-error length length message))))
 (defun %signal-invalid-process-search-query (state token)
   (%signal-process-search-token-error state token "Invalid query"))
-(defun %require-process-search-operand (state token depth)
+(defun %require-process-search-operand (state token)
   "Signal an error unless TOKEN can start the operand after AND or OR."
-  (cond
-    ((null token) (%signal-invalid-process-search-query state nil))
-    ((not (eq :right-paren (%process-search-token-type token))))
-    ((zerop depth)
+  (case (%process-search-token-type token)
+    ((nil) (%signal-invalid-process-search-query state nil))
+    (:right-paren
      (%signal-process-search-token-error
-      state token "Missing opening parentheses"))
-    (t (%signal-invalid-process-search-query state token))))
+      state token "Missing opening parentheses"))))
+(defun %process-search-comparison-token-p (token)
+  (member (%process-search-token-type token) '(:equal :not-equal :less :greater)
+          :test #'eq))
 (defun %process-search-parser-state (source)
   (make-process-search-parser-state
    :source source
@@ -247,6 +248,9 @@
                 (return)
                 (%signal-process-search-token-error
                  state token "Missing opening parentheses")))
+           ((and nodes (%process-search-comparison-token-p token))
+            (%signal-process-search-token-error
+             state token "Comparison not valid here"))
            (t
             (multiple-value-bind (node next)
                 (%parse-process-search-or state tokens cursor depth)
@@ -270,7 +274,7 @@
                        (%process-search-token tokens cursor)))
             do (incf cursor)
                (%require-process-search-operand
-                state (%process-search-token tokens cursor) depth)
+                state (%process-search-token tokens cursor))
                (multiple-value-bind (node after)
                    (%parse-process-search-and state tokens cursor depth)
                  (push node nodes)
@@ -287,7 +291,7 @@
                        (%process-search-token tokens cursor)))
             do (incf cursor)
                (%require-process-search-operand
-                state (%process-search-token tokens cursor) depth)
+                state (%process-search-token tokens cursor))
                (multiple-value-bind (node after)
                    (%parse-process-search-prefix state tokens cursor depth)
                  (push node nodes)
@@ -309,7 +313,7 @@
               (next-value (%process-search-token-value next-token)))
          (when (or (null next-token)
                    (member next-type
-                           '(:equal :not-equal :less :greater :right-paren)
+                           '(:equal :less :greater :right-paren)
                            :test #'eq))
            (%signal-process-search-token-error
             state token
@@ -351,6 +355,9 @@
                    '(:true)
                    (%make-process-search-match state :name text token))
                (1+ position)))
+      ((:equal :not-equal :less :greater)
+       (values (%make-process-search-match state :name text token)
+               (1+ position)))
       ((:word :and :or)
        (let ((field (%process-search-field text)))
          (cond
@@ -370,7 +377,7 @@
              state token "Invalid process search field.")))))
       (otherwise
        (%signal-process-search-token-error
-        state token "Comparison not valid here")))))
+        state token "Missing opening parentheses")))))
 (defun %parse-process-search-string-field
     (state field field-token tokens position)
   (declare (ignore field-token))
@@ -382,8 +389,7 @@
                                (+ position operator-length)
                                position))
            (value-token (%process-search-token tokens value-position)))
-      (when (or (null value-token)
-                (eq :right-paren (%process-search-token-type value-token)))
+      (when (null value-token)
         (if string-comparison-p
             (%signal-invalid-process-search-query state nil)
             (%signal-process-search-token-error
