@@ -20,16 +20,16 @@
 
 (cl-weave:describe "network layout"
   (cl-weave:it-each
-   ((41 ("RX: 40.0K/s          RX Pkt: 10pkt/s"
-         "TX: 2.0K/s           TX Pkt: 10pkt/s"
+   ((41 ("RX: 320.0K/s         RX Pkt: 10pkt/s"
+         "TX: 16.0K/s          TX Pkt: 10pkt/s"
          "Total RX: 81.0KB     Avg RX Pkt: 4.0KB"
          "Total TX: 6.0KB      Avg TX Pkt: 200.0B"))
-    (59 ("RX: 40.0K/s                   RX Pkt: 10pkt/s"
-         "TX: 2.0K/s                    TX Pkt: 10pkt/s"
+    (59 ("RX: 320.0K/s                  RX Pkt: 10pkt/s"
+         "TX: 16.0K/s                   TX Pkt: 10pkt/s"
          "Total RX: 81.0KB              Avg RX Pkt: 4.0KB"
          "Total TX: 6.0KB               Avg TX Pkt: 200.0B"))
-    (60 (" RX: 40.0K/s    Total RX: 81.  RX Pkt: 10pkt  Avg RX Pkt: 4"
-         " TX: 2.0K/s     Total TX: 6.0  TX Pkt: 10pkt  Avg TX Pkt: 2"
+    (60 (" RX: 320.0K/s   Total RX: 81.  RX Pkt: 10pkt  Avg RX Pkt: 4"
+         " TX: 16.0K/s    Total TX: 6.0  TX Pkt: 10pkt  Avg TX Pkt: 2"
          "" "")))
    "lays out ~A columns of basic packet details as btm does"
    (width expected)

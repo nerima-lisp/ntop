@@ -250,7 +250,7 @@
                           (ntop.process.domain:process-row-write-bytes-per-second
                            alpha))
                          :to-equal
-                         '(5.0d0 2000.0d0 500.0d0)))))
+                         '(5.0d0 2000 500)))))
                    (cl-weave:it
                     "highlights the selected process frame while retaining table focus"
                     (dolist (selected-widget '(:process :disks :temperature))
