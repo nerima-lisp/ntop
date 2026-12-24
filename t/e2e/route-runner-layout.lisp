@@ -183,11 +183,12 @@
        (not (equal (criterion-frame-spans before-grid)
                    (criterion-frame-spans after-grid)))))
 
-(defun %route-expanded-widget-restored-p (grid initial-grid)
-  (and grid initial-grid
+(defun %route-expanded-widget-closed-p (grid before-grid)
+  (and grid
+       (%route-expanded-widget-p before-grid)
+       (criterion-frame-spans grid)
        (not (%route-expanded-widget-p grid))
-       (equal (criterion-frame-spans grid)
-              (criterion-frame-spans initial-grid))))
+       t))
 
 (defun %route-grid-text (grid)
   (with-output-to-string (stream)

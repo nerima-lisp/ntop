@@ -82,7 +82,7 @@
                  (observer-completion
                   (cond
                    ((string= action-name "Select help section") :help-content-section)
-                   ((string-equal context "expanded widget") :expanded-widget-restored)
+                   ((string-equal context "expanded widget") :expanded-widget-closed)
                    ((and (string-equal context "help")
                          (member gesture
                                  (list "wheel-up" "wheel-down")

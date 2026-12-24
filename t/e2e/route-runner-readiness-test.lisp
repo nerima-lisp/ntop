@@ -250,10 +250,10 @@
      (ntop.e2e::%route-expanded-widget-transition-p dashboard expanded)
      :to-be t)
     (cl-weave:expect
-     (ntop.e2e::%route-expanded-widget-restored-p dashboard dashboard)
+     (ntop.e2e::%route-expanded-widget-closed-p dashboard expanded)
      :to-be t)
     (cl-weave:expect
-     (ntop.e2e::%route-expanded-widget-restored-p still-expanded dashboard)
+     (ntop.e2e::%route-expanded-widget-closed-p still-expanded expanded)
      :to-be nil)
     (cl-weave:expect
      (ntop.e2e::%route-modal-action-state-p route subcase expanded dashboard)
