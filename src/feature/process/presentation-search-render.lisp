@@ -8,54 +8,63 @@
     (#+darwin "Regex(F3)" #-darwin "Regex(Alt+R)"
      process-search-field-state-regex-p)))
 
-(defun %process-search-visible-range (query cursor width)
-  (let* ((length (length query))
-         (cursor (min length (max 0 cursor)))
-         (offsets (make-array (1+ length) :initial-element 0)))
-    (loop
-      for
-      index
-      below
-      length
-      do
-      (setf
-        (aref offsets (1+ index))
-        (+ (aref offsets index) (cl-tty-kit:char-width (char query index)))))
-    (let* ((cursor-cell (aref offsets cursor))
-           (start
-            (loop
-              for
-              index
-              from
-              0
-              to
-              cursor
-              when
-              (<= (- cursor-cell (aref offsets index)) (max 0 (1- width)))
-              return
-              index))
-           (visible-width
-            (if (and (< cursor length) (plusp width)) width
-              (max 0 (1- width))))
-           (end start)
-           (used 0))
-      (loop
-        while
-        (< end length)
-        for
-        character
-        =
-        (char query end)
-        for
-        character-width
-        =
-        (cl-tty-kit:char-width character)
-        while
-        (<= (+ used character-width) visible-width)
-        do
-        (incf used character-width)
-        (incf end))
-      (values start end used))))
+(defun %process-search-clusters (query)
+  "Return (INDEX COLUMN END-COLUMN) for each cluster of QUERY and for its end."
+  (let ((column 0))
+    (append
+     (loop for (start end) on (cl-tty-kit:grapheme-boundaries query)
+           while end
+           collect (list start column
+                         (incf column (ntop.ui:chart-text-width
+                                       (ntop.ui:grapheme-cell-text
+                                        (subseq query start end))))))
+     (list (list (length query) column (1+ column))))))
+
+(defun %process-search-view-start (clusters cursor width start direction)
+  "Return the index of the first cluster to draw, as btm scrolls its search field.
+START is the previous index. The view moves only when the cursor leaves it, or
+when it moves to the left onto the first cluster."
+  (destructuring-bind (cursor-column cursor-end)
+      (rest (find cursor clusters :key #'first :test #'<=))
+    (flet ((shows-cursor-p (cluster)
+             (<= (second cluster) cursor-column cursor-end
+                 (+ (second cluster) width))))
+      (let ((current (find start (butlast clusters) :key #'first)))
+        (cond
+          ((and current
+                (eq direction :left)
+                (< cursor-column (third current)))
+           cursor)
+          ((and current (shows-cursor-p current)) start)
+          (t (or (first (find-if #'shows-cursor-p clusters)) 0)))))))
+
+(defun %process-search-visible-range
+    (query cursor width &key (start 0) (direction :right))
+  "Return the start, the end, and the columns of the part of QUERY in WIDTH."
+  (let* ((clusters (%process-search-clusters query))
+         (cursor (min (length query) (max 0 cursor)))
+         (start (%process-search-view-start
+                 clusters cursor width start direction))
+         (first-column (second (find start clusters :key #'first)))
+         (end (find-if (lambda (cluster)
+                         (<= (- (second cluster) first-column) width))
+                       clusters :from-end t)))
+    (values start (first end) (- (second end) first-column))))
+
+(defun %process-search-view (state query width)
+  "Return the visible range of QUERY and keep its start in STATE for the next frame."
+  (if (process-search-field-state-focused-p state)
+      (multiple-value-bind (start end used)
+          (%process-search-visible-range
+           query (process-search-field-state-cursor-index state) width
+           :start (if (= width (process-search-field-state-view-width state))
+                      (process-search-field-state-view-start state)
+                      0)
+           :direction (process-search-field-state-cursor-direction state))
+        (setf (process-search-field-state-view-start state) start
+              (process-search-field-state-view-width state) width)
+        (values start end used))
+      (%process-search-visible-range query 0 width)))
 
 (defun %process-search-query-style (state theme start end index)
   (cond
@@ -112,38 +121,16 @@
                                           :text))))
     (multiple-value-bind
       (start end used)
-      (%process-search-visible-range query cursor available-width)
-      (loop
-        for
-        index
-        from
-        start
-        below
-        end
-        for
-        character
-        =
-        (char query index)
-        for
-        character-width
-        =
-        (cl-tty-kit:char-width character)
-        for
-        style
-        =
-        (%process-search-query-style state
-                                     theme
-                                     error-start
-                                     error-end
-                                     index)
-        do
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        (string character)
-                                        :style
-                                        style)
-        (incf query-x character-width))
+      (%process-search-view state query available-width)
+      (loop for index = start then next
+            while (< index end)
+            for next = (ntop.ui:next-text-cursor query index)
+            for text = (ntop.ui:grapheme-cell-text (subseq query index next))
+            do (cl-tty-kit:screen-write-string
+                target query-x y text
+                :style (%process-search-query-style
+                        state theme error-start error-end index))
+               (incf query-x (ntop.ui:chart-text-width text)))
       (when
         (and (process-search-field-state-focused-p state)
              (= cursor (length query))
