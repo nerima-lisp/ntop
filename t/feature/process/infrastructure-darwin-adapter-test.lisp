@@ -95,3 +95,40 @@
        (lambda (reason) (error "The sample failed: ~S" reason)))))
    (cl-weave:expect (nreverse commands)
                     :to-equal '(nil "/bin/worker --flag" nil))))
+(cl-weave:it
+ "looks up each user id once per Darwin sample and again in the next sample"
+ (let ((collector
+         (ntop.process.infrastructure:make-process-collector
+          nil (ntop.shared.application:make-application-config)))
+       (rows (list (list :pid 41 :uid 10) (list :pid 42 :uid 20)
+                   (list :pid 43 :uid 10) (list :pid 44)))
+       (suffix "a")
+       (lookups nil)
+       (names nil))
+   (cl-weave:with-mocked-functions
+    (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+      (lambda (on-value on-unavailable &key include-threads-p name-cache)
+        (declare (ignore on-unavailable include-threads-p name-cache))
+        (funcall on-value rows)))
+     ((symbol-function 'ntop.process.infrastructure::%darwin-ps-cpu-values)
+      (lambda (&rest arguments)
+        (declare (ignore arguments))
+        (values (make-hash-table) nil)))
+     ((symbol-function 'ntop.process.infrastructure::%darwin-user-name)
+      (lambda (uid)
+        (when uid
+          (push uid lookups)
+          (format nil "user~D~A" uid suffix)))))
+    (dolist (next '("a" "b"))
+      (setf suffix next)
+      (ntop.process.infrastructure::read-darwin-process-data
+       collector
+       (lambda (processes signals)
+         (declare (ignore signals))
+         (push (mapcar #'ntop.process.domain:process-record-user-name processes)
+               names))
+       (lambda (reason) (error "The sample failed: ~S" reason)))))
+   (cl-weave:expect (nreverse lookups) :to-equal '(10 20 10 20))
+   (cl-weave:expect (nreverse names)
+                    :to-equal '(("user10a" "user20a" "user10a" nil)
+                                ("user10b" "user20b" "user10b" nil)))))

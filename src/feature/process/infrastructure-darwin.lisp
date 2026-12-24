@@ -114,7 +114,12 @@
             (error () nil))
           (write-to-string uid))))
 
-(defun %darwin-process-record (row ps-values)
+  (defun %darwin-sample-user-name (uid user-names)
+    (when (integerp uid)
+      (or (gethash uid user-names)
+          (setf (gethash uid user-names) (%darwin-user-name uid)))))
+
+(defun %darwin-process-record (row ps-values user-names)
   (let* ((uid (getf row :uid))
          (pid (getf row :pid))
          (process-ps-values (and (hash-table-p ps-values)
@@ -130,7 +135,7 @@
      :read-bytes (getf row :read-bytes)
      :write-bytes (getf row :write-bytes)
      :uid uid
-     :user-name (%darwin-user-name uid)
+     :user-name (%darwin-sample-user-name uid user-names)
      :state (getf row :state)
      :start-time-unix-seconds (getf row :start-time-unix-seconds)
      :priority (or (getf row :priority) (getf process-ps-values :priority))
@@ -158,8 +163,10 @@
           (funcall (%process-collector-command-p collector)))
        (declare (ignore cpu-failure))
        (funcall on-value
-                (loop for row in rows
-                      collect (%darwin-process-record row cpu-values))
+                (let ((user-names (make-hash-table)))
+                  (loop for row in rows
+                        collect (%darwin-process-record
+                                 row cpu-values user-names)))
                 (%darwin-process-signals))))
    on-unavailable
    :include-threads-p

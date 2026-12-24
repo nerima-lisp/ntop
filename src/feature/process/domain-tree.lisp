@@ -142,7 +142,8 @@
 (defun process-tree-visible-rows (roots state)
   (let ((entries nil))
     (labels ((visit-siblings (siblings depth)
-               (loop for node in siblings
+               (loop with last-index = (1- (length siblings))
+                     for node in siblings
                      for index from 0
                      for children = (process-tree-node-children node)
                      for has-children-p = (not (null children))
@@ -158,7 +159,7 @@
                               (%collapsed-process-tree-row node)
                               (process-tree-node-row node))
                           depth
-                          (= index (1- (length siblings)))
+                          (= index last-index)
                           has-children-p
                           collapsed-p)
                          entries)
