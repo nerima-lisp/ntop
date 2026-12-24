@@ -66,7 +66,7 @@
    #:system-clock #:make-system-clock
    #:start-collection-worker #:collection-worker-channel
    #:stop-collection-worker #:call-with-terminal-session
-   #:run-application
+   #:run-application #:terminal-unavailable
    ;; WP13: application startup wiring.
    #:config-for-present-battery
    #:make-platform-collectors
