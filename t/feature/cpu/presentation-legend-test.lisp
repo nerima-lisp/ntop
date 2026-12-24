@@ -121,3 +121,14 @@
          (not (null (search "No data" (cl-tty-kit:screen-to-string empty-screen))))
          :to-be
          t))))
+
+(cl-weave:describe "CPU list usage rounding"
+  (cl-weave:it-each
+   ((0.5d0 "0%" "  1%") (2.5d0 "2%" "  3%") (12.5d0 "12%" " 13%")
+    (13.5d0 "14%" " 14%") (100 "100%" "100%"))
+   "rounds ~A half to even in the list and half up in basic mode"
+   (usage list-text basic-text)
+   (cl-weave:expect
+    (list (ntop.cpu.presentation::%cpu-usage-text usage)
+          (ntop.ui:format-cpu-basic-percent usage nil))
+    :to-equal (list list-text basic-text))))

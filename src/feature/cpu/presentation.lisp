@@ -64,7 +64,7 @@
 
 (defun %cpu-usage-text (usage)
   (if (realp usage)
-      (string-trim " " (ntop.ui:format-cpu-basic-percent usage nil))
+      (concatenate 'string (ntop.ui:format-fixed usage 0) "%")
       "N/A"))
 
 (defun %cpu-frequency-text (frequency)
