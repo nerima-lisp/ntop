@@ -100,7 +100,7 @@
              (ntop.app.application:application-composition-on-snapshot composition)))
       (cl-weave:expect (ntop.app.application::%network-visible-samples composition) :to-equal nil)
       (ntop.app.application::%ensure-composition-history composition '(:network :window) "Network")
-      (vector-push-extend (ntop.shared.domain:make-sample-record :sampled-at 5d0)
+      (vector-push-extend (ntop.network.domain:make-network-sample :sampled-at 5d0)
                     (ntop.app.application::application-composition-network-samples composition))
       (cl-weave:expect
        (length (ntop.app.application::%network-visible-samples composition))
@@ -132,6 +132,27 @@
         (cl-weave:expect
          (ntop.app.domain:app-state-zoom-seconds state)
          :to-be 60d0))))
+  (cl-weave:it "shares unchanged network interface records between recorded samples"
+    (let ((composition (%make-composition-test-instance)))
+      (loop for (sampled-at rx-bytes) in '((1d0 5) (2d0 5) (3d0 6))
+            do (ntop.app.application::%record-network-history
+                composition
+                (ntop.shared.domain:make-sample-record :sampled-at sampled-at)
+                (ntop.network.domain:make-network-sample
+                 :sampled-at sampled-at
+                 :interfaces (list (ntop.network.domain:make-network-interface
+                                    :name (copy-seq "en0") :rx-bytes rx-bytes)))))
+      (destructuring-bind (first second third)
+          (coerce (ntop.app.application::application-composition-network-samples composition)
+                  'list)
+        (flet ((interfaces (sample) (ntop.network.domain:network-sample-interfaces sample)))
+          (cl-weave:expect (eq (interfaces first) (interfaces second)) :to-be t)
+          (cl-weave:expect
+           (mapcar #'ntop.shared.domain:sample-record-sampled-at (list first second third))
+           :to-equal '(1d0 2d0 3d0))
+          (cl-weave:expect
+           (ntop.network.domain:network-interface-rx-bytes (first (interfaces third)))
+           :to-be 6)))))
   (cl-weave:it "routes help actions, process row hits, and active process search"
     (let* ((composition (%make-composition-test-instance))
            (state (ntop.app.domain:make-app-state :selected-widget :cpu))

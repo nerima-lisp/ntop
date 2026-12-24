@@ -159,10 +159,10 @@
   (list default-value nil-value accepted-value :type-error)))
 
 (cl-weave:describe "network sample record sharing"
-  (flet ((interface (name rx &optional (tx 1))
+  (flet ((interface (name rx &optional (tx 1) (rx-packets 2) tx-packets)
            (ntop.network.domain:make-network-interface
             :name (and name (copy-seq name)) :rx-bytes rx :tx-bytes tx
-            :rx-packets 2 :tx-packets nil))
+            :rx-packets rx-packets :tx-packets tx-packets))
          (sample (time interfaces)
            (ntop.network.domain:make-network-sample :sampled-at time :interfaces interfaces))
          (rows (sample)
@@ -177,6 +177,12 @@
          ("one changed" (("lo0" 5) ("en0" 7)) (("lo0" 5) ("en0" 8)) (t nil))
          ("name case changed" (("en0" 7)) (("EN0" 7)) (nil))
          ("transmit changed" (("en0" 7 1)) (("en0" 7 2)) (nil))
+         ("received packets changed" (("en0" 7 1 2 3)) (("en0" 7 1 4 3)) (nil))
+         ("sent packets changed" (("en0" 7 1 2 3)) (("en0" 7 1 2 4)) (nil))
+         ("received bytes appeared" (("en0" nil 1 2 3)) (("en0" 0 1 2 3)) (nil))
+         ("sent bytes appeared" (("en0" 7 nil 2 3)) (("en0" 7 0 2 3)) (nil))
+         ("received packets appeared" (("en0" 7 1 nil 3)) (("en0" 7 1 0 3)) (nil))
+         ("sent packets appeared" (("en0" 7 1 2 nil)) (("en0" 7 1 2 0)) (nil))
          ("interface added" (("en0" 7)) (("en0" 7) ("en1" 0)) (t nil))
          ("interface removed" (("lo0" 5) ("en0" 7)) (("lo0" 5)) (t))
          ("order changed" (("lo0" 5) ("en0" 7)) (("en0" 7) ("lo0" 5)) (nil nil))
