@@ -54,6 +54,7 @@
    #:process-display-name-share #:process-display-toggle-grouping
    #:process-display-toggle-tree #:process-display-change-branch
    #:process-display-toggle-command #:process-display-toggle-memory
+   #:process-display-toggle-kernel-threads #:process-display-kernel-threads-hidden-p
    #:process-display-sort-key #:process-display-select-sort-key))
 
 (define-ntop-package #:ntop.process.application

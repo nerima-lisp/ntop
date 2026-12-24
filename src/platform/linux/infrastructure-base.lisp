@@ -7,6 +7,10 @@
 (defconstant +linux-file-character-limit+
   1048576)
 
+(defparameter +linux-process-external-format+
+  (list :utf-8 :replacement (code-char #xFFFD))
+  "A process chooses its own name and arguments, which need not be valid UTF-8.")
+
 (defmacro with-linux-root (root &body body)
   `(let ((*linux-root* (uiop:ensure-directory-pathname ,root)))
      ,@body))
@@ -24,7 +28,8 @@
          (read-linux-file (format nil "proc/~D/~A" pid ,file)
                           (lambda (text)
                             (,parser text on-value on-unavailable))
-                          on-unavailable)
+                          on-unavailable
+                          :external-format +linux-process-external-format+)
          (funcall on-unavailable :invalid-pid))))
 
 (defun linux-pathname (relative-path)
@@ -60,7 +65,8 @@
 (defun read-linux-file (relative-path on-value
                                       on-unavailable
                                       &key
-                                      (limit +linux-file-character-limit+))
+                                      (limit +linux-file-character-limit+)
+                                      (external-format :utf-8))
   (let ((pathname (linux-pathname relative-path)))
     (cond
       ((null *linux-root*) (funcall on-unavailable :root-unavailable))
@@ -81,7 +87,7 @@
                            descriptor
                            :input t
                            :element-type 'character
-                           :external-format :utf-8
+                           :external-format external-format
                            :auto-close t
                            :pathname pathname))
                     (setf descriptor nil)

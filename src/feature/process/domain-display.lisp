@@ -6,14 +6,16 @@
 
 (defstruct (process-display
             (:constructor %make-process-display
-                (shape command-p memory-mode name-share))
+                (shape command-p memory-mode name-share kernel-threads-hidden-p))
             (:copier nil))
   (shape :flat :type process-row-shape :read-only t)
   (command-p nil :type boolean :read-only t)
   (memory-mode :percent :type (member :percent :bytes) :read-only t)
-  (name-share 3/10 :type (member 3/10 1/2) :read-only t))
+  (name-share 3/10 :type (member 3/10 1/2) :read-only t)
+  (kernel-threads-hidden-p nil :type boolean :read-only t))
 
-(defun make-process-display (&key tree-p tree-collapsed-p grouped-p command-p bytes-p)
+(defun make-process-display
+    (&key tree-p tree-collapsed-p grouped-p command-p bytes-p hide-kernel-threads-p)
   "Return the display the options ask for. Grouping takes precedence over a tree."
   (%make-process-display
    (cond
@@ -22,13 +24,15 @@
      (t :flat))
    (and command-p t)
    (if bytes-p :bytes :percent)
-   3/10))
+   3/10
+   (and hide-kernel-threads-p t)))
 
 (defun %process-display-with-shape (display shape)
   (%make-process-display shape
                          (process-display-command-p display)
                          (process-display-memory-mode display)
-                         (process-display-name-share display)))
+                         (process-display-name-share display)
+                         (process-display-kernel-threads-hidden-p display)))
 
 (defun process-display-tree (display)
   "Return the open branches of the tree in DISPLAY, or NIL when it shows no tree."
@@ -75,7 +79,8 @@
                            (process-display-memory-mode display)
                            (if (or command-p (process-display-tree display))
                                1/2
-                               3/10))))
+                               3/10)
+                           (process-display-kernel-threads-hidden-p display))))
 
 (defun process-display-toggle-memory (display)
   (%make-process-display (process-display-shape display)
@@ -83,7 +88,15 @@
                          (if (eq (process-display-memory-mode display) :bytes)
                              :percent
                              :bytes)
-                         (process-display-name-share display)))
+                         (process-display-name-share display)
+                         (process-display-kernel-threads-hidden-p display)))
+
+(defun process-display-toggle-kernel-threads (display)
+  (%make-process-display (process-display-shape display)
+                         (process-display-command-p display)
+                         (process-display-memory-mode display)
+                         (process-display-name-share display)
+                         (not (process-display-kernel-threads-hidden-p display))))
 
 (defun process-display-sort-key (display key)
   "Return the column of DISPLAY that stands where KEY stood, or NIL when it is hidden."

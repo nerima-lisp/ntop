@@ -31,7 +31,7 @@
    ;; WP9: Linux platform bindings.
    #:*linux-root* #:with-linux-root #:read-linux-proc-stat #:read-linux-proc-loadavg
    #:read-linux-proc-meminfo #:read-linux-cgroup-data #:read-linux-process-stat
-   #:read-linux-process-status #:read-linux-process-io #:read-linux-process-cmdline
+   #:read-linux-process-io #:read-linux-process-cmdline
    #:read-linux-process-tasks #:read-proc-mounts #:read-proc-diskstats #:read-linux-statvfs
    #:read-linux-network-statistics #:read-linux-cpu-frequency-khz
    #:enumerate-linux-temperature-sources #:read-linux-temperature-values

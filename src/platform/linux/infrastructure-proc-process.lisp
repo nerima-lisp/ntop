@@ -104,36 +104,6 @@
                              "stat"
                              parse-linux-process-stat)
 
-(defun parse-linux-status-token (token)
-  (or (parse-linux-integer token) token))
-
-(defun parse-linux-process-status (text on-value on-unavailable)
-  (let ((fields nil)
-        (invalid-p nil))
-    (dolist (line (split-linux-lines text))
-      (let ((colon (position #\: line)))
-        (if colon
-            (let* ((key (string-trim '(#\Space #\Tab) (subseq line 0 colon)))
-                   (tokens (split-linux-fields (subseq line (1+ colon))))
-                   (values (mapcar #'parse-linux-status-token tokens)))
-              (if (and (plusp (length key)) tokens)
-                  (push
-                   (cons key
-                         (if (= (length values) 1)
-                             (first values)
-                             values))
-                   fields)
-                  (setf invalid-p t)))
-            (unless (null (split-linux-fields line))
-              (setf invalid-p t)))))
-    (if (or invalid-p (null fields))
-        (funcall on-unavailable :invalid-data)
-        (funcall on-value (nreverse fields)))))
-
-(define-linux-process-reader read-linux-process-status
-                             "status"
-                             parse-linux-process-status)
-
 (defun parse-linux-process-io (text on-value on-unavailable)
   (let ((fields nil)
         (invalid-p nil))

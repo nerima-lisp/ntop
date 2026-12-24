@@ -6,6 +6,9 @@
    (name-cache
     :initform (ntop.platform.darwin::make-process-name-cache)
     :reader %process-collector-name-cache)
+   (user-names
+    :initform (make-hash-table)
+    :reader %process-collector-user-names)
    (sample-trace-path
     :initarg :sample-trace-path
     :initform nil

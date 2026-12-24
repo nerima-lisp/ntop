@@ -15,13 +15,15 @@
          (data :unset)
          (reason :unset))
     (ntop.platform.linux:with-linux-root root
-      (ntop.process.infrastructure::%read-linux-process-data
+      (let ((ntop.process.infrastructure::*linux-process-owner-reader*
+              (constantly 1000)))
+        (ntop.process.infrastructure::%read-linux-process-data
        collector
        (lambda (processes signals)
          (setf data (list processes signals)))
        (lambda (unavailable-reason)
          (setf reason unavailable-reason))
-       clock-ticks))
+       clock-ticks)))
     (values data reason)))
   (defun %f8a-linux-process-record (processes pid)
     (find pid processes
@@ -43,7 +45,7 @@
                          '(4242 4343))
         (cl-weave:expect (ntop.process.domain:process-record-name complete)
                          :to-equal
-                         "worker (io) thread")
+                         "worker")
         (cl-weave:expect (ntop.process.domain:process-record-ppid complete)
                          :to-be
                          4000)
@@ -55,7 +57,7 @@
         (cl-weave:expect
          (ntop.process.domain:process-record-resident-memory-bytes complete)
          :to-be
-         65536)
+         (* 12 (sb-posix:getpagesize)))
         (cl-weave:expect
          (ntop.process.domain:process-record-virtual-memory-bytes complete)
          :to-be
@@ -102,7 +104,12 @@
                          :to-be-null)
         (cl-weave:expect
          (ntop.process.domain:process-record-resident-memory-bytes partial)
-         :to-be-null)
+         :to-be
+         0)
+        (cl-weave:expect
+         (ntop.process.domain:process-record-virtual-memory-bytes partial)
+         :to-be
+         0)
         (cl-weave:expect
          (ntop.process.domain:process-record-kernel-thread-p partial)
          :to-be
@@ -342,3 +349,148 @@
       (:value (funcall on-value (second outcome) (third outcome)))
       (:unavailable (funcall on-unavailable (second outcome))))))
 
+(defun %linux-btm-write (root path text)
+  (let ((file (merge-pathnames path root)))
+    (ensure-directories-exist file)
+    (with-open-file (stream file :direction :output :external-format :latin-1
+                                 :if-exists :supersede)
+      (write-string text stream))))
+
+(defun %linux-btm-process (root pid comm &key (arguments nil) (rss 2) (vsize 8192))
+  "Write the stat and cmdline of one process under ROOT."
+  (%linux-btm-write
+   root (format nil "proc/~D/stat" pid)
+   (format nil "~D (~A) S 1 1 1 0 -1 0 0 0 0 0 5 5 0 0 20 0 1 0 100 ~D ~D~%"
+           pid comm vsize rss))
+  (%linux-btm-write
+   root (format nil "proc/~D/cmdline" pid)
+   (format nil "~{~A~C~}"
+           (loop for argument in arguments append (list argument #\Null)))))
+
+(defmacro %with-linux-btm-root ((root) &body body)
+  `(let ((,root (merge-pathnames
+                 (format nil "ntop-linux-btm-~D-~D/"
+                         (sb-unix:unix-getpid) (random 1000000000))
+                 (uiop:temporary-directory))))
+     (unwind-protect
+          (progn
+            (%linux-btm-write ,root "proc/stat" (format nil "btime 1700000000~%"))
+            (%linux-btm-write ,root "etc/passwd"
+                              (format nil "local:x:1000:1000::/:/bin/sh~%"))
+            ,@body)
+       (uiop:delete-directory-tree ,root :validate t :if-does-not-exist :ignore))))
+
+(defun %linux-btm-records (root &key (owners (constantly 1000))
+                                     (names (constantly nil))
+                                     collector)
+  (let ((ntop.process.infrastructure::*linux-process-owner-reader* owners)
+        (ntop.process.infrastructure::*linux-user-name-reader* names)
+        (records :unavailable))
+    (ntop.platform.linux:with-linux-root root
+      (ntop.process.infrastructure::%read-linux-process-data
+       (or collector
+           (ntop.process.infrastructure::make-process-collector
+            nil (ntop.shared.application:make-application-config)))
+       (lambda (processes signals)
+         (declare (ignore signals))
+         (setf records processes))
+       (lambda (reason) (declare (ignore reason)))
+       100))
+    records))
+
+(cl-weave:describe "Linux process values as btm reads them"
+  (cl-weave:it "keeps user and memory when status has lines without a value"
+    (%with-linux-btm-root (root)
+      (%linux-btm-process root 7 "worker" :rss 3 :vsize 4096)
+      (%linux-btm-write root "proc/7/status"
+                        (format nil "Uid: 1000 1000 1000 1000~%Groups:~C ~%~
+                                     x86_Thread_features:~C~%" #\Tab #\Tab))
+      (let ((record (first (%linux-btm-records root))))
+        (cl-weave:expect
+         (list (ntop.process.domain:process-record-uid record)
+               (ntop.process.domain:process-record-user-name record)
+               (ntop.process.domain:process-record-resident-memory-bytes record)
+               (ntop.process.domain:process-record-virtual-memory-bytes record))
+         :to-equal
+         (list 1000 "local" (* 3 (sb-posix:getpagesize)) 4096)))))
+  (cl-weave:it "takes the user from the owner of the process directory"
+    (%with-linux-btm-root (root)
+      (%linux-btm-process root 7 "worker")
+      (let ((record
+              (first
+               (%linux-btm-records
+                root
+                :owners ntop.process.infrastructure::*linux-process-owner-reader*))))
+        (cl-weave:expect
+         (ntop.process.domain:process-record-uid record)
+         :to-be
+         (sb-posix:stat-uid
+          (sb-posix:stat (namestring (merge-pathnames "proc/7/" root))))))))
+  (cl-weave:it-each
+      (("systemd-journal" ("/usr/lib/systemd/systemd-journald") "systemd-journald")
+       ("systemd-journal" () "systemd-journal")
+       ("fourteen-bytes" ("/bin/fourteen-bytes-and-more") "fourteen-bytes")
+       ("NetworkManager-" ("/usr/lib/NetworkManager-dispatcher --log=/var/x")
+        "NetworkManager-dispatcher")
+       ("a-long-daemon-n" ("a-long-daemon-name: idle /tmp/x")
+        "a-long-daemon-name")
+       ("a-long-daemon-n" ("/usr/bin/") "a-long-daemon-n"))
+      "names the process ~S with arguments ~S as ~A"
+      (comm arguments name)
+    (%with-linux-btm-root (root)
+      (%linux-btm-process root 7 comm :arguments arguments)
+      (cl-weave:expect
+       (ntop.process.domain:process-record-name (first (%linux-btm-records root)))
+       :to-equal name)))
+  (cl-weave:it "keeps a process whose name is not valid UTF-8"
+    (%with-linux-btm-root (root)
+      (%linux-btm-process root 7 (format nil "caf~C" (code-char #xE3)))
+      (cl-weave:expect
+       (mapcar #'ntop.process.domain:process-record-name (%linux-btm-records root))
+       :to-equal
+       (list (format nil "caf~C" (code-char #xFFFD))))))
+  (cl-weave:it "asks once for each user that /etc/passwd does not list"
+    (%with-linux-btm-root (root)
+      (dolist (pid '(1 2 3 4))
+        (%linux-btm-process root pid "worker"))
+      (let* ((asked nil)
+             (collector (ntop.process.infrastructure::make-process-collector
+                         nil (ntop.shared.application:make-application-config)))
+             (owners (lambda (pid) (case pid (1 1000) ((2 3) 5000) (t 6000))))
+             (names (lambda (uid)
+                      (push uid asked)
+                      (and (= uid 5000) "directory-user"))))
+        (flet ((user-names ()
+                 (mapcar #'ntop.process.domain:process-record-user-name
+                         (%linux-btm-records root :owners owners :names names
+                                                  :collector collector))))
+          (cl-weave:expect
+           (user-names)
+           :to-equal '("local" "directory-user" "directory-user" nil))
+          (user-names)
+          (cl-weave:expect (sort (copy-list asked) #'<) :to-equal '(5000 6000))))))
+  (cl-weave:it "forgets remembered users when the cache is full"
+    (let ((ntop.process.infrastructure::*linux-user-name-cache-limit* 1))
+      (%with-linux-btm-root (root)
+        (%linux-btm-process root 7 "worker")
+        (%linux-btm-process root 8 "worker")
+        (let ((collector (ntop.process.infrastructure::make-process-collector
+                          nil (ntop.shared.application:make-application-config))))
+          (%linux-btm-records root :owners #'identity :names (constantly "n")
+                                   :collector collector)
+          (cl-weave:expect
+           (hash-table-count
+            (ntop.process.infrastructure::%process-collector-user-names collector))
+           :to-be 1)))))
+  (cl-weave:it "looks up the current user through the operating system"
+    (cl-weave:expect
+     (funcall ntop.process.infrastructure::*linux-user-name-reader*
+              (sb-posix:getuid))
+     :to-equal
+     (sb-posix:passwd-name (sb-posix:getpwuid (sb-posix:getuid)))))
+  (cl-weave:it "reports no owner for a process that is gone"
+    (%with-linux-btm-root (root)
+      (ntop.platform.linux:with-linux-root root
+        (cl-weave:expect
+         (funcall ntop.process.infrastructure::*linux-process-owner-reader* 99)
+         :to-be-null)))))

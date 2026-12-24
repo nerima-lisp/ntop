@@ -53,35 +53,6 @@
                                      (format nil "12 (short) R 1 2 3~%"))
                                   (cl-weave:expect value :to-be :unset)
                                   (cl-weave:expect reason :to-be :invalid-data)))
-                   (cl-weave:it
-                    "parses proc status scalar, vector, and unit values"
-                    (multiple-value-bind (value reason)
-                        (%capture-linux-process-reader
-                         (%linux-proc-process-fixture-root)
-                         4242
-                         #'ntop.platform.linux::read-linux-process-status)
-                      (cl-weave:expect reason :to-be :unset)
-                      (cl-weave:expect
-                       (cdr (assoc "Name" value :test #'string=))
-                       :to-equal
-                       "worker")
-                      (cl-weave:expect (cdr (assoc "Uid" value :test #'string=))
-                                       :to-equal
-                                       '(1000 1001 1002 1003))
-                      (cl-weave:expect
-                       (cdr (assoc "VmPeak" value :test #'string=))
-                       :to-equal
-                       '(5120 "kB"))
-                      (cl-weave:expect (assoc "NSpid" value :test #'string=)
-                                       :to-be-null)))
-                   (cl-weave:it "rejects malformed proc status lines"
-                                (multiple-value-bind (value reason)
-                                    (%capture-linux-process-parser
-                                     #'ntop.platform.linux::parse-linux-process-status
-                                     (format nil
-                                             "Name: worker~%not a status field~%"))
-                                  (cl-weave:expect value :to-be :unset)
-                                  (cl-weave:expect reason :to-be :invalid-data)))
                    (cl-weave:it "preserves zero and nonzero proc io counters"
                                 (multiple-value-bind (value reason)
                                     (%capture-linux-process-reader
@@ -230,20 +201,6 @@
                          text)
                       (cl-weave:expect value :to-be :unset)
                       (cl-weave:expect reason :to-be :invalid-data)))
-                   (cl-weave:it-each ((": value") ("Name:"))
-                                     "rejects proc status fields without keys or values ~A"
-                                     (text)
-                                     (multiple-value-bind (value reason)
-                                         (%capture-linux-process-parser
-                                          (symbol-function
-                                           (find-symbol
-                                            "PARSE-LINUX-PROCESS-STATUS"
-                                            "NTOP.PLATFORM.LINUX"))
-                                          text)
-                                       (cl-weave:expect value :to-be :unset)
-                                       (cl-weave:expect reason
-                                                        :to-be
-                                                        :invalid-data)))
                    (cl-weave:it-each (("read_bytes") ("read_bytes: 1 extra"))
                                      "rejects proc io rows with the wrong field count ~A"
                                      (text)

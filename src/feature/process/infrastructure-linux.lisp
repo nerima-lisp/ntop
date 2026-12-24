@@ -20,20 +20,41 @@
       (and (integerp ticks) (plusp ticks) ticks))
     #-linux
     100)
-  (defun %linux-process-status-value (status key)
-    (cdr (assoc key status :test #'string=)))
   (defun %linux-process-io-value (io key)
     (cdr (assoc key io :test #'string=)))
-  (defun %linux-process-status-uid (status)
-  (let ((uid (%linux-process-status-value status "Uid")))
-    (cond ((integerp uid) uid)
-          ((and (consp uid) (integerp (first uid))) (first uid)))))
-  (defun %linux-process-status-bytes (status key)
-  (let ((value (%linux-process-status-value status key)))
-    (when (and (consp value)
-               (integerp (first value))
-               (equal (second value) "kB"))
-      (* 1024 (first value)))))
+  (defvar *linux-process-owner-reader*
+    (lambda (pid)
+      (let ((pathname (ntop.platform.linux::linux-pathname
+                       (format nil "proc/~D/" pid))))
+        (handler-case (sb-posix:stat-uid (sb-posix:stat (namestring pathname)))
+          (sb-posix:syscall-error () nil))))
+    "Returns the user ID that owns the directory of a process, or NIL.")
+
+  (defvar *linux-user-name-reader*
+    (lambda (uid)
+      (handler-case
+          (let ((entry (sb-posix:getpwuid uid)))
+            (and entry (sb-posix:passwd-name entry)))
+        (error () nil)))
+    "Asks the operating system, including its directory services, for a user name.")
+
+  (defvar *linux-user-name-cache-limit* 1024)
+
+  (defun %linux-user-name (uid passwd-names cache)
+    "Look up UID in PASSWD-NAMES, then ask once and remember the answer in CACHE."
+    (cond
+      ((null uid) nil)
+      ((cdr (assoc uid passwd-names :test #'eql)))
+      (t
+       (multiple-value-bind (name present-p) (gethash uid cache)
+         (if present-p
+             name
+             (progn
+               (when (>= (hash-table-count cache) *linux-user-name-cache-limit*)
+                 (clrhash cache))
+               (setf (gethash uid cache)
+                     (funcall *linux-user-name-reader* uid))))))))
+
   (defun %linux-process-cpu-time-ns (stat clock-ticks)
     (let ((user-ticks (getf stat :utime))
           (system-ticks (getf stat :stime)))
@@ -54,6 +75,21 @@
   (defun %linux-process-command (arguments)
     (when arguments
       (format nil "~{~A~^ ~}" arguments)))
+  (defun %linux-process-program-name (argument)
+    "Return the file name of the program that ARGUMENT, a first argument, names."
+    (let* ((options (search " -" argument))
+           (program (subseq argument 0 options))
+           (title (position #\: program))
+           (path (subseq program 0 title))
+           (slash (position #\/ path :from-end t)))
+      (subseq path (if slash (1+ slash) 0))))
+  (defun %linux-process-name (comm arguments)
+    "The kernel keeps 15 bytes of a name, so take a longer one from ARGUMENTS."
+    (let ((name (and arguments
+                     (>= (length (sb-ext:string-to-octets comm :external-format :utf-8))
+                         15)
+                     (%linux-process-program-name (first arguments)))))
+      (if (plusp (length name)) name comm)))
   (defun %linux-process-signal-list ()
     (loop for (name number) in +linux-process-signal-catalog+
           collect
@@ -82,33 +118,34 @@
             (lambda (reason)
               (declare (ignore reason)))))
          (lambda (reason)
-           (declare (ignore reason)))))
+           (declare (ignore reason)))
+         :external-format ntop.platform.linux::+linux-process-external-format+))
       (funcall on-value (nreverse threads))))
   (defun %linux-process-record
-    (pid stat status io arguments user-names threads boot-time clock-ticks)
-  (let* ((uid (%linux-process-status-uid status))
-         (start-time (%linux-process-start-time stat boot-time clock-ticks)))
-    (when (and start-time (= pid (getf stat :pid)))
-      (ntop.process.domain:make-process-record
-       :pid pid
-       :ppid (getf stat :ppid)
-       :name (getf stat :comm)
-       :command (%linux-process-command arguments)
-       :cpu-time-ns (%linux-process-cpu-time-ns stat clock-ticks)
-       :resident-memory-bytes (%linux-process-status-bytes status "VmRSS")
-       :virtual-memory-bytes (%linux-process-status-bytes status "VmSize")
-       :read-bytes (%linux-process-io-value io "read_bytes")
-       :write-bytes (%linux-process-io-value io "write_bytes")
-       :uid uid
-       :user-name (cdr (assoc uid user-names :test #'eql))
-       :state (getf stat :state)
-       :start-time-unix-seconds start-time
-       :priority (getf stat :priority)
-       :nice (getf stat :nice)
-       :kernel-thread-p (%linux-process-kernel-thread-p stat)
-       :threads threads))))
+      (pid stat uid user-name io arguments threads boot-time clock-ticks)
+    (let ((start-time (%linux-process-start-time stat boot-time clock-ticks)))
+      (when (and start-time (= pid (getf stat :pid)))
+        (ntop.process.domain:make-process-record
+         :pid pid
+         :ppid (getf stat :ppid)
+         :name (%linux-process-name (getf stat :comm) arguments)
+         :command (%linux-process-command arguments)
+         :cpu-time-ns (%linux-process-cpu-time-ns stat clock-ticks)
+         :resident-memory-bytes (* (getf stat :rss) (sb-posix:getpagesize))
+         :virtual-memory-bytes (getf stat :vsize)
+         :read-bytes (%linux-process-io-value io "read_bytes")
+         :write-bytes (%linux-process-io-value io "write_bytes")
+         :uid uid
+         :user-name user-name
+         :state (getf stat :state)
+         :start-time-unix-seconds start-time
+         :priority (getf stat :priority)
+         :nice (getf stat :nice)
+         :kernel-thread-p (%linux-process-kernel-thread-p stat)
+         :threads threads))))
   (defun %read-linux-process-record
-      (pid boot-time clock-ticks user-names include-threads on-value)
+      (pid boot-time clock-ticks user-name include-threads on-value)
+    "Read one process. USER-NAME is called with its user ID."
     (ntop.platform.linux:read-linux-process-stat
      pid
      (lambda (stat)
@@ -120,12 +157,13 @@
                        (lambda (reason)
                          (declare (ignore reason))
                          (funcall continuation nil))))
-            (finish (status io arguments threads)
-              (funcall on-value
-                       (%linux-process-record
-                        pid stat status io arguments user-names threads
-                        boot-time clock-ticks)))
-            (read-threads (status io arguments)
+            (finish (io arguments threads)
+              (let ((uid (funcall *linux-process-owner-reader* pid)))
+                (funcall on-value
+                         (%linux-process-record
+                          pid stat uid (funcall user-name uid) io arguments threads
+                          boot-time clock-ticks))))
+            (read-threads (io arguments)
               (if include-threads
                   (read-optional
                    #'ntop.platform.linux:read-linux-process-tasks
@@ -133,18 +171,15 @@
                      (%read-linux-process-threads
                       pid thread-ids clock-ticks
                       (lambda (threads)
-                        (finish status io arguments threads)))))
-                  (finish status io arguments nil))))
+                        (finish io arguments threads)))))
+                  (finish io arguments nil))))
          (read-optional
-          #'ntop.platform.linux:read-linux-process-status
-          (lambda (status)
+          #'ntop.platform.linux:read-linux-process-io
+          (lambda (io)
             (read-optional
-             #'ntop.platform.linux:read-linux-process-io
-             (lambda (io)
-               (read-optional
-                #'ntop.platform.linux:read-linux-process-cmdline
-                (lambda (arguments)
-                  (read-threads status io arguments)))))))))
+             #'ntop.platform.linux:read-linux-process-cmdline
+             (lambda (arguments)
+               (read-threads io arguments)))))))
      (lambda (reason)
        (declare (ignore reason))
        (funcall on-value nil))))
@@ -199,7 +234,12 @@
                        (let ((records nil))
                          (dolist (pid (%linux-process-pids entries))
                            (%read-linux-process-record
-                            pid boot-time clock-ticks user-names include-threads
+                            pid boot-time clock-ticks
+                            (lambda (uid)
+                              (%linux-user-name
+                               uid user-names
+                               (%process-collector-user-names collector)))
+                            include-threads
                             (lambda (record)
                               (when record (push record records)))))
                          (funcall on-value

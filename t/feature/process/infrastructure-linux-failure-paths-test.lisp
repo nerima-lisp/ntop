@@ -165,17 +165,6 @@
   (cl-weave:it
     "covers numeric and optional-value fallback inputs"
     (cl-weave:expect
-     (ntop.process.infrastructure::%linux-process-status-uid '(("Uid" . 1000)))
-     :to-be
-     1000)
-    (cl-weave:expect
-     (ntop.process.infrastructure::%linux-process-status-uid nil)
-     :to-be-null)
-    (cl-weave:expect
-     (ntop.process.infrastructure::%linux-process-status-uid
-      '(("Uid" . ("invalid"))))
-     :to-be-null)
-    (cl-weave:expect
      (ntop.process.infrastructure::%linux-process-cpu-time-ns
       '(:utime -1 :stime 2)
       100)
@@ -196,11 +185,6 @@
      :to-be
      :unknown)
     (cl-weave:expect
-     (ntop.process.infrastructure::%linux-process-status-bytes
-      '(("VmRSS" :invalid "kB"))
-      "VmRSS")
-     :to-be-null)
-    (cl-weave:expect
      (ntop.process.infrastructure::%linux-passwd-entry "not-a-passwd-line")
      :to-be-null)
     (cl-weave:expect
@@ -212,7 +196,7 @@
                                                                 1
                                                                 :stime
                                                                 1)
-                                                         '(("Uid" . 1000))
+                                                         1000
                                                          nil
                                                          nil
                                                          nil

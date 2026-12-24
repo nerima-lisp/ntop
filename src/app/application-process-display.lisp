@@ -18,7 +18,11 @@
        (ntop.shared.application:application-config-process-show-command-p config)
        :bytes-p
        (ntop.shared.application:application-config-process-default-memory-value-p
-        config))))
+        config)
+       :hide-kernel-threads-p
+       (and (member :linux *features*)
+            (ntop.shared.application:application-config-process-hide-kernel-threads-p
+             config)))))
 
 (defun %store-process-display (state config display)
   (let* ((states (ntop.app.domain:app-state-widget-v-states state))
@@ -89,7 +93,11 @@
               t)
              (:memory-values
               (store (ntop.process.domain:process-display-toggle-memory
-                      (shown-process-display state config)))))))))))
+                      (shown-process-display state config))))
+             (:kernel-threads
+              (when (member :linux *features*)
+                (store (ntop.process.domain:process-display-toggle-kernel-threads
+                        (shown-process-display state config))))))))))))
 
 (defun %toggle-clicked-process-branch (state config table row)
   "Toggle the branch at ROW when it is the selected row of a process tree."

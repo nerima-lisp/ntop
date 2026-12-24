@@ -47,6 +47,14 @@
                 (t (/ normalized active-system-cpu-fraction)))
           normalized))))
 
+(defun %process-started-since-p (sample record)
+  "True when RECORD started no earlier than every process in SAMPLE."
+  (let ((start (process-record-start-time-unix-seconds record))
+        (newest (loop for other in (process-sample-processes sample)
+                      for time = (process-record-start-time-unix-seconds other)
+                      when time maximize time)))
+    (and start (plusp newest) (>= start newest))))
+
 (defun process-cpu-percent
     (previous-sample current-sample pid cpu-capacity
      &key (cpu-mode :unix) unnormalized-p current-usage-p
@@ -55,8 +63,12 @@
          (current (%process-in-sample current-sample pid))
          (elapsed (%sample-elapsed-seconds previous-sample current-sample)))
     (when current
-      (let* ((previous-time (and previous
-                                 (process-record-cpu-time-ns previous)))
+      (let* ((previous-time
+               (cond (previous (process-record-cpu-time-ns previous))
+                     ((and previous-sample
+                           (null (process-record-ps-fallback-cpu-percent current))
+                           (%process-started-since-p previous-sample current))
+                      0)))
              (current-time (process-record-cpu-time-ns current))
              (counter-rate
                (when (and previous-time current-time elapsed (plusp elapsed))

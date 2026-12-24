@@ -130,7 +130,7 @@
              :empty-message (if processes nil "No data")))))
 
 (defun %screen-ungrouped-process-rows
-    (snapshot config previous-sample current-time-unix-seconds)
+    (snapshot config previous-sample current-time-unix-seconds hide-kernel-threads-p)
   (let* ((sample
            (and snapshot
                 (ntop.app.domain:collection-snapshot-process-sample snapshot)))
@@ -150,18 +150,30 @@
                 (ntop.memory.domain:memory-sample-ram-total-bytes memory-sample)))
          (gpu-memory-total (%screen-process-gpu-memory-total snapshot))
          (unnormalized-p
-           (ntop.shared.application:application-config-unnormalized-cpu-p config)))
+           (ntop.shared.application:application-config-unnormalized-cpu-p config))
+         (current-usage-p
+           (ntop.shared.application:application-config-current-usage-p config))
+         (system-cpu-percent
+           (and cpu-sample
+                (ntop.cpu.domain:cpu-sample-average-usage-percent cpu-sample))))
     (loop for record in (and sample
                              (ntop.process.domain:process-sample-processes sample))
           for pid = (ntop.process.domain:process-record-pid record)
           for row = (and pid
+                         (not (and hide-kernel-threads-p
+                                   (eq (ntop.process.domain:process-record-kernel-thread-p
+                                        record)
+                                       t)))
                          (ntop.process.domain:process-row-from-samples
                           previous-sample sample pid
                           :cpu-capacity cpu-capacity
                           :memory-total-bytes memory-total
                           :gpu-memory-total-bytes gpu-memory-total
                           :current-time-unix-seconds current-time-unix-seconds
-                          :unnormalized-p unnormalized-p))
+                          :unnormalized-p unnormalized-p
+                          :current-usage-p current-usage-p
+                          :active-system-cpu-fraction
+                          (and system-cpu-percent (/ system-cpu-percent 100))))
           when row
             collect row)))
 
@@ -223,16 +235,18 @@ A search can test process ages and a sort can order by them."
                                       &optional current-time-unix-seconds)
   "Return the shown rows, then the row of each process that they stand for."
   (let* ((predicate (%screen-process-search-predicate state))
+         (display (ntop.app.application:shown-process-display state config))
          (rows (%screen-ungrouped-process-rows
                 snapshot config (getf process-series :previous-sample)
-                current-time-unix-seconds))
+                current-time-unix-seconds
+                (ntop.process.domain:process-display-kernel-threads-hidden-p display)))
          (matching-rows (if predicate (remove-if-not predicate rows) rows))
          (displayed-rows
            (%screen-arrange-process-rows
             rows
             matching-rows
             predicate
-            (ntop.app.application:shown-process-display state config)
+            display
             sort-state)))
     (multiple-value-bind (table-state table-config)
         (%screen-process-widget-config

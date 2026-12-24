@@ -146,3 +146,42 @@
                         (ntop.process.domain:process-row-elapsed-seconds row))
                        :to-equal
                        (list nil nil 0)))))
+
+(cl-weave:describe "CPU of a process that started after the previous sample"
+  (cl-weave:it-each
+      (;; a previous sample, start time, expected percent
+       (t 200 50)
+       (t 100 50)
+       (t 50 nil)
+       (nil 200 nil)
+       (t nil nil))
+      "with a previous sample ~S and start time ~S is ~S"
+      (previous-p start expected)
+    (flet ((record (pid start)
+             (%wp4-metrics-record pid :cpu-time-ns 500000000
+                                      :start-time-unix-seconds start)))
+      (let ((percent
+              (ntop.process.domain:process-cpu-percent
+               (and previous-p (%wp4-metrics-sample 0 (record 1 100)))
+               (ntop.process.domain:make-process-sample
+                :sampled-at 1 :processes (list (record 1 100) (record 2 start)))
+               2 1)))
+        (cl-weave:expect (and percent (round percent)) :to-be expected))))
+  (cl-weave:it "keeps the CPU of a group that gains a process"
+    (flet ((record (pid start cpu)
+             (%wp4-metrics-record pid :name "sh" :cpu-time-ns cpu
+                                      :start-time-unix-seconds start)))
+      (let* ((previous (%wp4-metrics-sample 0 (record 1 100 0)))
+             (current
+               (ntop.process.domain:make-process-sample
+                :sampled-at 1
+                :processes (list (record 1 100 250000000)
+                                 (record 2 101 500000000))))
+             (rows (mapcar (lambda (pid)
+                             (ntop.process.domain:process-row-from-samples
+                              previous current pid :cpu-capacity 1))
+                           '(1 2))))
+        (cl-weave:expect
+         (round (ntop.process.domain:process-row-cpu-percent
+                 (first (ntop.process.domain:group-process-domain-rows rows :name))))
+         :to-be 75)))))

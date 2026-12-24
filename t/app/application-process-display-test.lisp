@@ -175,3 +175,74 @@
        (%process-header-row session)
        :to-equal (%process-header-row
                   (%open-table-session :process :columns 80))))))
+
+(defun %display-usage-snapshot (sampled-at cpu-time-ns)
+  (ntop.app.domain:make-collection-snapshot
+   :sampled-at sampled-at
+   :cpu-sample
+   (ntop.cpu.domain:make-cpu-sample
+    :sampled-at sampled-at
+    :core-values (list (ntop.cpu.domain:make-cpu-core-value :core-index 0)
+                       (ntop.cpu.domain:make-cpu-core-value :core-index 1))
+    :average-usage-percent 25)
+   :process-sample
+   (ntop.process.domain:make-process-sample
+    :sampled-at sampled-at
+    :processes (list (%display-process 10 1 "busy" :cpu-time-ns cpu-time-ns)))))
+
+(cl-weave:describe "Process CPU of the current usage"
+  (cl-weave:it-each ((nil 20) (t 80))
+      "with current usage ~S shows ~D percent"
+      (current-usage-p expected)
+    (multiple-value-bind (rows)
+        (ntop.app.presentation::%screen-process-rows
+         (%display-usage-snapshot 2d0 400000000)
+         (ntop.app.domain:make-app-state)
+         (ntop.shared.application:make-application-config
+          :current-usage-p current-usage-p :process-default-grouped-p nil)
+         (ntop.process.domain:make-process-sort-state
+          :key :pid :order :ascending :memory-mode :percent)
+         (list :previous-sample
+               (ntop.app.domain:collection-snapshot-process-sample
+                (%display-usage-snapshot 1d0 0))))
+      (cl-weave:expect
+       (round (ntop.process.domain:process-row-cpu-percent (first rows)))
+       :to-be expected))))
+
+(defun %open-kernel-thread-session (hide-p)
+  (let ((session
+          (%open-table-session
+           :process
+           :count 1
+           :config (ntop.shared.application:make-application-config
+                    :theme :default :process-default-grouped-p nil
+                    :process-hide-kernel-threads-p hide-p))))
+    (%display-session-collect
+     session 4d0
+     (list (%display-process 2 0 "kthreadd" :kernel-thread-p t
+                                            :ps-fallback-cpu-percent 90d0)
+           (%display-process 30 1 "daemon" :kernel-thread-p nil)))
+    (%table-session-press session "g")))
+
+(cl-weave:describe "Kernel threads"
+  (cl-weave:it-each ((t (nil t) (t t)) (nil (t t) (nil t)))
+      "hidden at start ~S shows ~S and after z shows ~S"
+      (hide-p before after)
+    (let* ((*features* (cons :linux *features*))
+           (session (%open-kernel-thread-session hide-p)))
+      (cl-weave:expect (%display-shown session "kthreadd" "daemon")
+                       :to-equal before)
+      (%table-session-press session "z")
+      (cl-weave:expect (%display-shown session "kthreadd" "daemon")
+                       :to-equal after)))
+  (cl-weave:it "does not target a hidden kernel thread"
+    (let ((*features* (cons :linux *features*)))
+      (cl-weave:expect
+       (%display-session-targets (%open-kernel-thread-session t))
+       :to-equal '(30))))
+  (cl-weave:it "keeps every process outside Linux"
+    (let* ((*features* (remove :linux *features*))
+           (session (%open-kernel-thread-session t)))
+      (%table-session-press session "z")
+      (cl-weave:expect (%display-shown session "kthreadd" "daemon")
+                       :to-equal '(t t)))))
