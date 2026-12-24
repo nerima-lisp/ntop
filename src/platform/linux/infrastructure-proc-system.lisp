@@ -95,6 +95,10 @@
                             "sys/fs/cgroup/memory.max"
                             "sys/fs/cgroup/memory.current"
                             "sys/fs/cgroup/memory.stat"
+                            "sys/fs/cgroup/memory.swap.current"
+                            "sys/fs/cgroup/memory.swap.max"
+                            "sys/fs/cgroup/memory/memory.memsw.usage_in_bytes"
+                            "sys/fs/cgroup/memory/memory.memsw.limit_in_bytes"
                             "sys/fs/cgroup/cpu/cpu.cfs_quota_us"
                             "sys/fs/cgroup/cpu/cpu.cfs_period_us"
                             "sys/fs/cgroup/cpu/cpu.stat"
@@ -203,7 +207,15 @@
                                :memory-usage
                                memory-usage
                                :memory-stat
-                               memory-stat))
+                               memory-stat
+                               :swap-usage
+                               (parse-linux-cgroup-number
+                                (assoc "sys/fs/cgroup/memory.swap.current" files
+                                       :test #'string=))
+                               :swap-limit
+                               (parse-linux-cgroup-limit
+                                (assoc "sys/fs/cgroup/memory.swap.max" files
+                                       :test #'string=))))
                 (funcall on-unavailable :invalid-data))))))))
 
 (defun linux-v1-cgroup-paths (controller filename)
@@ -292,7 +304,15 @@
                              :memory-usage
                              memory-usage
                              :memory-stat
-                             memory-stat))
+                             memory-stat
+                             :memsw-usage
+                             (parse-linux-cgroup-number
+                              (assoc "sys/fs/cgroup/memory/memory.memsw.usage_in_bytes"
+                                     files :test #'string=))
+                             :memsw-limit
+                             (parse-linux-cgroup-number
+                              (assoc "sys/fs/cgroup/memory/memory.memsw.limit_in_bytes"
+                                     files :test #'string=))))
               (funcall on-unavailable :invalid-data))))))
 
 (defun parse-linux-cgroup-files (files on-value on-unavailable)

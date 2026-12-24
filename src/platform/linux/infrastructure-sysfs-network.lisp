@@ -24,6 +24,7 @@
 (defun read-linux-network-counter-fields (interface fields
                                                     values
                                                     on-value
+                                                    on-skip
                                                     on-unavailable)
   (if (null fields)
       (funcall on-value
@@ -45,29 +46,41 @@
                                               (rest fields)
                                               (list* key value values)
                                               on-value
+                                              on-skip
                                               on-unavailable))
          (lambda (reason)
-           (if (eq reason :not-present)
-               (read-linux-network-counter-fields interface
-                                                  (rest fields)
-                                                  (list* key nil values)
-                                                  on-value
-                                                  on-unavailable)
-               (funcall on-unavailable reason)))))))
+           (cond
+             ;; Not an interface: the bonding_masters file, or one removed since listing.
+             ((not (linux-directory-p (format nil "sys/class/net/~A" interface)))
+              (funcall on-skip))
+             ((eq reason :not-present)
+              (read-linux-network-counter-fields interface
+                                                 (rest fields)
+                                                 (list* key nil values)
+                                                 on-value
+                                                 on-skip
+                                                 on-unavailable))
+             ;; A counter of an interface being torn down fails to read.
+             ((member reason '(:read-failed :invalid-encoding))
+              (funcall on-skip))
+             (t (funcall on-unavailable reason))))))))
 
 (defun read-linux-network-interfaces (interfaces values on-value on-unavailable)
   (if (null interfaces)
       (funcall on-value (nreverse values))
-      (read-linux-network-counter-fields (first interfaces)
-                                         *linux-network-counter-files*
-                                         nil
-                                         (lambda (interface-values)
-                                           (read-linux-network-interfaces
-                                            (rest interfaces)
-                                            (cons interface-values values)
-                                            on-value
-                                            on-unavailable))
-                                         on-unavailable)))
+      (flet ((continue-with (next-values)
+               (read-linux-network-interfaces (rest interfaces)
+                                              next-values
+                                              on-value
+                                              on-unavailable)))
+        (read-linux-network-counter-fields
+         (first interfaces)
+         *linux-network-counter-files*
+         nil
+         (lambda (interface-values)
+           (continue-with (cons interface-values values)))
+         (lambda () (continue-with values))
+         on-unavailable))))
 
 (defun read-linux-network-statistics (on-value on-unavailable)
   (read-linux-directory "sys/class/net"

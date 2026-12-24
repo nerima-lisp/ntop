@@ -161,3 +161,58 @@
       unavailable)))
                       (cl-weave:expect value :to-equal expected)
                       (cl-weave:expect reason :to-equal expected-reason))))
+
+(defun %linux-interface-files (name)
+  (loop for counter in '("rx_bytes" "tx_bytes" "rx_packets" "tx_packets")
+        collect (list (format nil "sys/class/net/~A/statistics/~A" name counter) "5")))
+
+(defun %linux-network-names (root reader)
+  (let ((result nil))
+    (ntop.platform.linux:with-linux-root root
+      (funcall reader
+               (lambda (rows)
+                 (setf result (mapcar (lambda (row) (getf row :name)) rows)))
+               (lambda (reason) (setf result reason))))
+    result))
+
+(cl-weave:describe
+ "Linux network interfaces that cannot be counted"
+ (cl-weave:it
+  "skips the bonding_masters control file"
+  (%call-with-file-tree
+   (cons '("sys/class/net/bonding_masters" "bond0") (%linux-interface-files "eth0"))
+   (lambda (root)
+     (cl-weave:expect
+      (%linux-network-names root #'ntop.platform.linux:read-linux-network-statistics)
+      :to-equal '("eth0")))))
+ (cl-weave:it
+  "keeps the other interfaces when one vanishes after being listed"
+  (%call-with-file-tree
+   (%linux-interface-files "eth0")
+   (lambda (root)
+     (cl-weave:expect
+      (%linux-network-names
+       root
+       (lambda (on-value on-unavailable)
+         (ntop.platform.linux::read-linux-network-interfaces
+          '("gone0" "eth0") nil on-value on-unavailable)))
+      :to-equal '("eth0")))))
+ (cl-weave:it-each
+  ((:read-failed ("eth0")) (:invalid-encoding ("eth0"))
+   (:permission-denied :permission-denied))
+  "handles a counter of a dying interface failing with ~A"
+  (failure expected)
+  (%call-with-file-tree
+   (append (%linux-interface-files "dying0") (%linux-interface-files "eth0"))
+   (lambda (root)
+     (let ((read-counter #'ntop.platform.linux::read-linux-sysfs-counter))
+       (cl-weave:with-mocked-functions
+         (((symbol-function 'ntop.platform.linux::read-linux-sysfs-counter)
+           (lambda (path on-value on-unavailable)
+             (if (search "dying0" path)
+                 (funcall on-unavailable failure)
+                 (funcall read-counter path on-value on-unavailable)))))
+         (cl-weave:expect
+          (%linux-network-names root
+                                #'ntop.platform.linux:read-linux-network-statistics)
+          :to-equal expected)))))))

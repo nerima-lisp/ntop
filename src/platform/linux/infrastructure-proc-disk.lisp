@@ -82,10 +82,6 @@
 (defconstant +linux-device-link-limit+
   8)
 
-(defparameter *linux-readlink-function*
-  #+linux #'sb-posix:readlink
-  #-linux nil)
-
 (defun linux-device-link-target (device-path)
   (when (and *linux-root* *linux-readlink-function*)
     (handler-case

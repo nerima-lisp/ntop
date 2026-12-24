@@ -31,13 +31,13 @@
       :to-be 73)
      (cl-weave:expect
       (ntop.battery.domain:battery-device-power-watts device)
-      :to-be 72/5)
+      :to-be 29/2)
      (cl-weave:expect
       (ntop.battery.domain:battery-device-state device)
       :to-be :charging)
      (cl-weave:expect
       (ntop.battery.domain:battery-device-seconds-to-full device)
-      :to-be 4050)
+      :to-equal 116640/29)
      (cl-weave:expect
       (ntop.battery.domain:battery-device-seconds-to-empty device)
       :to-be nil)
@@ -80,17 +80,34 @@
      (cl-weave:expect
       (ntop.battery.domain:battery-device-state device)
       :to-be :unknown)))
- (cl-weave:it "normalizes implausible Linux power rates"
+ (cl-weave:it "picks and normalizes the Linux power rate as starship-battery does"
    (dolist
        (case
         '(((:power-now-microwatts 100000001) 0)
           ((:power-now-microwatts 9) 0)
-          ((:power-now-microwatts 10) 1/100000)
+          ((:power-now-microwatts 10000) 0)
+          ((:power-now-microwatts 10001) 10001/1000000)
           ((:power-now-microwatts 100000000) 100)
           ((:power-now-microwatts 65535000000) 0)
           ((:power-now-microwatts 14400000) 72/5)
-          ((:current-now-microamps 10100000
+          ((:power-now-microwatts 14500000 :current-now-microamps 1200000
+            :charge-full-microamp-hours 4000000
+            :voltage-max-design-microvolts 12000000) 29/2)
+          ((:power-now-microwatts 5000 :current-now-microamps 1000000
+            :charge-full-microamp-hours 4000000
+            :voltage-max-design-microvolts 12000000
+            :voltage-now-microvolts 11000000) 12)
+          ((:current-now-microamps 1000000 :charge-full-design-microamp-hours 4000000
+            :voltage-now-microvolts 11000000) 11)
+          ((:current-now-microamps 1000000 :charge-full-microamp-hours 4000000
+            :voltage-min-design-microvolts 1
+            :voltage-present-microvolts 10000000) 10)
+          ((:current-now-microamps 10100000 :voltage-now-microvolts 10000000) 101/10)
+          ((:current-now-microamps -1000000 :charge-full-microamp-hours 4000000
             :voltage-now-microvolts 10000000) 0)
+          ((:current-now-microamps 1000000 :charge-full-microamp-hours 4000000) nil)
+          ((:power-now-microwatts 5000 :current-now-microamps 1000000
+            :charge-full-microamp-hours 4000000) nil)
           (nil nil)))
      (destructuring-bind (battery expected) case
        (cl-weave:expect
@@ -169,7 +186,7 @@
      :charge-full-design-microamp-hours 5000000
      :voltage-now-microvolts 12000000
      :power-now-microwatts 8000000)
-    80 80 :discharging nil 17280)
+    41 80 :discharging nil 17280)
    ("charging from charge counters"
     (:name "Synthetic Pack"
      :status "Charging"
@@ -179,7 +196,7 @@
      :charge-full-design-microamp-hours 2500000
      :voltage-now-microvolts 10000000
      :power-now-microwatts 5000000)
-    75 80 :charging 3600 nil)
+    45 80 :charging 3600 nil)
    ("time estimate without voltage"
     (:name "Synthetic Pack"
      :status "Discharging"
@@ -188,7 +205,7 @@
      :capacity-percent 10
      :charge-full-design-microamp-hours 4000000
      :power-now-microwatts 8000000)
-    80 100 :discharging nil nil))
+    10 100 :discharging nil nil))
   "maps ~A using charge and voltage fallbacks"
   (case-name battery expected-charge expected-health expected-state
    expected-to-full expected-to-empty)
@@ -211,3 +228,85 @@
      (ntop.battery.domain:battery-device-seconds-to-empty device)
      :to-equal expected-to-empty)))
 )
+
+(defun %linux-supply-files (name &rest entries)
+  (loop for (file text) on (list* "type" "Battery" entries) by #'cddr
+        collect (list (format nil "sys/class/power_supply/~A/~A" name file) text)))
+
+(defun %linux-battery-names (files)
+  (%call-with-file-tree
+   files
+   (lambda (root)
+     (let ((result nil))
+       (ntop.platform.linux:with-linux-root root
+         (ntop.battery.infrastructure::read-linux-battery-devices
+          (lambda (devices)
+            (setf result
+                  (mapcar #'ntop.battery.domain:battery-device-name devices)))
+          (lambda (reason) (setf result reason))))
+       result))))
+
+(cl-weave:describe
+ "Linux peripheral and unreadable batteries"
+ (cl-weave:it "leaves out peripheral batteries and keeps the system ones"
+   (cl-weave:expect
+    (%linux-battery-names
+     (append (%linux-supply-files "BAT0" "capacity" "80")
+             (%linux-supply-files "BAT1" "capacity" "70" "scope" "System")
+             (%linux-supply-files "hidpp_battery_0" "scope" "Device"
+                                  "capacity_level" "Normal")
+             (%linux-supply-files "hid-mouse" "scope" "device" "capacity" "50")
+             (%linux-supply-files "odd" "scope" "Unknown" "capacity" "40")))
+    :to-equal '("BAT0" "BAT1")))
+ (cl-weave:it "drops only the battery without a usable charge"
+   (cl-weave:expect
+    (%linux-battery-names
+     (append (%linux-supply-files "BAT0" "status" "Full")
+             (%linux-supply-files "BAT1" "capacity" "70")))
+    :to-equal '("BAT1")))
+ (cl-weave:it "drops only the supply whose type cannot be read"
+   (cl-weave:expect
+    (%linux-battery-names
+     (append '(("sys/class/power_supply/BAD/type" ""))
+             (%linux-supply-files "BAT1" "capacity" "70")))
+    :to-equal '("BAT1"))
+   (cl-weave:expect
+    (%linux-battery-names '(("sys/class/power_supply/BAD/type" "")))
+    :to-be :read-failed))
+ (cl-weave:it "drops a supply whose scope cannot be read"
+   (let ((read-text #'ntop.platform.linux::linux-sysfs-read-text))
+     (cl-weave:with-mocked-functions
+       (((symbol-function 'ntop.platform.linux::linux-sysfs-read-text)
+         (lambda (path)
+           (if (search "BAT0/scope" path)
+               (values nil :permission-denied)
+               (funcall read-text path)))))
+       (cl-weave:expect
+        (%linux-battery-names
+         (append (%linux-supply-files "BAT0" "capacity" "80")
+                 (%linux-supply-files "BAT1" "capacity" "70")))
+        :to-equal '("BAT1")))))
+ (cl-weave:it "takes the capacity file over the energy counters"
+   (multiple-value-bind (device reason)
+       (ntop.battery.infrastructure::%linux-battery-device
+        (list :name "Pack" :status "Not charging" :capacity-percent 80
+              :energy-now-microwatt-hours 30000000
+              :energy-full-microwatt-hours 60000000))
+     (cl-weave:expect reason :to-be nil)
+     (cl-weave:expect
+      (list (ntop.battery.domain:battery-device-charge-percent device)
+            (ntop.battery.domain:battery-device-state device))
+      :to-equal '(80 :paused))))
+ (cl-weave:it "converts charge counters with the design voltage"
+   (multiple-value-bind (device reason)
+       (ntop.battery.infrastructure::%linux-battery-device
+        (list :name "Pack" :status "Discharging" :capacity-percent 50
+              :charge-now-microamp-hours 2000000
+              :charge-full-microamp-hours 4000000
+              :voltage-now-microvolts 11000000
+              :voltage-max-design-microvolts 12000000
+              :power-now-microwatts 8000000))
+     (cl-weave:expect reason :to-be nil)
+     (cl-weave:expect
+      (ntop.battery.domain:battery-device-seconds-to-empty device)
+      :to-equal 10800))))

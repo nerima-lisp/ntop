@@ -4,6 +4,12 @@
   #+linux #p"/"
   #-linux nil)
 
+(defvar *linux-readlink-function*
+  (lambda (path)
+    (handler-case (sb-posix:readlink path)
+      (sb-posix:syscall-error () nil)))
+  "Returns the target of the symbolic link at PATH, or NIL when it is not a readable link.")
+
 (defconstant +linux-file-character-limit+
   1048576)
 
@@ -146,6 +152,13 @@
                      (sb-posix:syscall-errno condition))))
          (file-error ()
            (funcall on-unavailable :read-failed)))))))
+
+(defun linux-directory-p (relative-path)
+  (let ((pathname (linux-pathname relative-path)))
+    (and pathname
+         (handler-case
+             (sb-posix:s-isdir (sb-posix:stat-mode (sb-posix:stat (namestring pathname))))
+           (sb-posix:syscall-error () nil)))))
 
 (defun split-linux-fields (text)
   (let ((fields nil)

@@ -84,10 +84,29 @@
    :key
    #'car))
 
+(defun linux-hwmon-device-name (directory)
+  "Returns the DRM card or kernel device that btm names the sensors of DIRECTORY after."
+  (let ((device (format nil "~A/device" directory)))
+    (multiple-value-bind (cards reason)
+        (linux-sysfs-read-directory (format nil "~A/drm" device))
+      (if reason
+          (let* ((path (linux-pathname device))
+                 (target (and path (funcall *linux-readlink-function* (namestring path))))
+                 (name (and target (subseq target (1+ (or (position #\/ target :from-end t)
+                                                          -1))))))
+            ;; A leading digit is a bus address such as 0000:00:18.3, not a device name.
+            (when (and name (plusp (length name)) (alpha-char-p (char name 0)))
+              name))
+          (cdr (first (linux-sysfs-indexed-names cards "card")))))))
+
 (defun linux-hwmon-temperature-source-descriptors (directory hwmon-name inputs)
-  (let ((name
-         (or (linux-sysfs-optional-text (format nil "~A/name" directory))
-             hwmon-name)))
+  (let* ((sensor-name (linux-sysfs-optional-text (format nil "~A/name" directory)))
+         (device-name (linux-hwmon-device-name directory))
+         (name
+           (cond
+             ((and device-name sensor-name)
+              (format nil "~A (~A)" device-name sensor-name))
+             (t (or device-name sensor-name hwmon-name)))))
     (mapcar
      (lambda (input)
        (destructuring-bind (index . filename) input
@@ -223,16 +242,25 @@
                         (t :read-failed)))
              (funcall on-sources fallback)))))))
 
+(defun linux-device-suspended-p (directory)
+  "True when the device behind DIRECTORY is powered down and a sensor read would wake it."
+  (multiple-value-bind (state reason)
+      (linux-sysfs-read-text (format nil "~A/device/power_state" directory))
+    (not (or reason (member state '("D0" "unknown") :test #'string=)))))
+
 (defun linux-temperature-source-millidegrees (source)
   (let* ((handle (getf source :handle))
          (kind (getf handle :kind))
          (directory (getf handle :directory))
          (filename (getf handle :filename)))
-    (if (and (member kind '(:hwmon :thermal-zone))
-             (stringp directory)
-             (stringp filename))
-        (linux-sysfs-required-integer (format nil "~A/~A" directory filename))
-        (values nil :invalid-data))))
+    (cond
+      ((not (and (member kind '(:hwmon :thermal-zone))
+                 (stringp directory)
+                 (stringp filename)))
+       (values nil :invalid-data))
+      ((and (eq kind :hwmon) (linux-device-suspended-p directory))
+       (values nil :device-suspended))
+      (t (linux-sysfs-required-integer (format nil "~A/~A" directory filename))))))
 
 (defun read-linux-temperature-values (sources on-values on-unavailable)
   (if (null sources)
@@ -249,6 +277,7 @@
                  (funcall on-unavailable :unsupported-platform)))
               ((member reason
                        '(:not-present :invalid-data
+                                      :device-suspended
                                       :too-large
                                       :invalid-encoding))
                (push (cons (getf source :identity) nil) values))
@@ -260,6 +289,14 @@
                  (funcall on-unavailable :read-failed))))))
         (funcall on-values (nreverse values)))))
 
+(defun linux-power-supply-system-scope-p (directory)
+  "True unless the supply belongs to a peripheral; a supply without a scope is the system's."
+  (multiple-value-bind (scope reason)
+      (linux-sysfs-read-text (format nil "~A/scope" directory))
+    (if reason
+        (eq reason :not-present)
+        (string-equal scope "System"))))
+
 (defun linux-power-supply-battery (name)
   (let ((directory (format nil "sys/class/power_supply/~A" name)))
     (multiple-value-bind (type reason)
@@ -267,7 +304,9 @@
       (cond
         ((eq reason :not-present) (values nil nil))
         (reason (values nil reason))
-        ((not (string= type "Battery")) (values nil nil))
+        ((not (and (string= type "Battery")
+                   (linux-power-supply-system-scope-p directory)))
+         (values nil nil))
         (t
          (let ((present
                 (linux-sysfs-optional-integer
@@ -306,16 +345,18 @@
       ((and reason (not (eq reason :not-present)))
        (funcall on-unavailable reason))
       (t
-       (let ((batteries nil))
+       (let ((batteries nil)
+             (failure nil))
          (dolist (directory directories)
            (multiple-value-bind (battery battery-reason)
                (linux-power-supply-battery directory)
              (when battery-reason
-               (return-from read-linux-batteries
-                 (funcall on-unavailable battery-reason)))
+               (setf failure (or failure battery-reason)))
              (when battery
                (push battery batteries))))
-         (funcall on-value (nreverse batteries)))))))
+         (if (and failure (null batteries))
+             (funcall on-unavailable failure)
+             (funcall on-value (nreverse batteries))))))))
 
 (defun linux-amd-gpu-card (device-directory)
   (multiple-value-bind (cards reason)

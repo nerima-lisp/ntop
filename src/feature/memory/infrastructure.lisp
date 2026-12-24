@@ -176,6 +176,31 @@
                         physical-total)))
         (values used total)))))
 
+(defun %linux-cgroup-swap-values (cgroup physical-total swap-total)
+  "Returns the container's swap used and total bytes as btm computes them, or NILs."
+  (flet ((capped (limit)
+           (if (%memory-counter-p limit) (min limit swap-total) swap-total)))
+    (let ((usage (getf cgroup :swap-usage))
+          (memsw-usage (getf cgroup :memsw-usage))
+          (memory-usage (getf cgroup :memory-usage))
+          (memsw-limit (getf cgroup :memsw-limit))
+          (memory-limit (getf cgroup :memory-limit)))
+      (cond
+        ((not (%memory-counter-p swap-total)) (values nil nil))
+        ((%memory-counter-p usage)
+         (values usage (capped (getf cgroup :swap-limit))))
+        ((and (%memory-counter-p memsw-usage)
+              (%memory-counter-p memory-usage)
+              (%memory-counter-p physical-total))
+         (values (max 0 (- memsw-usage memory-usage))
+                 (capped
+                  (and (%memory-counter-p memsw-limit)
+                       (max 0 (- (min memsw-limit (+ physical-total swap-total))
+                                 (if (%memory-counter-p memory-limit)
+                                     (min memory-limit physical-total)
+                                     0)))))))
+        (t (values nil nil))))))
+
 (defun %linux-memory-sample-from-data
     (sampled-at meminfo cgroup enable-cache-memory-p)
   (let* ((physical-total (%linux-meminfo-bytes meminfo "MemTotal"))
@@ -192,23 +217,25 @@
                                       (<= available physical-total))
                              (- physical-total available))))
              (ram-total (or cgroup-total physical-total))
-             (swap-used (when (and swap-total swap-free
-                                   (<= swap-free swap-total))
-                          (- swap-total swap-free)))
+             (host-swap-used (when (and swap-total swap-free
+                                        (<= swap-free swap-total))
+                               (- swap-total swap-free)))
              (cache-used (when (and enable-cache-memory-p available free)
                            (let ((value
                                    (ntop.memory.domain:memory-cache-used-bytes
                                     available free)))
                              (and (%memory-counter-p value) value)))))
         (when (or ram-total swap-total)
-          (ntop.memory.domain:make-memory-sample
-           :sampled-at sampled-at
-           :ram-used-bytes ram-used
-           :ram-total-bytes ram-total
-           :swap-used-bytes swap-used
-           :swap-total-bytes swap-total
-           :cache-used-bytes cache-used
-           :cache-total-bytes (and enable-cache-memory-p physical-total)))))))
+          (multiple-value-bind (container-swap-used container-swap-total)
+              (%linux-cgroup-swap-values cgroup physical-total swap-total)
+            (ntop.memory.domain:make-memory-sample
+             :sampled-at sampled-at
+             :ram-used-bytes ram-used
+             :ram-total-bytes ram-total
+             :swap-used-bytes (or container-swap-used host-swap-used)
+             :swap-total-bytes (or container-swap-total swap-total)
+             :cache-used-bytes cache-used
+             :cache-total-bytes (and enable-cache-memory-p physical-total))))))))
 
 (defun %collect-linux-memory-sample
     (collector sampled-at on-sample on-unavailable)

@@ -277,3 +277,61 @@
                   (lambda (sample) (setf result (list :sample sample)))
                   (lambda (reason) (setf result (list :unavailable reason)))))
                 (cl-weave:expect result :to-equal '(:unavailable :read-failed)))))
+
+(defun %linux-swap-of (cgroup-files)
+  "Returns (used total) swap bytes on a host with 256 kB swap, 64 kB free."
+  (%call-with-file-tree
+   (cons (list "proc/meminfo"
+               (format nil "~{~A~%~}"
+                       '("MemTotal: 1024 kB" "MemAvailable: 512 kB" "MemFree: 128 kB"
+                         "SwapTotal: 256 kB" "SwapFree: 64 kB")))
+         (loop for (name text) in cgroup-files
+               collect (list (concatenate 'string "sys/fs/cgroup/" name) text)))
+   (lambda (root)
+     (let ((sample nil))
+       (ntop.platform.linux:with-linux-root root
+         (ntop.memory.infrastructure::%collect-linux-memory-sample
+          (ntop.memory.infrastructure::make-memory-collector
+           :clock (make-instance '%test-fixture-clock :time 1))
+          1
+          (lambda (value) (setf sample value))
+          (lambda (reason) (setf sample reason))))
+       (list (ntop.memory.domain:memory-sample-swap-used-bytes sample)
+             (ntop.memory.domain:memory-sample-swap-total-bytes sample))))))
+
+(cl-weave:describe
+ "Linux container swap"
+ (cl-weave:it-each
+  (("65536" (4096 65536))
+   ("max" (4096 262144))
+   ("0" (4096 0))
+   ("999999999" (4096 262144))
+   ("broken" (4096 262144)))
+  "applies the cgroup v2 swap limit ~A"
+  (limit expected)
+  (cl-weave:expect
+   (%linux-swap-of `(("memory.max" "524288") ("memory.current" "262144")
+                     ("memory.swap.current" "4096") ("memory.swap.max" ,limit)))
+   :to-equal expected))
+ (cl-weave:it "keeps the host swap without a cgroup v2 swap controller"
+  (cl-weave:expect
+   (%linux-swap-of '(("memory.max" "524288") ("memory.current" "262144")))
+   :to-equal '(196608 262144)))
+ (cl-weave:it-each
+  (("a limited container" "327680" "589824" "524288" (65536 65536))
+   ("an unlimited container" "327680" "9223372036854771712" "9223372036854771712"
+    (65536 262144))
+   ("memsw below the memory usage" "0" "589824" "524288" (0 65536))
+   ("no memsw accounting" nil nil "524288" (196608 262144))
+   ("no memsw limit" "327680" nil "524288" (65536 262144))
+   ("no memory limit" "327680" "131072" nil (65536 131072)))
+  "derives cgroup v1 swap for ~A"
+  (case-name usage memsw-limit memory-limit expected)
+  (declare (ignore case-name))
+  (cl-weave:expect
+   (%linux-swap-of
+    (append '(("memory/memory.usage_in_bytes" "262144"))
+            (and memory-limit `(("memory/memory.limit_in_bytes" ,memory-limit)))
+            (and usage `(("memory/memory.memsw.usage_in_bytes" ,usage)))
+            (and memsw-limit `(("memory/memory.memsw.limit_in_bytes" ,memsw-limit)))))
+   :to-equal expected)))

@@ -7,12 +7,12 @@
         (charge-full (getf battery :charge-full-microamp-hours))
         (capacity (getf battery :capacity-percent)))
     (cond
+      ((numberp capacity)
+       (values capacity 100))
       ((and (numberp energy-now) (numberp energy-full))
        (values energy-now energy-full))
       ((and (numberp charge-now) (numberp charge-full))
        (values charge-now charge-full))
-      ((numberp capacity)
-       (values capacity 100))
       (t
        (values nil nil)))))
 
@@ -29,38 +29,51 @@
       (t
        nil))))
 
-(defun %linux-battery-power-watts (battery)
+(defun %linux-battery-design-voltage (battery)
+  "Microvolts that starship-battery multiplies charge and current by, or NIL."
+  (loop for key in '(:voltage-max-design-microvolts :voltage-min-design-microvolts
+                     :voltage-present-microvolts :voltage-now-microvolts)
+        for value = (getf battery key)
+        when (and value (> value 1))
+          return value))
+
+(defun %linux-battery-current-watts (battery)
   (let ((current (getf battery :current-now-microamps))
-        (voltage (getf battery :voltage-now-microvolts))
-        (power (getf battery :power-now-microwatts)))
-    (let ((watts
-            (or
-             (when (and (numberp current) (numberp voltage) (plusp voltage))
-               (ntop.battery.domain:battery-power-watts (/ current 1000000)
-                (/ voltage 1000000)))
-             (when (numberp power)
-               (/ power 1000000)))))
-      (when (numberp watts)
-        (if (or (= watts 65535)
-                (> watts 100)
-                (< watts (/ 1 100000)))
-            0
-            watts)))))
+        (charge-full (find-if (lambda (value) (and value (> value 1)))
+                              (list (getf battery :charge-full-microamp-hours)
+                                    (getf battery :charge-full-design-microamp-hours))))
+        (voltage (%linux-battery-design-voltage battery)))
+    (cond
+      ((null current) nil)
+      ;; Without charge counters the driver reports current_now in microwatts.
+      ((null charge-full) (/ current 1000000))
+      (voltage (/ (* current voltage) 1000000000000)))))
+
+(defun %linux-battery-power-watts (battery)
+  (let* ((power (getf battery :power-now-microwatts))
+         (watts (cond
+                  ((and power (> power 10000)) (/ power 1000000))
+                  ((getf battery :current-now-microamps)
+                   (%linux-battery-current-watts battery))
+                  (power 0))))
+    (when watts
+      (if (or (> watts 100) (< watts (/ 1 100000)))
+          0
+          watts))))
 
 (defun %linux-battery-energy-watt-hours (battery)
   (let ((energy-now (getf battery :energy-now-microwatt-hours))
         (energy-full (getf battery :energy-full-microwatt-hours))
         (charge-now (getf battery :charge-now-microamp-hours))
         (charge-full (getf battery :charge-full-microamp-hours))
-        (voltage (getf battery :voltage-now-microvolts)))
+        (voltage (%linux-battery-design-voltage battery)))
     (cond
       ((and (numberp energy-now) (numberp energy-full))
        (values (/ energy-now 1000000)
                (/ energy-full 1000000)))
       ((and (numberp charge-now)
             (numberp charge-full)
-            (numberp voltage)
-            (plusp voltage))
+            voltage)
        (values (/ (* charge-now voltage) 1000000000000)
                (/ (* charge-full voltage) 1000000000000)))
       (t
@@ -114,18 +127,18 @@
          nil)))))
 
 (defun %linux-battery-devices (batteries)
+  "Returns the measurable devices, or the first failure when none is measurable."
   (let ((devices nil)
         (failure nil))
     (dolist (battery batteries)
-      (unless failure
-        (multiple-value-bind (device reason)
-            (%linux-battery-device battery)
-          (if reason
-              (setf failure reason)
-              (push device devices)))))
-    (if failure
-        (values nil failure)
-        (values (nreverse devices) nil))))
+      (multiple-value-bind (device reason)
+          (%linux-battery-device battery)
+        (if reason
+            (setf failure (or failure reason))
+            (push device devices))))
+    (if devices
+        (values (nreverse devices) nil)
+        (values nil failure))))
 
 (defun %linux-battery-unavailable-reason (reason)
   (cond

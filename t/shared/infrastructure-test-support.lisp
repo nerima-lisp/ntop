@@ -1,5 +1,22 @@
 (in-package #:ntop.test)
 
+(defun %call-with-file-tree (files function)
+  "Calls FUNCTION with a temporary directory holding FILES of (relative-path text)."
+  (let ((root (uiop:ensure-directory-pathname
+               (sb-posix:mkdtemp
+                (namestring (merge-pathnames "ntop-tree-XXXXXX"
+                                             (uiop:temporary-directory)))))))
+    (unwind-protect
+         (progn
+           (loop for (path text) in files
+                 for target = (merge-pathnames path root)
+                 do (ensure-directories-exist target)
+                    (with-open-file (stream target :direction :output
+                                                   :if-exists :supersede)
+                      (write-line text stream)))
+           (funcall function root))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
 (defclass %test-fixture-clock ()
   ((time :initarg :time :accessor %test-fixture-clock-time)
    (unix-time :initarg :unix-time :initform 1700000000
