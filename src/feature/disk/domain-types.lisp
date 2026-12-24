@@ -12,7 +12,8 @@
 (ntop.shared.domain:define-value-type disk-device
   (device-name nil :type (or null string))
   (read-bytes nil :type (or null ntop.shared.domain:measurement-counter))
-  (write-bytes nil :type (or null ntop.shared.domain:measurement-counter)))
+  (write-bytes nil :type (or null ntop.shared.domain:measurement-counter))
+  (counted-at nil :type (or null ntop.shared.domain:monotonic-seconds)))
 
 (ntop.shared.domain:define-sample-type disk-sample
   (mounts nil :type list)

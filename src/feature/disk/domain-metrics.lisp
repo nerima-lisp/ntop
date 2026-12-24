@@ -81,6 +81,32 @@
           :test
           #'equal)))
 
+(defun %disk-device-counted-at (device sample)
+  (or (disk-device-counted-at device)
+      (ntop.shared.domain:sample-record-sampled-at sample)))
+
+(defun %carry-disk-device (device sample)
+  (make-disk-device :device-name (disk-device-device-name device)
+                    :read-bytes (disk-device-read-bytes device)
+                    :write-bytes (disk-device-write-bytes device)
+                    :counted-at (%disk-device-counted-at device sample)))
+
+(defun carry-missing-disk-devices (previous-sample current-sample)
+  "Return CURRENT-SAMPLE with the last counters of devices only PREVIOUS-SAMPLE has."
+  (let ((missing
+          (and previous-sample
+               (loop for device in (disk-sample-devices previous-sample)
+                     unless (%disk-sample-device-for-key
+                             current-sample
+                             (disk-device-device-name device))
+                       collect (%carry-disk-device device previous-sample)))))
+    (if missing
+        (make-disk-sample
+         :sampled-at (ntop.shared.domain:sample-record-sampled-at current-sample)
+         :mounts (disk-sample-mounts current-sample)
+         :devices (append (disk-sample-devices current-sample) missing))
+        current-sample)))
+
 (defun %disk-device-counter-rate (previous-sample current-sample
                                                   io-key
                                                   counter-accessor)
@@ -101,8 +127,7 @@
              (-
               (ntop.shared.domain:sample-record-sampled-at
                current-sample)
-              (ntop.shared.domain:sample-record-sampled-at
-               previous-sample)))
+              (%disk-device-counted-at previous-device previous-sample)))
             0)))))
 
 (defun %disk-sample-row (previous-sample current-sample mount)

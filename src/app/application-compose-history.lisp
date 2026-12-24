@@ -346,7 +346,9 @@
         (setf (application-composition-disk-rows composition) rows))
       (when sample
         (setf (application-composition-previous-disk-sample composition)
-              sample))))
+              (ntop.disk.domain:carry-missing-disk-devices
+               (application-composition-previous-disk-sample composition)
+               sample)))))
   (defun %record-temperature-history (composition record sample)
     (when sample
       (loop for sensor in (ntop.temperature.domain:temperature-sample-sensors sample)
