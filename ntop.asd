@@ -87,6 +87,7 @@
    (:file "src/feature/process/infrastructure-darwin")
    (:file "src/ui/presentation-layout")
    (:file "src/ui/presentation-table-layout")
+   (:file "src/ui/presentation-text-cursor")
    (:file "src/ui/presentation-scroll-bar")
    (:file "src/ui/presentation-table")
    (:file "src/platform/linux/infrastructure-base")

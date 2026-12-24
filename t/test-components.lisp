@@ -102,6 +102,7 @@
  (:file "t/ui/presentation-chart-drawing-test")
  (:file "t/ui/presentation-gauge-test")
  (:file "t/ui/presentation-table-layout-test")
+ (:file "t/ui/presentation-text-cursor-test")
  (:file "t/ui/presentation-input-test")
  (:file "t/ui/presentation-table-test")
  (:file "t/ui/presentation-scroll-bar-cells-test")
