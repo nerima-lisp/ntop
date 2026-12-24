@@ -187,7 +187,7 @@
     (0.375d0 1 "0.4") (0.125d0 2 "0.12") (0.375d0 2 "0.38") (2.675d0 2 "2.67")
     (1.005d0 2 "1.00") (5/4 1 "1.2") (0.5d0 0 "0") (1.5d0 0 "2") (2.5d0 0 "2")
     (12.5d0 0 "12") (13.5d0 0 "14") (-0.5d0 2 "-0.50") (-0.4d0 0 "-0")
-    (-0.04d0 1 "-0.0") (0 1 "0.0"))
+    (-0.04d0 1 "-0.0") (-0.0d0 0 "-0") (0 1 "0.0"))
    "formats ~A with ~A decimals"
    (value precision expected)
    (cl-weave:expect (ntop.ui:format-fixed value precision) :to-equal expected))
