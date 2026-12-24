@@ -38,13 +38,8 @@
                                                       config))
                               (theme (ntop.shared.application:application-config-theme config)))
                          (if (ntop.shared.application:application-config-basic-p config)
-                             (let ((basic-config
-                                    (ntop.shared.application::copy-application-config config)))
-                               (setf (ntop.shared.application:application-config-data-unit
-                                      basic-config)
-                                     :byte)
-                               (%draw-network-basic target rectangle latest previous baseline
-                                                    basic-config))
+                             (%draw-network-basic target rectangle latest previous baseline
+                                                  config)
                            (let* ((graph-rectangle
                                    (%network-graph-rectangle rectangle config))
                                   (chart-rectangle

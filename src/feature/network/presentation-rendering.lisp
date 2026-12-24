@@ -172,20 +172,13 @@
 
 (defun %network-rate-text (quantity prefix-system config)
   (if quantity
-      (let* ((unit
-               (ntop.shared.application:application-config-data-unit config))
-             (text
-               (ntop.ui:format-network-rate
-                (ntop.shared.domain:quantity-value quantity)
-                prefix-system
-                unit)))
-        (if (and (ntop.shared.application:application-config-basic-p config)
-                 (eq unit :byte)
-                 (>= (length text) 3)
-                 (string= "B/s" (subseq text (- (length text) 3))))
-            (concatenate 'string
-                         (subseq text 0 (- (length text) 3))
-                         "/s")
+      (let ((text
+              (ntop.ui:format-network-rate
+               (ntop.shared.domain:quantity-value quantity)
+               prefix-system
+               (ntop.shared.application:application-config-data-unit config))))
+        (if (ntop.shared.application:application-config-basic-p config)
+            (concatenate 'string (subseq text 0 (- (length text) 3)) "/s")
             text))
       "N/A"))
 

@@ -135,7 +135,7 @@
       (cl-weave:expect
        (mapcar
         (lambda (text) (not (null (search text snapshot))))
-        (quote ("550.0/s" "2.0K/s" "2.1KB" "6.0KB"
+        (quote ("4.4K/s" "16.0K/s" "2.1KB" "6.0KB"
                 "10pkt/s" "55.0B" "200.0B" "Avg TX Pkt")))
        :to-equal
        (quote (t t t t t t t t))))
@@ -413,7 +413,7 @@
      (cl-weave:expect
       (mapcar
        (lambda (text) (not (null (search text snapshot))))
-       '("RX: 550.0/s" "RX Pkt: 10pkt/s" "Total RX: 2.1KB" "Avg RX Pkt: 55.0B"))
+       '("RX: 4.4K/s" "RX Pkt: 10pkt/s" "Total RX: 2.1KB" "Avg RX Pkt: 55.0B"))
       :to-equal
       '(t t t t))))
 )
