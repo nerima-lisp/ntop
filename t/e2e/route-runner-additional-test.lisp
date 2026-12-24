@@ -220,3 +220,57 @@
        (criterion-test-grid 12 50 "1234 sshd" "1;38;5;2;49" "PID Name(n)"))
     (cl-weave:expect ready-p :to-be t)
     (cl-weave:expect observed-heading :to-equal "Name(n)"))))
+
+(cl-weave:describe
+ "Escape observers on every key-36 modal"
+ (cl-weave:it
+  "judges each modal subcase of Escape by the modal leaving the screen"
+  (let* ((route
+          (find "key-36" (ntop.e2e::route-catalog)
+                :key (function ntop.e2e::route-id)
+                :test (function string=)))
+         (subcases (ntop.e2e::%route-subcases-expanded route)))
+    (cl-weave:expect
+     (mapcar (lambda (index) (getf (nth index subcases) :modal-action))
+             (list 0 1 2 5))
+     :to-equal (list :close :close :close :close))
+    (flet ((screen (&rest lines)
+             (let ((grid (ntop.e2e:make-terminal-grid :rows 12 :cols 60)))
+               (loop for line in lines
+                     for row from 0
+                     do (ntop.e2e.test::criterion-test-write grid row 0 "0" line))
+               grid)))
+      (let ((help (screen "Help    Esc to close" "1 - General"))
+            (dashboard (screen "CPU Memory Network"))
+            (blank (screen))
+            (subcase (nth 5 subcases)))
+        (cl-weave:expect
+         (ntop.e2e::%route-observer-modal-p route subcase help dashboard)
+         :to-be t)
+        (cl-weave:expect
+         (ntop.e2e::%route-observer-modal-p route subcase help help)
+         :to-be nil)
+        (cl-weave:expect
+         (ntop.e2e::%route-observer-modal-p route subcase help blank)
+         :to-be nil)
+        (cl-weave:expect
+         (ntop.e2e::%route-observer-modal-p route subcase dashboard dashboard)
+         :to-be nil))))))
+
+(cl-weave:describe
+ "owned kill dialog readiness"
+ (cl-weave:it
+  "accepts a dialog that was drawn before the wait began"
+  (let* ((symbol (find-symbol "%ROUTE-CAPTURE-FRAME" "NTOP.E2E"))
+         (original (symbol-function symbol))
+         (seen nil))
+    (unwind-protect
+         (progn
+           (setf (symbol-function symbol)
+                 (lambda (session prefix rows columns &rest options)
+                   (declare (ignore session rows columns))
+                   (setf seen (getf options :allow-unchanged-p))
+                   (values prefix nil nil)))
+           (ntop.e2e::%route-wait-owned-dialog nil #() 12 80 12345)
+           (cl-weave:expect seen :to-be t))
+      (setf (symbol-function symbol) original)))))
