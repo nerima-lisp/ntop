@@ -36,7 +36,7 @@
    :ppid (process-row-ppid representative)
    :name (process-row-name representative)
    :command (process-row-command representative)
-   :cpu-percent (%sum-row-values rows #'process-row-cpu-percent)
+   :cpu-percent (%sum-available-row-values rows #'process-row-cpu-percent)
    :memory-percent (%sum-available-row-values rows #'process-row-memory-percent)
    :memory-bytes (%sum-available-row-values rows #'process-row-memory-bytes)
    :virtual-memory-bytes (process-row-virtual-memory-bytes representative)

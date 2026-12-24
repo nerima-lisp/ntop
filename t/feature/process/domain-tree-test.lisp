@@ -162,6 +162,24 @@
                                entry))
                         :to-equal
                         '(60 600 3 1 t t))))
+                    (cl-weave:it
+                     "sums the available CPU usage of a collapsed branch"
+                     (let* ((tree
+                             (ntop.process.domain::build-process-tree
+                              (list (%wp4-tree-row 1 nil :cpu 10)
+                                    (%wp4-tree-row 2 1)
+                                    (%wp4-tree-row 3 1 :cpu 30))
+                              (wp4-sort-state :key :pid)))
+                            (entries
+                             (ntop.process.domain::process-tree-visible-rows
+                              tree
+                              (ntop.process.domain::process-tree-state-set-collapsed
+                               (wp4-tree-state) 1 t))))
+                       (cl-weave:expect
+                        (ntop.process.domain:process-row-cpu-percent
+                         (ntop.process.domain::process-tree-entry-row
+                          (first entries)))
+                        :to-equal 40)))
                     (cl-weave:it-each
                      ((:expand-default nil nil) (:collapse-default t t))
                      "WP4 tree default collapse state is ~A"
