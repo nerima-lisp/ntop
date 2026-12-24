@@ -15,7 +15,7 @@
       (:temperature-graph
        (list (ntop.ui:make-chart-series :name "CPU" :samples history))))))
 
-(defun %time-label-visible-p (widget height &rest options)
+(defun %time-label-screen (widget height &rest options)
   (let ((screen (cl-tty-kit:make-screen 80 height)))
     (ntop.ui:draw-widget
      widget screen
@@ -23,7 +23,10 @@
      nil
      (apply #'ntop.shared.application:make-application-config options)
      (%time-label-widget-series widget))
-    (not (null (search "60s" (cl-tty-kit:screen-to-string screen))))))
+    (cl-tty-kit:screen-to-string screen)))
+
+(defun %time-label-visible-p (widget height &rest options)
+  (not (null (search "60s" (apply #'%time-label-screen widget height options)))))
 
 (defstruct (%time-label-session (:constructor %make-time-label-session
                                     (composition state config clock)))
@@ -93,6 +96,17 @@
             (visible-p 5 t)
             (visible-p 12 t :hide-time-p t))
       :to-equal '(nil t t nil))))
+  (cl-weave:it-each
+   ((:cpu) (:memory) (:network) (:disk-io-graph) (:temperature-graph))
+   "drops the fraction of the second in ~A time labels"
+   (widget)
+   (flet ((label (window)
+            (let* ((screen (%time-label-screen widget 12 :time-window-seconds window))
+                   (end (search "s" screen :end2 (search "0s" screen :from-end t)
+                                           :from-end t)))
+              (subseq screen (- end 2) (1+ end)))))
+     (cl-weave:expect (list (label 63/2) (label 31999/1000) (label 32))
+                      :to-equal '("31s" "31s" "32s"))))
   (cl-weave:it "hides time labels five seconds after startup, zoom, and reset"
     (let* ((session (%open-time-label-session :auto-hide-time-p t))
            (clock (%time-label-session-clock session)))

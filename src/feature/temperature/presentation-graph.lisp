@@ -71,7 +71,7 @@
        :x-start (and latest-time (- latest-time window))
        :x-end latest-time
        :x-labels (when (and show-time-labels-p latest-time)
-                   (list (format nil "~Ds" (round window)) "0s"))
+                   (ntop.ui:format-time-axis-labels (round (* window 1000))))
        :y-min 0d0
        :y-max y-maximum
        :y-labels y-labels
