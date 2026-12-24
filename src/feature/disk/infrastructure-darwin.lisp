@@ -137,18 +137,18 @@
 
 #+darwin
 (defun %read-darwin-container-statistics (service)
-  (ntop.platform.darwin::with-owned-cf-reference
+  (ntop.platform.darwin:with-owned-cf-reference
       (key
        (ntop.platform.darwin::%cf-string-create-with-c-string
         (sb-sys:int-sap 0) "Statistics" #x08000100)
        #'ntop.platform.darwin::%cf-release)
-    (ntop.platform.darwin::with-owned-cf-reference
+    (ntop.platform.darwin:with-owned-cf-reference
         (reference
          (ntop.platform.darwin::%io-registry-entry-search-cf-property
           service "IOService" key (sb-sys:int-sap 0)
           +iokit-search-parents-recursively+)
          #'ntop.platform.darwin::%cf-release)
-      (ntop.platform.darwin::cf-value-to-lisp reference)
+      (ntop.platform.darwin:cf-value-to-lisp reference)
       nil)
     nil))
 
@@ -167,7 +167,7 @@
 (defun %read-darwin-container-rows ()
   (let ((rows nil))
     (handler-case
-        (ntop.platform.darwin::call-with-iokit-services
+        (ntop.platform.darwin:call-with-iokit-services
          "AppleAPFSMedia"
          (lambda (service)
            (let ((row (%read-darwin-container-row service)))

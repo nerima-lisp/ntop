@@ -18,8 +18,8 @@
                                                 (declare (ignore reason))))
       (let* ((device-name
               (and source-device
-                   (ntop.platform.linux::resolve-linux-device-path
-                    (ntop.platform.linux::decode-linux-mount-field source-device))))
+                   (ntop.platform.linux:resolve-linux-device-path
+                    (ntop.platform.linux:decode-linux-mount-field source-device))))
              (total-bytes (getf statistics :total-bytes))
              (free-bytes (getf statistics :available-bytes)))
         (ntop.disk.domain:make-disk-mount :device-name
