@@ -198,6 +198,7 @@
  (cl-weave:it
   "walks the new sort order"
   (let ((session (%open-table-session :process :count 3)))
+    (%table-session-press session #\j #\k)
     (%row-walk-undrawn session #\I #\k)
     (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 101))))
  (cl-weave:it
@@ -264,6 +265,7 @@
   "walks the drawn order of a sort by age"
   (let ((session (%row-clock-session :process-sort-column :runtime-seconds)))
     (%render-table-session session 1000)
+    (%row-walk-undrawn session #\k)
     (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 2))
     (%row-walk-undrawn session #\j #\j)
     (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 1))
@@ -308,6 +310,9 @@
  (cl-weave:it
   "signals the selected row on the screen"
   (let ((session (%row-clock-search-session)))
+    (%table-session-press session "Enter")
+    (%render-table-session session 1000)
+    (%row-walk-undrawn session #\k)
     (cl-weave:expect (%row-walk-selected session) :to-equal '(:pid 4))
     (cl-weave:expect (%row-kill-pids session) :to-equal '(4))))
  (cl-weave:it

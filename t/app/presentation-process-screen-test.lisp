@@ -1,4 +1,10 @@
 (in-package #:ntop.test)
+(defun %user-moves-process-selection (state rows config sort-state value)
+  (ntop.app.application::%apply-process-row-navigation
+   state (ntop.app.domain:make-app-action :kind :navigation :value value) rows
+   (nth-value 1 (ntop.app.presentation::%screen-process-widget-config
+                 nil state config t sort-state))
+   10))
 
 (cl-weave:describe
  "process modal composition"
@@ -245,16 +251,18 @@
          (config (%wp12b-screen-config))
          (snapshot (%wp12b-screen-fixture-snapshot))
          (states (ntop.app.domain:app-state-widget-v-states state))
-         (original-table (ntop.ui:make-table-state :selected-index 1))
+         (original-table nil)
          (ascending
            (ntop.process.domain:make-process-sort-state
             :key :pid :order :ascending :memory-mode :percent))
          (descending
            (ntop.process.domain:make-process-sort-state
             :key :pid :order :descending :memory-mode :percent)))
-    (setf (gethash :process states) original-table)
-    (ntop.app.presentation::%screen-process-rows
-     snapshot state config ascending nil)
+    (%user-moves-process-selection
+     state (ntop.app.presentation::%screen-process-rows
+            snapshot state config ascending nil)
+     config ascending :next-row)
+    (setf original-table (gethash :process states))
     (cl-weave:expect
      (gethash :process-selected-key states)
      :to-equal
@@ -307,8 +315,10 @@
       config)
      t
      (gethash :process states) (ntop.ui:make-table-state :selected-index 0))
-    (ntop.app.presentation::%screen-process-rows
-     snapshot state config ascending nil)
+    (%user-moves-process-selection
+     state (ntop.app.presentation::%screen-process-rows
+            snapshot state config ascending nil)
+     config ascending :previous-row)
     (cl-weave:expect
      (gethash :process-selected-key states)
      :to-equal
@@ -398,6 +408,7 @@
      (ntop.shared.application:application-config-disable-advanced-kill-p config)
      t
      (gethash :process states) (ntop.ui:make-table-state :selected-index 99)
+     (gethash :process-selected-key states) (list :pid 999)
      (gethash :process-sort-state states)
      (ntop.process.domain:make-process-sort-state
       :key :pid :order :ascending :memory-mode :percent))

@@ -1,7 +1,8 @@
 (in-package #:ntop.app.application)
 
 (declaim (ftype function focused-table %process-sort-state %store-process-sort-state
-                %copy-process-search-field))
+                %copy-process-search-field
+                ntop.app.presentation::%drawn-process-selection-key))
 
 (defun shown-process-display (state config)
   "Return the process display the user chose, or the one CONFIG starts with."
@@ -42,8 +43,9 @@
       :memory-mode (ntop.process.domain:process-display-memory-mode display)))))
 
 (defun %change-process-branch (state config change)
-  (let ((key (gethash :process-selected-key
-                      (ntop.app.domain:app-state-widget-v-states state))))
+  (let ((key (or (gethash :process-selected-key
+                          (ntop.app.domain:app-state-widget-v-states state))
+                 (ntop.app.presentation::%drawn-process-selection-key state))))
     (setf (gethash :process-display (ntop.app.domain:app-state-widget-v-states state))
           (ntop.process.domain:process-display-change-branch
            (shown-process-display state config)
@@ -121,5 +123,4 @@ Return true when ACTION asks for it."
                 (shown-process-display state config))
                (typep table-state 'ntop.ui:table-state)
                (eql row (ntop.ui:table-state-selected-index table-state)))
-      (%change-process-branch state config :toggle)
-      t)))
+      (%change-process-branch state config :toggle))))

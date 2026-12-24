@@ -1,5 +1,6 @@
 (in-package #:ntop.app.presentation)
-(declaim (ftype function ntop.app.application::%reconcile-process-row-selection))
+(declaim (ftype function ntop.app.application::%reconcile-process-row-selection
+                ntop.app.application::%process-row-selection-key))
 
 (defvar *screen-background-only-p* nil)
 
@@ -277,6 +278,15 @@ that the user has not seen yet."
               (gethash :process-shown-rows
                        (ntop.app.domain:app-state-widget-v-states state))
               copy)))))
+
+(defun %drawn-process-selection-key (state)
+  "Return the key of the row that a kill acts on, or NIL when no drawn row is selected."
+  (let* ((drawn (%screen-drawn-process-rows state))
+         (index (and drawn (%drawn-process-selected-index drawn))))
+    (and index
+         (ntop.app.application::%process-row-selection-key
+          (nth index (%drawn-process-rows drawn))
+          (%drawn-process-table-config drawn)))))
 
 (defun %follow-process-row-movement (state rows)
   "Keep the kill target on the selection that has moved over ROWS."

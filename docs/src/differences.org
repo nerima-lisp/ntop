@@ -4,7 +4,7 @@ ntop uses [[https://github.com/ClementTsang/bottom/tree/0.15.0][bottom (btm) 0.1
 This page compares ntop with btm configured with =table_gap = "none"=. By default, btm leaves a blank row under table headers; ntop never does.
 
 * Selected process row
-In btm, the highlight stays on the same screen row when the process order changes, so it can land on a different process. In ntop, the highlight follows the selected process and moves with it. ntop follows the PID, or the name or command when processes are grouped.
+In btm, the highlight stays on the same screen row when the process order changes, so it can land on a different process. In ntop, the highlight follows the process that you selected with a key, the wheel, or a click, and moves with it. ntop follows the PID, or the name or command when processes are grouped. Until you select a row, the highlight stays on the first row, as in btm.
 
 ntop keeps this behavior because the project specification requires the process table to keep following the selected process (FR-006, line 162; FR-008, line 178).
 

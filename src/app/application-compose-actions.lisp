@@ -1,7 +1,8 @@
 (in-package #:ntop.app.application)
 
-(declaim (ftype function %blur-process-search-field
-                ntop.app.presentation::%select-drawn-process-row))
+(declaim (ftype function %blur-process-search-field %store-process-selection-key
+                ntop.app.presentation::%select-drawn-process-row
+                ntop.app.presentation::%drawn-process-selection-key))
 
 (defparameter *widget-view-cycles*
   '((:memory nil :gpu)
@@ -92,8 +93,9 @@
     (setf (ntop.ui:table-state-selected-index table-state) index
           (gethash key states) table-state)
     (when (eq table :process)
-      (remhash :process-selected-key states)
-      (ntop.app.presentation::%select-drawn-process-row state index))
+      (ntop.app.presentation::%select-drawn-process-row state index)
+      (%store-process-selection-key
+       state (ntop.app.presentation::%drawn-process-selection-key state)))
     table-state))
 
 (defun %clicked-table-value (composition action x y)
@@ -134,9 +136,9 @@
              (t clicked)))
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
-    (when (and table (integerp row)
-               (not (%toggle-clicked-process-branch
-                     state (application-composition-config composition) table row)))
+    (when (and table (integerp row))
+      (%toggle-clicked-process-branch
+       state (application-composition-config composition) table row)
       (%select-table-row state table row))
     (when battery
       (%select-table-row state :battery battery))
