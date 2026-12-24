@@ -89,7 +89,7 @@
                  (concatenate 'string
                               (sb-ext:native-namestring *linux-root*)
                               (subseq device-path 1)))
-      (sb-posix:syscall-error () nil))))
+      ((or sb-posix:syscall-error sb-int:character-decoding-error) () nil))))
 
 (defun linux-device-target-path (link-path target)
   (let ((segments nil))

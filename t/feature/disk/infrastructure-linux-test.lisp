@@ -387,3 +387,29 @@
      #p"t/feature/disk/fixtures/linux/mapper/"
      (cl-weave:expect (ntop.platform.linux::resolve-linux-device-path "/dev/x")
                       :to-equal "/dev/x")))))
+
+(cl-weave:describe
+ "Linux disk device symlink with undecodable bytes"
+ (cl-weave:it
+  "keeps the mounted name when the link target is not UTF-8"
+  (host-kit:call-with-temporary-directory
+   (lambda (directory)
+     (let ((link (concatenate 'string (sb-ext:native-namestring directory) "volume")))
+       (cl-weave:expect
+        (sb-alien:alien-funcall
+         (sb-alien:extern-alien
+          "symlink"
+          (function sb-alien:int
+                    (sb-alien:c-string :external-format :latin-1)
+                    sb-alien:c-string))
+         (format nil "dm-~C" (code-char 255))
+         link)
+        :to-equal 0)
+       (let ((ntop.platform.linux::*linux-readlink-function* #'sb-posix:readlink)
+             (sb-alien::*default-c-string-external-format* :utf-8))
+         (ntop.platform.linux:with-linux-root
+          directory
+          (cl-weave:expect
+           (ntop.platform.linux::resolve-linux-device-path "/volume")
+           :to-equal "/volume")))))
+   :prefix "ntop-linux-link-test-")))
