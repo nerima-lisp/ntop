@@ -98,10 +98,21 @@
   (let ((area (%composition-clickable-area-at composition action x y)))
     (and area (ntop.ui:clickable-area-value area))))
 
+(defun %clicked-table-row (composition x y)
+  "Return the row on line Y at X, or beside X when X is a side border."
+  (or (%clicked-table-value composition :select-row x y)
+      (let ((area (%composition-clickable-area-at composition :screen-widget x y)))
+        (when area
+          (let* ((rectangle (ntop.ui:clickable-area-rectangle area))
+                 (left (ntop.ui:rectangle-x rectangle))
+                 (right (+ left (ntop.ui:rectangle-width rectangle) -1)))
+            (%clicked-table-value composition :select-row
+                                  (max (1+ left) (min x (1- right))) y))))))
+
 (defun %focus-clicked-widget (composition state clicked x y)
   (let* ((states (ntop.app.domain:app-state-widget-v-states state))
          (idle-p (null (ntop.app.domain:app-state-active-dialog state)))
-         (row (and idle-p (%clicked-table-value composition :select-row x y)))
+         (row (and idle-p (%clicked-table-row composition x y)))
          (column
            (and idle-p (%clicked-table-value composition :sort-column x y)))
          (focus (if (and (eq clicked :cpu) (integerp row)) :cpu-legend clicked))
