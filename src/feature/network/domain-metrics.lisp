@@ -62,8 +62,11 @@
                                             current-sample
                                             accessor-name)))
     (when bytes-per-second
-      (ntop.shared.domain:convert-quantity
-       (ntop.shared.domain:make-quantity (* bytes-per-second 8) :bit)
+      (ntop.shared.domain:make-quantity
+       (floor (ntop.shared.domain:quantity-value
+               (ntop.shared.domain:convert-quantity
+                (ntop.shared.domain:make-quantity (* bytes-per-second 8) :bit)
+                unit)))
        unit))))
 
 (defun network-packet-rate-per-second (previous-sample current-sample direction)
