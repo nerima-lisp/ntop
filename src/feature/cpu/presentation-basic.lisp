@@ -46,7 +46,7 @@
                                                 2))
                                       (+ (ntop.ui:rectangle-y rectangle)
                                          (floor height 2))
-                                      label
+                                      (subseq label 0 (min width (length label)))
                                       :style
                                       (ntop.ui:presentation-theme-style theme
                                                                         :widget-title)))))
