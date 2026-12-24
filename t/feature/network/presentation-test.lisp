@@ -370,38 +370,38 @@
        (quote (nil t))))))
                    (cl-weave:it-each
                        ((5 nil nil nil) (6 nil nil t) (6 t nil nil) (7 nil t nil))
-                                     "matches BTM's seven-row frame time-label boundary at height ~A"
-                                     (height auto-hide-p hide-time-p visible-p)
-                                     (let* ((screen (cl-tty-kit:make-screen 50 height))
-                                            (rectangle
-                                             (ntop.ui:make-rectangle :x
-                                                                     0
-                                                                     :y
-                                                                     0
-                                                                     :width
-                                                                     50
-                                                                     :height
-                                                                     height))
-                                            (config
-                                             (ntop.shared.application:make-application-config
-                                              :auto-hide-time-p
-                                              auto-hide-p
-                                              :hide-time-p
-                                              hide-time-p
-                                              :time-window-seconds
-                                              60))
-                                            (samples (vector (%f4-sample 3d0 1000 2000 10 20))))
-                                       (ntop.ui:draw-widget :network
-                                                            screen
-                                                            rectangle
-                                                            nil
-                                                            config
-                                                            samples)
-                                       (cl-weave:expect
-                                        (and (not (null (search "60s" (%f4-snapshot screen))))
+                       "matches BTM's seven-row frame time-label boundary at height ~A"
+                       (height auto-hide-p hide-time-p visible-p)
+                       (let* ((screen (cl-tty-kit:make-screen 50 height))
+                              (rectangle
+                               (ntop.ui:make-rectangle :x
+                                                       0
+                                                       :y
+                                                       0
+                                                       :width
+                                                       50
+                                                       :height
+                                                       height))
+                              (config
+                               (ntop.shared.application:make-application-config
+                                :auto-hide-time-p
+                                auto-hide-p
+                                :hide-time-p
+                                hide-time-p
+                                :time-window-seconds
+                                60))
+                              (samples (vector (%f4-sample 3d0 1000 2000 10 20))))
+                         (ntop.ui:draw-widget :network
+                                              screen
+                                              rectangle
+                                              nil
+                                              config
+                                              samples)
+                         (cl-weave:expect
+                          (and (not (null (search "60s" (%f4-snapshot screen))))
      (not (null (search "0s" (%f4-snapshot screen)))))
-                                        :to-be
-                                        visible-p)))
+                          :to-be
+                          visible-p)))
                    (cl-weave:it
  "renders packet details beside rates in narrow basic widgets"
  (let* ((screen (cl-tty-kit:make-screen 50 8))
