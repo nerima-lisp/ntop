@@ -206,7 +206,7 @@
                 main
                 (ntop.ui::format-aligned
                  (if packet-rate
-                     (format nil "~D" (round packet-rate))
+                     (format nil "~D" packet-rate)
                      "N/A")
                  8
                  :right)

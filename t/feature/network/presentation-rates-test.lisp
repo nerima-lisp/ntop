@@ -29,4 +29,18 @@
      (first (%network-rate-values
              (ntop.shared.application:make-application-config :data-unit unit)
              elapsed bytes))
-     :to-equal expected)))
+     :to-equal expected))
+  (cl-weave:it-each
+      ((10 107 "10pkt/s") (10 109 "10pkt/s") (2 1 "0pkt/s") (2.0d0 4 "2pkt/s"))
+      "drops the fraction of the packet rate over ~A seconds of ~A packets"
+      (elapsed packets expected)
+    (let ((config (ntop.shared.application:make-application-config)))
+      (cl-weave:expect
+       (fifth (%network-rate-values config elapsed 0 packets))
+       :to-equal expected)
+      (cl-weave:expect
+       (search (format nil "~8@A" (subseq expected 0 (position #\p expected)))
+               (ntop.network.presentation::%network-legend-name
+                "RX" nil 0 (%f4-sample 1d0 0 0 0 0)
+                (%f4-sample (+ 1d0 elapsed) 0 0 packets 0) :rx t config))
+       :to-be-truthy))))

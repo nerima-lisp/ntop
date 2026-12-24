@@ -196,7 +196,7 @@
                                                                   latest
                                                                   direction))))
     (if rate
-        (format nil "~Dpkt/s" (round rate))
+        (format nil "~Dpkt/s" rate)
         "N/A")))
 
 (defparameter +network-basic-labels+
