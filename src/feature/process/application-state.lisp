@@ -22,5 +22,6 @@
              (process-search-state-syntax-error state) nil))
      (lambda (syntax-error)
        (setf (process-search-state-query state) query
+             (process-search-state-predicate state) nil
              (process-search-state-syntax-error state) syntax-error))))
   state)

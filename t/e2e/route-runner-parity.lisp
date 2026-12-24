@@ -313,13 +313,13 @@
   (let* ((query (%route-search-query input))
          (text (and grid (%route-grid-text grid)))
          (prompt (format nil "> ~a" query))
-         (errors '("Invalid numeric value" "Missing numeric value"
-                   "Invalid process search field"
-                   "Expected a process search expression"
-                   "Missing value for process search field"
-                   "Invalid duration value" "Unknown duration unit"
-                   "Invalid process search query" "Missing closing quotation"
-                   "Missing closing parentheses" "Missing expression")))
+         (errors '("Invalid query" "Missing value"
+                   "Missing argument for search prefix"
+                   "Comparison not valid here"
+                   "expected number at" "time unit needed" "unknown time unit"
+                   "Missing closing quotation" "Missing closing parentheses"
+                   "Missing opening parentheses" "No values within parentheses"
+                   "`!` ")))
     (and text (search prompt text)
          (not (some (lambda (message)
                       (search message text :test #'char-equal))

@@ -119,7 +119,7 @@
                       (error 'process-search-query-error
                              :start-offset start
                              :end-offset length
-                             :message "Missing closing quotation."))
+                             :message "Missing closing quotation"))
                     (emit :quoted start (1+ index)
                           (%collapse-process-search-whitespace
                            (subseq source content-start index)))
@@ -210,6 +210,17 @@
          (cl-parser-kit:token-end token)
          message)
         (%signal-process-search-error length length message))))
+(defun %signal-invalid-process-search-query (state token)
+  (%signal-process-search-token-error state token "Invalid query"))
+(defun %require-process-search-operand (state token depth)
+  "Signal an error unless TOKEN can start the operand after AND or OR."
+  (cond
+    ((null token) (%signal-invalid-process-search-query state nil))
+    ((not (eq :right-paren (%process-search-token-type token))))
+    ((zerop depth)
+     (%signal-process-search-token-error
+      state token "Missing opening parentheses"))
+    (t (%signal-invalid-process-search-query state token))))
 (defun %process-search-parser-state (source)
   (make-process-search-parser-state
    :source source
@@ -229,22 +240,24 @@
            ((null token)
             (when stop-at-close
               (%signal-process-search-token-error
-               state nil "Missing closing parentheses."))
+               state nil "Missing closing parentheses"))
             (return))
            ((eq :right-paren (%process-search-token-type token))
             (if stop-at-close
                 (return)
                 (%signal-process-search-token-error
-                 state token "Missing opening parentheses.")))
+                 state token "Missing opening parentheses")))
            (t
             (multiple-value-bind (node next)
                 (%parse-process-search-or state tokens cursor depth)
               (push node nodes)
               (setf cursor next)))))
     (unless nodes
-      (%signal-process-search-token-error
-       state (or opening-token (%process-search-token tokens cursor))
-       "No values within parentheses group."))
+      (if opening-token
+          (%signal-process-search-token-error
+           state opening-token "No values within parentheses group")
+          (%signal-invalid-process-search-query
+           state (%process-search-token tokens cursor))))
     (values (%combine-process-search-nodes :and (nreverse nodes))
             cursor)))
 (defun %parse-process-search-or (state tokens position depth)
@@ -256,13 +269,8 @@
                       (%process-search-token-type
                        (%process-search-token tokens cursor)))
             do (incf cursor)
-               (when (or (null (%process-search-token tokens cursor))
-                         (eq :right-paren
-                             (%process-search-token-type
-                              (%process-search-token tokens cursor))))
-                 (%signal-process-search-token-error
-                  state (%process-search-token tokens cursor)
-                  "Missing expression after OR."))
+               (%require-process-search-operand
+                state (%process-search-token tokens cursor) depth)
                (multiple-value-bind (node after)
                    (%parse-process-search-and state tokens cursor depth)
                  (push node nodes)
@@ -278,13 +286,8 @@
                       (%process-search-token-type
                        (%process-search-token tokens cursor)))
             do (incf cursor)
-               (when (or (null (%process-search-token tokens cursor))
-                         (eq :right-paren
-                             (%process-search-token-type
-                              (%process-search-token tokens cursor))))
-                 (%signal-process-search-token-error
-                  state (%process-search-token tokens cursor)
-                  "Missing expression after AND."))
+               (%require-process-search-operand
+                state (%process-search-token tokens cursor) depth)
                (multiple-value-bind (node after)
                    (%parse-process-search-prefix state tokens cursor depth)
                  (push node nodes)
@@ -297,7 +300,7 @@
       (%signal-process-search-token-error
        state token "Process search query is nested too deeply."))
     (when (null token)
-      (%signal-process-search-token-error state nil "Missing expression."))
+      (%signal-invalid-process-search-query state nil))
     (case (%process-search-token-type token)
       (:bang
        (let* ((next-position (1+ position))
@@ -309,11 +312,15 @@
                            '(:equal :not-equal :less :greater :right-paren)
                            :test #'eq))
            (%signal-process-search-token-error
-            state token "Negation must be followed by an expression."))
+            state token
+            (concatenate 'string "`!` must be followed by an expression; "
+                         "use `\"!\"` to match a literal `!`")))
          (when (and (member next-type '(:word :and :or) :test #'eq)
                     (not (eq :name (%process-search-field next-value))))
            (%signal-process-search-token-error
-            state token "Negation cannot be applied to a prefix keyword."))
+            state token
+            (concatenate 'string "`!` cannot be applied to a prefix keyword; "
+                         "use `!=`, `<=`, `>=` or group with `!(...)` instead")))
          (multiple-value-bind (node next)
              (%parse-process-search-prefix
               state tokens next-position (1+ depth))
@@ -327,7 +334,7 @@
                         (eq :right-paren
                             (%process-search-token-type closing)))
              (%signal-process-search-token-error
-              state nil "Missing closing parentheses."))
+              state nil "Missing closing parentheses"))
            (values node (1+ next)))))
       (otherwise
        (%parse-process-search-atom state tokens position)))))
@@ -363,7 +370,7 @@
              state token "Invalid process search field.")))))
       (otherwise
        (%signal-process-search-token-error
-        state token "Expected a process search expression.")))))
+        state token "Comparison not valid here")))))
 (defun %parse-process-search-string-field
     (state field field-token tokens position)
   (declare (ignore field-token))
@@ -377,11 +384,14 @@
            (value-token (%process-search-token tokens value-position)))
       (when (or (null value-token)
                 (eq :right-paren (%process-search-token-type value-token)))
-        (%signal-process-search-token-error
-         state nil "Missing value for process search field."))
+        (if string-comparison-p
+            (%signal-invalid-process-search-query state nil)
+            (%signal-process-search-token-error
+             state nil "Missing argument for search prefix")))
       (when (eq :bang (%process-search-token-type value-token))
         (%signal-process-search-token-error
-         state value-token "The exclamation mark is reserved in field values."))
+         state value-token
+         "`!` is reserved; use `\"!\"` to match the literal character"))
       (let* ((value (%process-search-token-value value-token))
              (match (%make-process-search-match state field value value-token))
              (node (if (and string-comparison-p

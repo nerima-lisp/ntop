@@ -47,7 +47,7 @@
                             (null (position-if
                                    (lambda (character) (find character "eE"))
                                    text :start (1+ exponent-marker))))))
-        (%signal-process-search-token-error state token "Invalid numeric value."))
+        (%signal-invalid-process-search-query state token))
       (let* ((significand (parse-integer digits))
              (exponent (if exponent-text (parse-integer exponent-text) 0)))
         (when (or (< exponent -324) (> exponent 308))
@@ -89,24 +89,27 @@
        (cdr (assoc (%process-search-token-value token)
                    *process-search-byte-units*
                    :test #'string-equal))))
+(defun %signal-missing-process-search-comparison (state field-token next-token)
+  (if (member (%process-search-token-type next-token) '(nil :right-paren) :test #'eq)
+      (%signal-process-search-token-error
+       state field-token "Missing argument for search prefix")
+      (%signal-invalid-process-search-query state field-token)))
+(defun %require-process-search-value (state value-token)
+  "Signal an error unless VALUE-TOKEN is a word that follows a comparison."
+  (case (%process-search-token-type value-token)
+    (:word)
+    ((nil) (%signal-process-search-token-error state nil "Missing value"))
+    (otherwise (%signal-invalid-process-search-query state value-token))))
 (defun %parse-process-search-numeric-field
     (state field field-token tokens position)
   (multiple-value-bind (operator operator-length)
       (%process-search-comparison tokens position)
     (unless operator
-      (%signal-process-search-token-error
-       state field-token "A comparison operator is required."))
+      (%signal-missing-process-search-comparison
+       state field-token (%process-search-token tokens position)))
     (let* ((value-position (+ position operator-length))
            (value-token (%process-search-token tokens value-position)))
-      (when (or (null value-token)
-                (member (%process-search-token-type value-token)
-                        '(:and :or :right-paren :left-paren)
-                        :test #'eq))
-        (%signal-process-search-token-error
-         state value-token "Missing numeric value for process search field."))
-      (unless (eq :word (%process-search-token-type value-token))
-        (%signal-process-search-token-error
-         state value-token "Invalid numeric value."))
+      (%require-process-search-value state value-token)
       (let ((value (%parse-process-search-decimal state value-token))
             (next-position (1+ value-position)))
         (when (member field
@@ -156,6 +159,23 @@
     ("w" . 604800d0)
     ("week" . 604800d0)
     ("weeks" . 604800d0)))
+(defun %signal-missing-process-search-duration-unit (state token start end)
+  (let* ((text (%process-search-token-value token))
+         (digits-end (or (position-if-not #'%process-search-ascii-digit-p text
+                                          :start start)
+                         end)))
+    (%signal-process-search-token-error
+     state token
+     (cond
+       ((= start digits-end) (format nil "expected number at ~d" start))
+       ((< end (length text)) (format nil "invalid character at ~d" end))
+       (t (format nil "time unit needed, for example ~asec or ~:*~ams"
+                  (subseq text start digits-end)))))))
+(defun %signal-unknown-process-search-duration-unit (state token unit)
+  (%signal-process-search-token-error
+   state token
+   (format nil "unknown time unit ~s, supported units: ~a" unit
+           "ns, us, ms, sec, min, hours, days, weeks (and few variations)")))
 (defun %parse-process-search-duration (state token)
   (let* ((text (%process-search-token-value token))
          (length (length text))
@@ -180,7 +200,9 @@
                        do (incf cursor)))
                (when (= cursor number-start)
                  (%signal-process-search-token-error
-                  state token "Invalid duration value."))
+                  state token
+                  (format nil "~:[invalid character~;expected number~] at ~d"
+                          (zerop number-start) number-start)))
                (let* ((number-end cursor)
                       (unit-start cursor))
                  (loop while (and (< cursor length)
@@ -188,8 +210,8 @@
                                       (char<= #\A (char text cursor) #\Z)))
                        do (incf cursor))
                  (when (= cursor unit-start)
-                   (%signal-process-search-token-error
-                    state token "Duration unit is required."))
+                   (%signal-missing-process-search-duration-unit
+                    state token number-start number-end))
                  (let* ((number-text (subseq text number-start number-end))
                         (number-token
                           (cl-parser-kit:make-token
@@ -206,15 +228,15 @@
                           (cdr (assoc unit *process-search-duration-units*
                                       :test #'string-equal))))
                    (unless multiplier
-                     (%signal-process-search-token-error
-                      state token "Unknown duration unit."))
+                     (%signal-unknown-process-search-duration-unit
+                      state token unit))
                    (incf total (* number multiplier))
                    (incf segments)
                    (when (> total 18446744073.709551615d0)
                      (%signal-process-search-token-error
                       state token "Duration exceeds the supported range."))))))
     (when (zerop segments)
-      (%signal-process-search-token-error state token "Invalid duration value."))
+      (%signal-process-search-token-error state token "value was empty"))
     total))
 (defun %make-process-search-parser (state)
   (cl-parser-kit:make-parser
@@ -264,25 +286,20 @@
                                 (cl-parser-kit:token-end token)
                                 (length query))))
                   (%signal-process-search-error
-                   start end "Invalid process search query."))))))))
+                   start end "Invalid query"))))))))
 (defun %parse-process-search-time-field
     (state field field-token tokens position)
   (multiple-value-bind (operator operator-length)
       (%process-search-comparison tokens position)
     (unless operator
-      (%signal-process-search-token-error
-       state field-token "A comparison operator is required."))
+      (%signal-missing-process-search-comparison
+       state field-token (%process-search-token tokens position)))
     (let* ((value-position (+ position operator-length))
            (value-token (%process-search-token tokens value-position)))
-      (when (or (null value-token)
-                (member (%process-search-token-type value-token)
-                        '(:and :or :right-paren :left-paren)
-                        :test #'eq))
+      (unless (member (%process-search-token-type value-token) '(nil :word) :test #'eq)
         (%signal-process-search-token-error
-         state value-token "Missing duration value for process search field."))
-      (unless (eq :word (%process-search-token-type value-token))
-        (%signal-process-search-token-error
-         state value-token "Invalid duration value."))
+         state value-token "expected number at 0"))
+      (%require-process-search-value state value-token)
       (values (list :compare field operator
                     (%parse-process-search-duration state value-token))
               (1+ value-position)))))
