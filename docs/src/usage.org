@@ -82,7 +82,7 @@ state=running OR user=alice
 time < 2m
 #+end_src
 
-Text fields accept ~=~ or ~!=~ followed by a value. Text matches are substrings by default; ~!=~ negates the match. Numeric fields require a comparison operator: ~=~, ~!=~, =<=, =>=, ~<=~, or ~>=~. Byte fields accept decimal or binary units such as =MB= or =MiB=. The =time= field accepts durations such as =2m= or =90s=.
+Text fields accept ~=~ or ~!=~ followed by a value. Text matches are substrings by default; ~!=~ negates the match. Numeric fields require a comparison operator: ~=~, ~!=~, =<=, =>=, ~<=~, or ~>=~. Byte fields accept decimal or binary units such as =MB= or =MiB=. The =time= field accepts durations such as =2m=, =90s=, or =1h30m=. Units are case-sensitive: =m= is minutes and =M= is months.
 
 | Search field                   | Names                                                 |
 |--------------------------------+-------------------------------------------------------|

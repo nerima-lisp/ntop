@@ -83,4 +83,47 @@
      (%query-error-message "time = 1fortnight")
      :to-equal
      (format nil "unknown time unit \"fortnight\", supported units: ~
-                  ns, us, ms, sec, min, hours, days, weeks (and few variations)"))))
+                  ns, us/µs, ms, sec, min, hours, days, weeks, months, years ~
+                  (and few variations)")))
+  (cl-weave:it-each
+      (("0" 0d0) ("1nanos" 1d-9) ("1µs" 1d-6) ("5us" 5d-6) ("2millis" 2d-3)
+       ("1.5s" 1.5d0) ("2mins" 120d0) ("1.5h" 5400d0) ("1hr2m3s" 3723d0)
+       ("1wk" 604800d0) ("1M" 2630016d0) ("1month" 2630016d0) ("1y" 31557600d0)
+       ("1yr" 31557600d0) ("0.5y" 15778800d0) ("0001s" 1d0)
+       ("18446744073709551615s" 18446744073709551615d0))
+      "reads the duration ~S as ~S seconds"
+      (text seconds)
+    (cl-weave:expect
+     (nth-value 0 (ntop.process.domain::parse-process-search
+                   (concatenate 'string "time < " text)))
+     :to-equal (list :compare :elapsed-seconds :less seconds)))
+  (cl-weave:it-each
+      (("abc" "expected number at 0") ("1." "invalid character at 1")
+       ("1.s" "invalid character at 1") ("1-s" "invalid character at 1")
+       ("1µs-" "invalid character at 4") ("1.5-" "invalid character at 3")
+       ("07" "time unit needed, for example 7sec or 7ms")
+       ("1.5" "time unit needed, for example 1sec or 1ms"))
+      "explains why the duration ~S is rejected"
+      (text message)
+    (cl-weave:expect (%query-error-message (concatenate 'string "time < " text))
+                     :to-equal message))
+  (cl-weave:it-each (("1S") ("1Month") ("1MS") ("1nanosecond"))
+      "rejects the unit of ~S, whose names are case-sensitive"
+      (text)
+    (cl-weave:expect
+     (and (search "unknown time unit"
+                  (%query-error-message (concatenate 'string "time < " text)))
+          t)
+     :to-be t))
+  (cl-weave:it-each
+      (("0.5ns") ("1.0001h") ("0.0000000001s") ("18446744073709551616s")
+       ("18446744073709551615y") ("18446744073709551615s1s")
+       ("1.18446744073709551616s") ("0.00000000000000000000s")
+       ("100000000000000000000s") ("18446744073709551615ms"))
+      "rejects ~S as out of range or too precise"
+      (text)
+    (cl-weave:expect
+     (%query-error-message (concatenate 'string "time < " text))
+     :to-equal
+     (format nil "number is too large or cannot be represented without ~
+                  a lack of precision (values below 1ns are not supported)"))))
