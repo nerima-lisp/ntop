@@ -230,8 +230,7 @@
       (draw-table-text target
                        (rectangle-x rectangle)
                        body-y
-                       (truncate-table-text empty-message-p
-                                            (rectangle-width rectangle))
+                       (truncate-table-text empty-message-p content-width)
                        :normal))
     (multiple-value-bind (start-index end-index)
         (table-visible-window state (length row-list) body-height)
