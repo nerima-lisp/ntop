@@ -29,3 +29,71 @@
         (format nil "a~%b~C~%" #\Return) output))
      :to-equal
      (format nil "a~C~%b~C~%" #\Return #\Return))))
+
+(defun %composition-test-frames (draw-frames sizes)
+  "Render one frame per DRAW-FRAMES entry at the matching (COLUMNS ROWS) in SIZES.
+Return the terminal output of each frame and the final composed screen."
+  (let* ((config (ntop.shared.application:make-application-config))
+         (state (ntop.app.domain:make-app-state :selected-widget :cpu))
+         (draw-frame nil)
+         (composition
+          (ntop.app.application:make-application-composition
+           config :draw-screen
+           (lambda (target state config snapshot columns rows reasons series)
+             (declare (ignore state config snapshot columns rows reasons series))
+             (funcall draw-frame target)
+             nil))))
+    (values
+     (loop for draw in draw-frames
+           for (columns rows) in sizes
+           do (setf draw-frame draw)
+           collect (with-output-to-string (stream)
+                     (let ((*standard-output* stream))
+                       (funcall
+                        (ntop.app.application:application-composition-render
+                         composition)
+                        state config nil columns rows nil))))
+     (ntop.app.application::application-composition-screen composition))))
+(defun %draw-dense-composition-frame (character color)
+  (lambda (screen)
+    (dotimes (y (cl-tty-kit:screen-height screen))
+      (loop for x from (mod y 2) below (cl-tty-kit:screen-width screen) by 2
+            do (cl-tty-kit:screen-put-cell
+                screen x y character :style (list (list :fg color)))))))
+
+(cl-weave:describe "terminal clearing"
+  (cl-weave:it "repaints a dense update without clearing the terminal"
+    (multiple-value-bind (outputs screen)
+        (%composition-test-frames
+         (list (%draw-dense-composition-frame #\a 1)
+               (%draw-dense-composition-frame #\b 2))
+         '((40 10) (40 10)))
+      (let ((clear (cl-tty-kit:ansi-clear-screen))
+            (repaint (cl-tty-kit:render-screen screen)))
+        (cl-weave:expect (search clear (first outputs)) :to-be 0)
+        (cl-weave:expect (search clear repaint) :to-be 0)
+        (cl-weave:expect (search clear repaint :start2 1) :to-be nil)
+        (cl-weave:expect (second outputs)
+                         :to-equal (subseq repaint (length clear))))))
+  (cl-weave:it "writes only changed cells for a sparse update"
+    (let ((outputs
+           (%composition-test-frames
+            (list (lambda (screen)
+                    (cl-tty-kit:screen-write-string screen 0 0 "first line"))
+                  (lambda (screen)
+                    (cl-tty-kit:screen-write-string screen 0 0 "first")))
+            '((40 10) (40 10)))))
+      (cl-weave:expect (second outputs)
+                       :to-equal
+                       (concatenate 'string (cl-tty-kit:ansi-move-cursor 1 7)
+                                    (cl-tty-kit:ansi-clear-line)))))
+  (cl-weave:it "clears the terminal again after its size changes"
+    (let ((outputs
+           (%composition-test-frames
+            (loop repeat 3 collect (%draw-dense-composition-frame #\a 1))
+            '((40 10) (30 10) (30 8)))))
+      (cl-weave:expect
+       (mapcar (lambda (output)
+                 (search (cl-tty-kit:ansi-clear-screen) output))
+               outputs)
+       :to-equal '(0 0 0)))))

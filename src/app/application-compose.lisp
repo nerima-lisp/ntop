@@ -274,10 +274,7 @@
                   (%draw-help-overlay screen state config columns rows))))
     (setf (application-composition-clickable-areas composition) areas)
     (%write-terminal-diff
-     (with-output-to-string (output)
-       (cl-tty-kit:render-diff
-        screen (application-composition-previous-screen composition)
-        output))
+     (%screen-diff screen (application-composition-previous-screen composition))
      *standard-output*)
     (finish-output)
     (setf (application-composition-previous-screen composition)
