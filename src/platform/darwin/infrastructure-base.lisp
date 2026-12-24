@@ -33,7 +33,7 @@
                            :end
                            (or (position 0 octets :start start :end end) end)
                            :external-format
-                           :utf-8))
+                           (list :utf-8 :replacement (code-char #xFFFD))))
 
 (defun decode-mach-timebase (octets)
   (let* ((layout *mach-timebase-layout*)
