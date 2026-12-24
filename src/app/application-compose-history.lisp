@@ -308,43 +308,44 @@
             (setf (aref samples (1- (length samples))) sample)
             (vector-push-extend sample samples)))))
   (defun %record-disk-history (composition record sample)
-    (when sample
-      (let ((rows
-              (ntop.disk.domain:disk-sample-rows
-               (application-composition-previous-disk-sample composition)
-               sample))
-            (occurrences (make-hash-table :test (function equal))))
-        (loop for row in rows
-              for position from 0
-              for disk-name = (getf row :disk)
-              for id = (list disk-name
-                             (1- (incf (gethash disk-name occurrences 0))))
-              for name = (or disk-name (format nil "Disk~D" position))
-              do (progn
-                   (%append-composition-history
-                    composition
-                    (list :disk-io :read id)
-                    name
-                    record
-                    (getf row :read-rate))
-                   (%append-composition-history
-                    composition
-                    (list :disk-io :write id)
-                    name
-                    record
-                    (getf row :write-rate))))
-        (loop for key across (application-composition-history-keys composition)
-              for (group nil id) = key
-              when (and (eq group :disk-io)
-                        (>= (second id) (gethash (first id) occurrences 0)))
-                do (%append-composition-history
-                    composition
-                    key
-                    (gethash key (application-composition-history-names composition))
-                    record
-                    nil))
-        (setf (application-composition-disk-rows composition) rows
-              (application-composition-previous-disk-sample composition)
+    (let ((rows
+            (ntop.disk.domain:disk-sample-rows
+             (application-composition-previous-disk-sample composition)
+             sample))
+          (occurrences (make-hash-table :test (function equal))))
+      (loop for row in rows
+            for position from 0
+            for disk-name = (getf row :disk)
+            for id = (list disk-name
+                           (1- (incf (gethash disk-name occurrences 0))))
+            for name = (or disk-name (format nil "Disk~D" position))
+            do (progn
+                 (%append-composition-history
+                  composition
+                  (list :disk-io :read id)
+                  name
+                  record
+                  (getf row :read-rate))
+                 (%append-composition-history
+                  composition
+                  (list :disk-io :write id)
+                  name
+                  record
+                  (getf row :write-rate))))
+      (loop for key across (application-composition-history-keys composition)
+            for (group nil id) = key
+            when (and (eq group :disk-io)
+                      (>= (second id) (gethash (first id) occurrences 0)))
+              do (%append-composition-history
+                  composition
+                  key
+                  (gethash key (application-composition-history-names composition))
+                  record
+                  nil))
+      (when (or sample (not (application-composition-paused-p composition)))
+        (setf (application-composition-disk-rows composition) rows))
+      (when sample
+        (setf (application-composition-previous-disk-sample composition)
               sample))))
   (defun %record-temperature-history (composition record sample)
     (when sample

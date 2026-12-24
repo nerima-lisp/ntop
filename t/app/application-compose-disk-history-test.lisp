@@ -124,3 +124,42 @@
                        :to-equal
                        '("/dev/disk4s1 R:   8.0MiB/s"
                          "/dev/disk4s1 W:   8.0MiB/s")))))
+
+(defun %disk-table-rates (composition snapshot)
+  (loop for row in (ntop.app.presentation::%screen-disk-rows
+                    (ntop.app.application::application-composition-disk-rows
+                     composition)
+                    snapshot)
+        collect (list (getf row :read-rate) (getf row :write-rate))))
+
+(defun %record-missing-disk-sample (composition time)
+  (ntop.app.application::%record-disk-history
+   composition
+   (ntop.shared.domain:make-sample-record :sampled-at (float time 1d0))
+   nil))
+
+(cl-weave:describe
+  "application disk history without a sample or device"
+  (cl-weave:it "clears the last rates when the whole disk sample is unavailable"
+    (let ((composition (%make-composition-test-instance))
+          (mount '("/dev/disk4s1" "disk4"))
+          (snapshot (ntop.app.domain:make-collection-snapshot :sampled-at 3d0)))
+      (%record-disk-history-range composition 0 2 mount)
+      (cl-weave:expect (%disk-table-rates composition snapshot)
+                       :to-equal '((8388608d0 8388608d0)))
+      (%record-missing-disk-sample composition 3)
+      (cl-weave:expect (%disk-table-rates composition snapshot) :to-be-null)
+      (cl-weave:expect (%disk-history-legend composition)
+                       :to-equal '("/dev/disk4s1 R:        N/A"
+                                   "/dev/disk4s1 W:        N/A"))
+      (%record-disk-history-tick composition 5 '(("disk4" 41943040)) mount)
+      (cl-weave:expect (%disk-table-rates composition snapshot)
+                       :to-equal '((8388608d0 8388608d0)))))
+  (cl-weave:it "keeps the frozen rows when a sample is unavailable while paused"
+    (let ((composition (%make-composition-test-instance))
+          (snapshot (ntop.app.domain:make-collection-snapshot :sampled-at 3d0)))
+      (%record-disk-history-range composition 0 2 '("/dev/disk4s1" "disk4"))
+      (setf (ntop.app.application::application-composition-paused-p composition) t)
+      (%record-missing-disk-sample composition 3)
+      (cl-weave:expect (%disk-table-rates composition snapshot)
+                       :to-equal '((8388608d0 8388608d0))))))
