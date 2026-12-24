@@ -186,7 +186,7 @@
     (format nil "~v@A"
             (or width 0)
             (concatenate 'string
-                         (if (minusp number) "-" "")
+                         (if (minusp (float-sign number)) "-" "")
                          (subseq digits 0 point)
                          (if (zerop precision) "" ".")
                          (subseq digits point)))))
