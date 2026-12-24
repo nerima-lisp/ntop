@@ -50,6 +50,10 @@
      :process-sample
      (ntop.process.domain:make-process-sample
       :sampled-at 3d0
+      :signals
+      (loop for (number name) in '((1 "HUP") (9 "KILL") (15 "TERM"))
+            collect (ntop.process.domain:make-process-signal
+                     :number number :name name))
       :processes
       (collect (lambda (index)
                  (ntop.process.domain:make-process-record

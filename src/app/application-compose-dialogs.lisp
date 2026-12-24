@@ -26,15 +26,6 @@
     (:gpu-utilization . :gpu-usage-percent)
     (:gpu-memory . :gpu-memory)))
 
-(defun %process-dialog-pointer-coordinates (value marker)
-  (when (and (listp value)
-             (= (length value) 4)
-             (eq (first value) :pointer)
-             (eq (second value) marker)
-             (integerp (third value))
-             (integerp (fourth value)))
-    (values (third value) (fourth value) t)))
-
 (defun %process-dialog-area-at (composition action x y)
   (find-if
    (lambda (area)
@@ -131,20 +122,17 @@
     field))
 
 (defun %process-search-transition-action (state action config)
-  (labels ((restore-parent-dialog ()
-             (let* ((states (ntop.app.domain:app-state-widget-v-states state))
-                    (from-sort-p
-                      (gethash :process-search-from-sort-p states)))
-               (remhash :process-search-background-p states)
-               (setf (ntop.app.domain:app-state-active-dialog state) nil)
-               (focus-process-panel state (and from-sort-p :process-sort)))))
+  (flet ((close-search ()
+           (remhash :process-search-background-p
+                    (ntop.app.domain:app-state-widget-v-states state))
+           (setf (ntop.app.domain:app-state-active-dialog state) nil)))
     (let* ((kind (ntop.app.domain:app-action-kind action))
            (value (ntop.app.domain:app-action-value action))
            (field (%ensure-process-search-field state config)))
       (cond
         ((and (eq kind :search) (eq value :submit))
          (%blur-process-search-field state field)
-         (restore-parent-dialog)
+         (close-search)
          t)
         ((and (eq kind :search)
               (or (stringp value)
@@ -174,7 +162,7 @@
               (eq (first value) :close)
               (eq (second value) :process-search))
          (%blur-process-search-field state field)
-         (restore-parent-dialog)
+         (close-search)
          t)
         (t nil)))))
 
@@ -335,7 +323,7 @@
               state config snapshot
               (ntop.ui:table-state-selected-index menu-state))
              (multiple-value-bind (x y pointer-p)
-                 (%process-dialog-pointer-coordinates value :sort-choice)
+                 (%selection-pointer-coordinates value :sort-choice)
                (if pointer-p
                    (let ((area (%process-dialog-area-at
                                 composition :sort-choice x y)))

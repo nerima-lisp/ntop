@@ -43,7 +43,7 @@
                 (process-default-grouped-p t)
                 (process-default-tree-p nil)
                 (process-columns nil)
-                (process-sort-column :cpu-percent)
+                (process-sort-column nil)
                 (process-sort-order :descending)
                 (disable-advanced-kill-p nil)
                 (battery-p nil)

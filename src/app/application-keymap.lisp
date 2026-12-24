@@ -279,6 +279,26 @@
                                on-action on-unhandled)
         (funcall on-unhandled input))))
 
+(defparameter *widget-move-directions*
+  '(("Move widget selection left" . :left)
+    ("Move widget selection right" . :right)
+    ("Move widget selection up" . :up)
+    ("Move widget selection down" . :down)))
+
+(defun process-panel-widget-direction (key context)
+  "Return the direction KEY moves the focus out of a focused process panel, or NIL.
+Single characters are search text, so they move nothing in the search box."
+  (let ((dialog (ntop.app.domain:input-context-active-dialog context)))
+    (when (or (eq dialog :process-sort)
+              (and (eq dialog :process-search) (> (length key) 1)))
+      (let ((table-context (copy-structure context)))
+        (setf (ntop.app.domain:input-context-active-dialog table-context) nil
+              (ntop.app.domain:input-context-search-mode-p table-context) nil)
+        (let ((entry (find-keymap-binding :key key table-context)))
+          (and entry
+               (cdr (assoc (keymap-entry-action-label entry)
+                           *widget-move-directions* :test #'string=))))))))
+
 (defun dispatch-keymap-key (state input context now on-action on-unhandled)
   (let* ((key (ntop.ui:input-meaning-key input))
          (pending (application-keymap-state-pending-prefix state)))
@@ -300,6 +320,13 @@
               (dispatch-keymap-match entry context-label input context sequence
                                      on-action on-unhandled))))))
     (when key
+      (let ((direction (process-panel-widget-direction key context)))
+        (when direction
+          (return-from dispatch-keymap-key
+            (funcall on-action
+                     (ntop.app.domain:make-app-action
+                      :kind :navigation
+                      :value (list :move-widget direction))))))
       (multiple-value-bind (entry context-label)
           (find-keymap-binding :key key context)
         (when entry

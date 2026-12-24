@@ -126,6 +126,14 @@
       (:process-sort
        (focus-process-panel state nil)))))
 
+(defun %step-basic-table (state offset)
+  (let* ((tables '(:disks :process :temperature))
+         (index (position (ntop.app.presentation::%screen-basic-table-selection state)
+                          tables :test #'eq)))
+    (setf (gethash :basic-table-selection
+                   (ntop.app.domain:app-state-widget-v-states state))
+          (nth (mod (+ index offset) (length tables)) tables))))
+
 (defun %focus-clicked-process-panel (composition state panel x y)
   (setf (ntop.app.domain:app-state-selected-widget state) :process
         (gethash :screen-selection-id
@@ -152,6 +160,11 @@
                    (or (null (ntop.app.domain:app-state-active-dialog state))
                        (focused-process-panel state))
                    (%clicked-table-value composition :process-panel x y)))
+            (arrow
+              (and marker
+                   (or (null (ntop.app.domain:app-state-active-dialog state))
+                       (focused-process-panel state))
+                   (%clicked-table-value composition :basic-table-arrow x y)))
             (clicked
               (and marker
                    (%clicked-table-value composition :screen-widget x y)))
@@ -162,6 +175,10 @@
         (cond
           (panel
            (%focus-clicked-process-panel composition state panel x y))
+          (arrow
+           (%blur-process-panels state)
+           (%focus-clicked-widget
+            composition state (%step-basic-table state arrow) x y))
           ((and (or (eq marker :basic-mode-widget)
                     (and marker (ntop.app.domain:app-state-basic-mode-p state)))
                 (null (widget-table clicked states)))

@@ -73,7 +73,7 @@
             t))))
       ((and (eq kind :process-terminate)
             (multiple-value-bind (x y pointer-p)
-                (%process-dialog-pointer-coordinates value :kill-choice)
+                (%selection-pointer-coordinates value :kill-choice)
               (when pointer-p
                 (let ((area (%process-dialog-area-at
                              composition :kill-choice x y)))

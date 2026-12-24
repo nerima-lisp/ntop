@@ -36,6 +36,16 @@
                  (%default-sort-session flag "--process_default_sort" column)
                  :process header)))
      :to-be t))
+  (cl-weave:it-each
+      ((("--tree") "PID(p)▲")
+       (("--tree" "--process_default_sort" "cpu%") "CPU%(c)▼")
+       (() "CPU%(c)▼"))
+      "starts ~S with ~A"
+      (arguments header)
+    (cl-weave:expect
+     (not (null (%table-session-find-text
+                 (apply #'%default-sort-session arguments) :process header)))
+     :to-be t))
   (cl-weave:it "reverses the shown default column when it is selected again"
     (let ((session (%default-sort-session "--process_default_sort" "command")))
       (%table-session-press session "n")

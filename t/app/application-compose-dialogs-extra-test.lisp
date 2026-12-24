@@ -64,7 +64,7 @@
              (state (ntop.app.domain:make-app-state :selected-widget :process))
              (states (ntop.app.domain:app-state-widget-v-states state)))
         (multiple-value-bind (x y hit)
-            (ntop.app.application::%process-dialog-pointer-coordinates
+            (ntop.app.application::%selection-pointer-coordinates
              (list :pointer :process-row 2 3) :process-row)
           (cl-weave:expect (list x y hit) :to-equal (list 2 3 t)))
         (dolist (value
@@ -75,7 +75,7 @@
           (cl-weave:expect
            (nth-value
             2
-            (ntop.app.application::%process-dialog-pointer-coordinates
+            (ntop.app.application::%selection-pointer-coordinates
              value :process-row))
            :to-be
            nil))
@@ -195,7 +195,7 @@
       (check
        (ntop.process.domain:process-sort-state-key
         (ntop.app.application::%process-sort-state state config))
-       (ntop.shared.application:application-config-process-sort-column config))
+       :cpu-percent)
       (setf
        (ntop.shared.application:application-config-process-default-memory-value-p
         config)

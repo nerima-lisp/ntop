@@ -57,10 +57,6 @@
         (setf (gethash (background-flag focused) states) t))
       (when panel
         (remhash (background-flag panel) states)))
-    (unless (eq focused panel)
-      (if (and (eq focused :process-sort) (eq panel :process-search))
-          (setf (gethash :process-search-from-sort-p states) t)
-          (remhash :process-search-from-sort-p states)))
     (setf (ntop.app.domain:app-state-active-dialog state) panel)
     state))
 

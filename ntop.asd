@@ -362,6 +362,7 @@
    (:file "t/app/presentation-table-highlight-test")
    (:file "t/app/application-table-sort-test")
    (:file "t/app/application-process-panel-click-test")
+   (:file "t/app/application-process-panel-focus-test")
    (:file "t/app/presentation-screen-composition-test")
    (:file "t/app/presentation-screen-gpu-test")
    (:file "t/app/presentation-screen-layout-test")

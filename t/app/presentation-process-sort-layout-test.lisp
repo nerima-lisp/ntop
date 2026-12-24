@@ -290,8 +290,8 @@
               config)
              (cl-weave:expect
               (ntop.app.domain:app-state-active-dialog search-state)
-              :to-be :process-sort)
+              :to-be nil)
              (cl-weave:expect
               (gethash :process-sort-background-p
                        (ntop.app.domain:app-state-widget-v-states search-state))
-              :to-be nil))))))))
+              :to-be t))))))))
