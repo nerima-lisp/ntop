@@ -45,6 +45,10 @@
        ("a👍🏽b" ((:move-left) (:backspace)) ("ab" 1))
        ("a👍🏽b" ((:move-home) (:move-right 2)) ("a👍🏽b" 3))
        ("🇨🇦x" ((:move-home) (:delete-forward)) ("x" 0))
+       ("ab　cd" ((:delete-previous-word)) ("ab　" 3))
+       ("ab　" ((:delete-previous-word)) ("" 0))
+       ("ab　cd" ((:move-word-left)) ("ab　cd" 3))
+       ("ab　cd" ((:move-home) (:move-word-right)) ("ab　cd" 3))
        ("abc" ((:move-home) (:backspace) (:move-left)) ("abc" 0))
        ("abc" ((:delete-forward) (:move-right)) ("abc" 3)))
       "edits ~S with ~S into ~S"
@@ -106,3 +110,33 @@
     (let ((state (%search-field-after "abcdefghijklmnop" '((:blur)))))
       (cl-weave:expect (%search-field-row state)
                        :to-equal '("abcdefghij" ())))))
+
+(cl-weave:describe "Process search with a very long query"
+  (cl-weave:it-each
+      ((90000 nil)
+       (90001 "Compiled regex exceeds size limit of 10485760 bytes.")
+       (5000000 "Compiled regex exceeds size limit of 10485760 bytes."))
+      "edits and draws ~D characters with the message ~S"
+      (size message)
+    (let* ((state (%search-field-after
+                   (make-string size :initial-element #\d) '()))
+           (application-state
+             (ntop.process.presentation:process-search-field-state-application-state
+              state))
+           (syntax-error
+             (ntop.process.application:process-search-state-syntax-error
+              application-state)))
+      (cl-weave:expect
+       (and syntax-error
+            (ntop.process.domain:process-search-syntax-error-message
+             syntax-error))
+       :to-equal message)
+      (cl-weave:expect
+       (null (ntop.process.application:process-search-state-predicate
+              application-state))
+       :to-be (and message t))
+      (cl-weave:expect (first (%search-field-row state)) :to-equal "ddddddddd")
+      (ntop.process.presentation:transition-process-search-field
+       state :move-left)
+      (cl-weave:expect (second (%search-field-query-and-cursor state))
+                       :to-be (1- size)))))
