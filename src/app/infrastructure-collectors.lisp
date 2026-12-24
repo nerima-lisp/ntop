@@ -53,7 +53,7 @@
 A battery that cannot be read keeps its view, which then reports the failure."
   (if (and (ntop.shared.application:application-config-battery-p config)
            (%battery-absent-p (funcall make-collector clock)))
-      (let ((copy (ntop.shared.application::copy-application-config config)))
+      (let ((copy (ntop.shared.application:copy-application-config config)))
         (setf (ntop.shared.application:application-config-battery-p copy) nil)
         copy)
       config))
