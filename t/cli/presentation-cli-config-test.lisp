@@ -209,7 +209,7 @@
                             (lambda (passed-config collectors passed-clock
                                      renderer
                                      &key on-action on-snapshot
-                                       history-stores)
+                                       history-stores on-terminal-change)
                               (cl-weave:expect passed-config :to-be config)
                               (cl-weave:expect passed-clock :to-be clock)
                               (cl-weave:expect
@@ -226,6 +226,9 @@
                                                :to-be
                                                t)
                               (cl-weave:expect (functionp on-action)
+                                               :to-be
+                                               t)
+                              (cl-weave:expect (functionp on-terminal-change)
                                                :to-be
                                                t)
                               (cl-weave:expect (functionp on-snapshot)

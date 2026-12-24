@@ -79,7 +79,7 @@
 
 (defun run-application-loop
     (state config collection-channel poll-input poll-size render
-           &key poll-signal on-action on-snapshot histories
+           &key poll-signal on-action on-snapshot on-terminal-change histories
              (now (function %monotonic-seconds))
              (wait (lambda (seconds) (sleep seconds))))
   (unless (functionp render)
@@ -101,7 +101,9 @@
           do (when poll-signal
                (let ((terminal-event (funcall poll-signal)))
                  (cond
-                   ((eq terminal-event :resize)
+                   ((member terminal-event '(:resize :resume))
+                    (when on-terminal-change
+                      (funcall on-terminal-change))
                     (setf redraw-p t))
                    ((and (consp terminal-event)
                          (eq (first terminal-event) :terminate))

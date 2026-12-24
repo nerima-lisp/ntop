@@ -35,6 +35,8 @@
              (ntop.app.application:application-composition-on-action composition)
              :on-snapshot
              (ntop.app.application:application-composition-on-snapshot composition)
+             :on-terminal-change
+             (ntop.app.application:application-composition-on-terminal-change composition)
              :history-stores
              (ntop.app.application:application-composition-history-stores composition))
     0))

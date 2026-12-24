@@ -399,7 +399,10 @@
             (%record-snapshot-history composition snapshot))
           (application-composition-on-action composition)
           (lambda (state action)
-            (%compose-application-action composition state action)))
+            (%compose-application-action composition state action))
+          (application-composition-on-terminal-change composition)
+          (lambda ()
+            (setf (application-composition-terminal-renderer composition) nil)))
     composition))
 
 (defun %help-dialog-p (state)

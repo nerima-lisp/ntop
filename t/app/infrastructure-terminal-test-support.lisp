@@ -478,7 +478,9 @@ printf "
                                        :input-stream
                                        input-stream
                                        :output-stream
-                                       output-stream))
+                                       output-stream
+                                       :on-terminal-change
+                                       :terminal-change))
                     (error (condition)
                       (list :error condition))))
      (values result started channel stopped config collectors clock))))

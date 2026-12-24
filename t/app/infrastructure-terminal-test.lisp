@@ -102,7 +102,7 @@
           (%run-terminal-application-with-loop
            (lambda (state received-config collection-channel poll-input
                     poll-size render &key poll-signal histories on-snapshot
-                                      on-action)
+                                      on-action on-terminal-change)
              (setf observed-loop
                    (list state
                          received-config
@@ -112,7 +112,8 @@
                          (multiple-value-list (funcall poll-size state 0))
                          histories
                          on-snapshot
-                         on-action))
+                         on-action
+                         on-terminal-change))
              (setf render-result
                    (funcall render state received-config :snapshot 110 36
                             (quote (:unavailable))))
@@ -135,6 +136,7 @@
                (nth 3 observed-loop)
                (nth 4 observed-loop)
                (nth 5 observed-loop)
+               (nth 9 observed-loop)
                (nth 5 observed-render)
                (nth 6 observed-render)
                render-result
@@ -149,6 +151,7 @@
                  t
                  nil
                  (110 36)
+                 :terminal-change
                  (:unavailable)
                  1700000000
                  :rendered
@@ -191,7 +194,7 @@
         (observations nil)
         (expected-signals
           (list sb-posix:sigint sb-posix:sigterm sb-posix:sighup
-                sb-posix:sigwinch)))
+                sb-posix:sigwinch sb-posix:sigcont)))
     (sb-ext:without-package-locks
       (cl-weave:with-mocked-functions
         (((symbol-function (find-symbol "ENABLE-INTERRUPT" "SB-SYS"))
@@ -242,6 +245,57 @@
              (list nil :resize 0)
              (list sb-posix:sigint (list :terminate sb-posix:sigint)))
             expected-signals)))))))
+  (cl-weave:it "restores terminal settings again after a signal interrupts it"
+    (let ((attempts 0))
+      (with-open-file (stream #P"/dev/null" :direction :input)
+        (cl-weave:with-mocked-functions
+            (((symbol-function 'ntop.app.infrastructure::%try-terminal-settings)
+              (lambda (fd termios)
+                (declare (ignore fd termios))
+                (= 3 (incf attempts)))))
+          (ntop.app.infrastructure::%restore-terminal-settings
+           (cl-tty-kit::%stream-fd stream) :settings)))
+      (cl-weave:expect attempts :to-be 3)))
+  (cl-weave:it "puts raw mode back once after the process resumes"
+    (let ((pty (cl-tty-kit:make-pty :program "/bin/cat"))
+          (signals nil)
+          (observations nil))
+      (unwind-protect
+           (let ((fd (cl-tty-kit:pty-fd pty))
+                 (shell-flags (logior sb-posix:echo sb-posix:icanon)))
+             (flet ((observe (event)
+                      (push (list event
+                                  (logtest shell-flags
+                                           (sb-posix:termios-lflag (sb-posix:tcgetattr fd))))
+                            observations)))
+               (cl-weave:with-mocked-functions
+                   (((symbol-function
+                      'ntop.app.infrastructure::%install-terminal-signal-handlers)
+                     (lambda (session-signals) (setf signals session-signals)))
+                    ((symbol-function
+                      'ntop.app.infrastructure::%restore-default-signal-handlers)
+                     (lambda (session-signals) (declare (ignore session-signals)))))
+                 (ntop.app.infrastructure:call-with-terminal-session
+                  (lambda (poll-terminal-event)
+                    (observe (funcall poll-terminal-event))
+                    (let ((termios (sb-posix:tcgetattr fd)))
+                      (setf (sb-posix:termios-lflag termios)
+                            (logior shell-flags (sb-posix:termios-lflag termios)))
+                      (sb-posix:tcsetattr fd sb-posix:tcsanow termios))
+                    (observe :suspended)
+                    (dolist (counter
+                             (list (ntop.app.infrastructure::%terminal-signals-resume signals)
+                                   (ntop.app.infrastructure::%terminal-signals-resume signals)
+                                   (ntop.app.infrastructure::%terminal-signals-resize signals)))
+                      (cl-concurrent-kit:atomic-counter-incf counter))
+                    (observe (funcall poll-terminal-event))
+                    (observe (funcall poll-terminal-event)))
+                  :output-stream (make-string-output-stream)
+                  :fd fd)))
+             (cl-weave:expect (nreverse observations)
+                              :to-equal
+                              '((nil nil) (:suspended t) (:resume nil) (nil nil))))
+        (cl-tty-kit:close-pty pty))))
   (cl-weave:it "runs its callback in a PTY terminal session"
   (let ((pty (cl-tty-kit:make-pty
                :program
@@ -270,7 +324,7 @@
         (result nil)
         (expected-signals
           (list sb-posix:sigint sb-posix:sigterm sb-posix:sighup
-                sb-posix:sigwinch)))
+                sb-posix:sigwinch sb-posix:sigcont)))
     (unwind-protect
         (progn
           (setf result

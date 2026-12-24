@@ -31,12 +31,14 @@
   selection-active-p
   screen
   terminal-renderer
+  terminal-flags
   screen-columns
   screen-rows
   clickable-areas
   render
   on-snapshot
-  on-action)
+  on-action
+  on-terminal-change)
 (defstruct composition-view
   history-keys
   network-samples

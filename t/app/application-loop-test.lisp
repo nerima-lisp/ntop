@@ -21,7 +21,7 @@
         (lambda (state timeout)
           (declare (ignore state timeout))
           nil))
-       poll-signal on-action on-snapshot histories
+       poll-signal on-action on-snapshot on-terminal-change histories
        (now (lambda () 0d0))
        (wait (lambda (seconds) (declare (ignore seconds)))))
   (ntop.app.application:run-application-loop
@@ -34,6 +34,7 @@
    :poll-signal poll-signal
    :on-action on-action
    :on-snapshot on-snapshot
+   :on-terminal-change on-terminal-change
    :histories histories
    :now now
    :wait wait))
@@ -278,7 +279,9 @@
        :to-equal :signal)
       (cl-weave:expect (nreverse frames) :to-equal '((80 24) (100 40)))))
 
-  (cl-weave:it "redraws after a resize signal without a dimension change"
+  (cl-weave:it-each ((:resize) (:resume))
+      "reports ~S and redraws without a dimension change"
+      (terminal-event)
     (let ((channel (cl-concurrent-kit:make-channel :buffer-size 1))
           (signal-count 0)
           (frames nil))
@@ -295,10 +298,11 @@
         (lambda ()
           (case (incf signal-count)
             (1 nil)
-            (2 :resize)
-            (otherwise '(:terminate :test)))))
+            (2 terminal-event)
+            (otherwise '(:terminate :test))))
+        :on-terminal-change (lambda () (push :changed frames)))
        :to-equal :signal)
-      (cl-weave:expect (nreverse frames) :to-equal '((80 24) (80 24)))))
+      (cl-weave:expect (nreverse frames) :to-equal '((80 24) :changed (80 24)))))
 
   (cl-weave:it "returns :signal for a termination event"
     (let ((channel (cl-concurrent-kit:make-channel :buffer-size 1))

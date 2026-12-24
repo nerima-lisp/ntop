@@ -83,9 +83,9 @@
          (stderr nil)
          (ntop.cli::*application-runner*
           (lambda (config collectors clock render
-                   &key on-action on-snapshot history-stores)
+                   &key on-action on-snapshot history-stores on-terminal-change)
             (declare (ignore collectors clock render on-action
-                             on-snapshot history-stores))
+                             on-snapshot history-stores on-terminal-change))
             (incf calls)
             (setf captured config))))
     (setf stdout
