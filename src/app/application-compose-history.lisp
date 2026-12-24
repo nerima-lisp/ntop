@@ -18,6 +18,7 @@
   latest-snapshot
   frozen-snapshot
   frozen-previous-process-sample
+  shown-unix-time
   previous-disk-sample
   previous-process-sample
   latest-process-sample

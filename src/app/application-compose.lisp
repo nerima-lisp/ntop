@@ -205,6 +205,13 @@
     (let ((screen (cl-tty-kit:make-screen columns rows)))
       (setf (application-composition-screen composition) screen)
       screen))
+(defun %composition-shown-unix-time (composition current-time-unix-seconds)
+  "Return the time process ages are measured to, which stands still while paused."
+  (if (application-composition-paused-p composition)
+      (or (application-composition-shown-unix-time composition)
+          current-time-unix-seconds)
+      (setf (application-composition-shown-unix-time composition)
+            current-time-unix-seconds)))
 (defun %render-application-composition (composition state
                                                     config
                                                     snapshot
@@ -229,6 +236,8 @@
           (if (application-composition-paused-p composition)
               (%composition-current-snapshot composition)
             snapshot))
+         (current-time-unix-seconds
+          (%composition-shown-unix-time composition current-time-unix-seconds))
          (screen (%new-composition-screen composition columns rows))
          (help-active-p (%help-dialog-p state))
          (ntop.app.presentation::*screen-selection-active-p*

@@ -71,7 +71,7 @@
   (ntop.app.application::application-composition-clickable-areas
    (%table-session-composition session)))
 
-(defun %render-table-session (session)
+(defun %render-table-session (session &optional unix-time)
   (with-output-to-string (*standard-output*)
     (let ((composition (%table-session-composition session)))
       (funcall (ntop.app.application:application-composition-render composition)
@@ -80,7 +80,8 @@
                (ntop.app.application::%composition-current-snapshot composition)
                (%table-session-columns session)
                (%table-session-rows session)
-               nil)))
+               nil
+               unix-time)))
   session)
 
 (defun %table-session-collect (session count)

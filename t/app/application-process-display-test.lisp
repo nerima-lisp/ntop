@@ -107,6 +107,21 @@
         (collect 7d0 2048)
         (collect 8d0 2048)
         (cl-weave:expect (%display-session-process-rate session) :to-be t))))
+  (cl-weave:it "stops process ages while updates are frozen"
+    (let ((session (%open-display-session '())))
+      (flet ((row-at (unix-time)
+               (%render-table-session session unix-time)
+               (cl-tty-kit:screen-row-string
+                (%table-session-screen session)
+                (nth-value 1 (%table-session-find-text session :process "aged")))))
+        (%display-session-collect
+         session 5d0
+         (list (%display-process 10 1 "aged" :start-time-unix-seconds 1000)))
+        (let ((shown (row-at 1010)))
+          (%table-session-press session "f")
+          (cl-weave:expect (row-at 1020) :to-equal shown)
+          (%table-session-press session "f")
+          (cl-weave:expect (equal (row-at 1020) shown) :to-be nil)))))
   (cl-weave:it "keeps column positions when a search removes the long names"
     (let ((session (%open-display-session '())))
       (flet ((column ()
