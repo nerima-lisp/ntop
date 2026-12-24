@@ -153,3 +153,33 @@
       route "btm" nil (list :grid section-one :initial-grid section-one)
       :reference)
      :to-be nil))))
+
+(cl-weave:describe
+ "Escape from an expanded widget"
+ (cl-weave:it
+  "observes the hint leaving on the expanded-widget subcase of Escape"
+  (let* ((route
+          (find "key-36" (ntop.e2e::route-catalog)
+                :key (function ntop.e2e::route-id)
+                :test (function string=)))
+         (subcases (ntop.e2e::%route-subcases-expanded route))
+         (subcase (nth 4 subcases))
+         (expanded (ntop.e2e:make-terminal-grid :rows 12 :cols 40))
+         (restored (ntop.e2e:make-terminal-grid :rows 12 :cols 40)))
+    (ntop.e2e.test::criterion-test-write expanded 0 2 "0" "Esc to go back")
+    (ntop.e2e.test::criterion-test-write restored 0 2 "0" "CPU Memory Network")
+    (cl-weave:expect
+     (mapcar (lambda (entry)
+               (list (getf entry :context)
+                     (getf entry :probe)
+                     (getf entry :modal-action)))
+             (nthcdr 4 subcases))
+     :to-equal
+     (list (list "expanded widget" :modal :close)
+           (list "help" :modal :close)))
+    (cl-weave:expect
+     (ntop.e2e::%route-observer-modal-p route subcase expanded restored)
+     :to-be t)
+    (cl-weave:expect
+     (ntop.e2e::%route-observer-modal-p route subcase expanded expanded)
+     :to-be nil))))
