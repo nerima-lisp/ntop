@@ -90,6 +90,20 @@
       (cl-weave:expect (%table-session-index session widget) :to-equal 2)
       (cl-weave:expect
        (%table-session-sorted-p session widget header first-row) :to-be t)))
+  (cl-weave:it-each
+      ((("m") "Mem%(m)▼" "proc39" "proc41")
+       (("n" "n") "Name(n)▼" "proc39" "proc41"))
+      "keeps the Processes sort chosen with ~S after an update"
+      (keys header first-row updated-first-row)
+    (let ((session (%open-table-session :process)))
+      (apply #'%table-session-press session keys)
+      (%table-session-press session "Home")
+      (cl-weave:expect
+       (%table-session-sorted-p session :process header first-row) :to-be t)
+      (%table-session-collect session 42)
+      (cl-weave:expect
+       (%table-session-sorted-p session :process header updated-first-row)
+       :to-be t)))
   (cl-weave:it "follows the selected process when its header sorts the table"
     (let ((session (%open-table-session :process)))
       (%table-session-press session "j" "j")

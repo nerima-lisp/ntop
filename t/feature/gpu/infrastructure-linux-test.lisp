@@ -110,7 +110,30 @@
                                          "NVIDIA Fixture")
                         (cl-weave:expect (getf (third rows) :usage-percent)
                                          :to-be
-                                         88)))))
+                                         88))))
+                   (cl-weave:it
+                    "marks the memory total of AMD and NVIDIA devices as installed capacity"
+                    (let* ((result
+                            (%read-linux-gpu-fixture
+                             "complete"
+                             (lambda () nil)
+                             (lambda ()
+                               (values '((:name "NVIDIA Fixture"
+                                          :usage-percent 88
+                                          :memory-used-bytes 4294967296
+                                          :memory-total-bytes 8589934592
+                                          :temperature-celsius 60))
+                                       nil))))
+                           (devices
+                            (ntop.gpu.infrastructure::%gpu-devices-from-rows
+                             (second result) nil)))
+                      (cl-weave:expect
+                       (mapcar #'ntop.gpu.domain:gpu-device-memory-total-bytes devices)
+                       :to-equal '(8589934592 nil 8589934592))
+                      (cl-weave:expect
+                       (mapcar #'ntop.gpu.domain:gpu-device-memory-total-capacity-p
+                               devices)
+                       :to-equal '(t t t)))))
 
 (defclass gpu-fixture-clock ()
   ())

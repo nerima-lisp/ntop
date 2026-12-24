@@ -114,6 +114,27 @@
       (%table-session-click session widget :select-row 1)
       (cl-weave:expect (%table-session-index session widget) :to-equal 1)))
   (cl-weave:it-each
+      ((:disks) (:process))
+      "focuses ~A and keeps its row when the space below the rows is clicked"
+      (widget)
+    (let ((session (%open-table-session widget :count 3)))
+      (%table-session-press session "j")
+      (%table-session-focus session :memory)
+      (let* ((rows (mapcar #'ntop.ui:clickable-area-rectangle
+                           (%table-session-areas-in session widget :select-row)))
+             (y (1+ (reduce #'max rows :key #'ntop.ui:rectangle-y)))
+             (table (%table-session-widget-rectangle session widget)))
+        (cl-weave:expect (length rows) :to-equal 3)
+        (cl-weave:expect (< y (+ (ntop.ui:rectangle-y table)
+                                 (ntop.ui:rectangle-height table)
+                                 -1))
+                         :to-be t)
+        (%table-session-mouse session "left-button-down"
+                              (1+ (ntop.ui:rectangle-x (first rows))) y))
+      (cl-weave:expect (%table-session-focus-id session)
+                       :to-equal (list widget widget))
+      (cl-weave:expect (%table-session-index session widget) :to-equal 1)))
+  (cl-weave:it-each
       ((:disks) (:temperature) (:process))
       "selects the clicked row of ~A in basic mode"
       (widget)
@@ -158,6 +179,26 @@
       (%table-session-press session "j" "G" "PageDown")
       (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 0)
       (cl-weave:expect (%table-session-focus-id session) :to-equal '(:cpu :cpu))))
+  (cl-weave:it-each
+      ((:cpu) (:cpu-legend) (:disks))
+      "keeps the CPU list row when the wheel turns over ~A while the graph has the focus"
+      (pointer)
+    (let ((session (%open-table-session :cpu-legend)))
+      (%table-session-press session "j" "j")
+      (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 2)
+      (%table-session-focus session :cpu)
+      (let* ((area (first (%table-session-areas-in session :cpu-legend :select-row)))
+             (rectangle
+               (if (eq pointer :cpu-legend)
+                   (ntop.ui:clickable-area-rectangle area)
+                   (%table-session-widget-rectangle session pointer))))
+        (dolist (gesture '("wheel-down" "wheel-up" "wheel-up"))
+          (%table-session-mouse session gesture
+                                (1+ (ntop.ui:rectangle-x rectangle))
+                                (1+ (ntop.ui:rectangle-y rectangle)))
+          (cl-weave:expect (%table-session-index session :cpu-legend)
+                           :to-equal 2)))
+      (cl-weave:expect (%table-session-index session :disks) :to-equal 0)))
   (cl-weave:it "ignores row keys while Disks shows its graph"
     (let ((session (%open-table-session :disks)))
       (%table-session-press session "v" "j")

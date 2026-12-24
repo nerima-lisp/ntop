@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "e2e"))
 
+from btm_reference import require_reference_btm
 from wp15b_measure_support import (
     TerminalGrid,
     infer_layout,
@@ -43,6 +44,25 @@ class LayoutMarkerTests(unittest.TestCase):
 
         self.assertIsNone(layout_marker_row(grid, "default"))
         self.assertIsNone(infer_layout(grid)[0])
+
+
+class ReferenceBtmTests(unittest.TestCase):
+    def _btm(self, output, exit_code=0):
+        program = f"import sys; print({output!r}); sys.exit({exit_code})"
+        return [sys.executable, "-c", program]
+
+    def test_the_reference_version_is_accepted(self):
+        self.assertEqual(require_reference_btm(self._btm("bottom 0.15.0")), "bottom 0.15.0")
+
+    def test_any_other_version_is_refused(self):
+        for output in ("bottom 0.14.9", "bottom 0.15.1", "bottom 0.15.0-nightly", ""):
+            with self.subTest(output=output):
+                with self.assertRaisesRegex(ValueError, "Expected 'bottom 0.15.0'"):
+                    require_reference_btm(self._btm(output))
+
+    def test_a_failing_btm_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "Expected 'bottom 0.15.0'"):
+            require_reference_btm(self._btm("bottom 0.15.0", exit_code=1))
 
 
 if __name__ == "__main__":

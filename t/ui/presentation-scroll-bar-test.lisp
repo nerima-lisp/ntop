@@ -78,6 +78,29 @@
                               (%scroll-bar-process-rows 6))))
       (cl-weave:expect (%scroll-bar-right-column temperature 39 2 4) :to-equal "▲█▼")
       (cl-weave:expect (%scroll-bar-right-column process 79 2 4) :to-equal "▲█▼")))
+  (cl-weave:it-each
+      ((:disks) (:temperature) (:process))
+      "draws the bar beside the ~A rows in basic mode only when they overflow"
+      (widget)
+    (flet ((bar (count)
+             (let* ((session (%open-table-session widget :basic-p t :count count))
+                    (rows (mapcar #'ntop.ui:clickable-area-rectangle
+                                  (%table-session-areas-in session widget
+                                                           :select-row)))
+                    (tops (mapcar #'ntop.ui:rectangle-y rows)))
+               (%scroll-bar-right-column
+                (%table-session-screen session)
+                (+ (ntop.ui:rectangle-x (first rows))
+                   (ntop.ui:rectangle-width (first rows))
+                   -1)
+                (reduce #'min tops)
+                (reduce #'max tops)))))
+      (let ((overflowing (bar 40)))
+        (cl-weave:expect (char overflowing 0) :to-equal #\▲)
+        (cl-weave:expect (char overflowing 1) :to-equal #\█)
+        (cl-weave:expect (char overflowing (1- (length overflowing)))
+                         :to-equal #\▼))
+      (cl-weave:expect (string-trim " " (bar 3)) :to-equal "")))
   (cl-weave:it "draws the CPU list bar in the text color, not the row color"
     (let* ((sample (getf (%f1-cpu-fixture-series) :sample))
            (config (ntop.shared.application:make-application-config))

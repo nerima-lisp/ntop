@@ -36,6 +36,29 @@
       (%table-session-press session "e" key)
       (cl-weave:expect (%table-session-highlighted-p session :process "proc00")
                        :to-be t)))
+  (cl-weave:it "highlights only the selected battery tab with and without the focus"
+    (let ((session (%open-table-session :temperature)))
+      (setf (gethash :temperature (%table-session-states session)) :battery
+            (gethash :battery (%table-session-states session))
+            (ntop.ui:make-table-state :selected-index 1))
+      (funcall (ntop.app.application:application-composition-on-snapshot
+                (%table-session-composition session))
+               (ntop.app.domain:make-collection-snapshot
+                :sampled-at 4d0
+                :battery-sample
+                (%battery-test-sample
+                 (list (%battery-test-device) (%battery-test-device)))))
+      (dolist (focus '(:temperature :disks :process))
+        (%table-session-focus session focus)
+        (loop for (text highlighted-p) in '(("Battery 0" nil) ("Battery 1" t)
+                                            ("Rate" nil) ("State" nil)
+                                            ("Health" nil))
+              do (cl-weave:expect
+                  (not (null (%table-session-find-text session :temperature text)))
+                  :to-be t)
+                 (cl-weave:expect
+                  (%table-session-highlighted-p session :temperature text)
+                  :to-be highlighted-p)))))
   (cl-weave:it "keeps the basic Disks and Temperatures rows highlighted"
     (loop for (widget text) in '((:disks "disk00") (:temperature "sensor00"))
           do (cl-weave:expect
