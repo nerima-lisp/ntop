@@ -334,3 +334,53 @@
                                          :to-equal
                                          '(:unavailable :read-failed))
                         (cl-weave:expect *gpu-device-read-count* :to-be 1)))))
+
+(defun %linux-suspended-amd-gpu-files (power-state)
+  (loop for (name text) in `(("drm/card0/dev" "226:0") ("product_name" "Sleepy")
+                             ("gpu_busy_percent" "41") ("mem_info_vram_used" "1024")
+                             ("mem_info_vram_total" "2048")
+                             ("hwmon/hwmon0/temp1_input" "57000")
+                             ("power_state" ,power-state))
+        collect (list (format nil "sys/module/amdgpu/drivers/pci:amdgpu/0000:03:00.0/~A"
+                              name)
+                      text)))
+
+(cl-weave:describe
+ "Linux suspended AMD GPU"
+ (cl-weave:it-each
+  (("D3cold" nil (nil nil nil nil))
+   ("D0" t (41 1024 2048 57000)))
+  "keeps the row of a GPU in ~A and reads its counters only when awake"
+  (power-state counters-read-p expected)
+  (%call-with-file-tree
+   (%linux-suspended-amd-gpu-files power-state)
+   (lambda (root)
+     (let ((opened nil)
+           (gpus nil)
+           (read-text #'ntop.platform.linux::linux-sysfs-read-text))
+       (cl-weave:with-mocked-functions
+         (((symbol-function 'ntop.platform.linux::linux-sysfs-read-text)
+           (lambda (path)
+             (push path opened)
+             (funcall read-text path))))
+         (ntop.platform.linux:with-linux-root root
+           (ntop.platform.linux:read-linux-amd-gpus
+            (lambda (value) (setf gpus value))
+            (lambda (reason) (setf gpus reason)))))
+       (cl-weave:expect
+        (mapcar (lambda (gpu)
+                  (list (getf gpu :name)
+                        (getf gpu :usage-percent)
+                        (getf gpu :vram-used-bytes)
+                        (getf gpu :vram-total-bytes)
+                        (getf gpu :temperature-millidegrees)))
+                gpus)
+        :to-equal
+        (list (cons "Sleepy" expected)))
+       (cl-weave:expect
+        (not (null (find-if (lambda (path)
+                              (or (search "gpu_busy_percent" path)
+                                  (search "mem_info_vram" path)
+                                  (search "_input" path)))
+                            opened)))
+        :to-be counters-read-p))))))

@@ -245,7 +245,7 @@
 (defun linux-device-suspended-p (directory)
   "True when the device behind DIRECTORY is powered down and a sensor read would wake it."
   (multiple-value-bind (state reason)
-      (linux-sysfs-read-text (format nil "~A/device/power_state" directory))
+      (linux-sysfs-read-text (format nil "~A/power_state" directory))
     (not (or reason (member state '("D0" "unknown") :test #'string=)))))
 
 (defun linux-temperature-source-millidegrees (source)
@@ -258,7 +258,7 @@
                  (stringp directory)
                  (stringp filename)))
        (values nil :invalid-data))
-      ((and (eq kind :hwmon) (linux-device-suspended-p directory))
+      ((and (eq kind :hwmon) (linux-device-suspended-p (format nil "~A/device" directory)))
        (values nil :device-suspended))
       (t (linux-sysfs-required-integer (format nil "~A/~A" directory filename))))))
 
@@ -405,21 +405,22 @@
                        (linux-sysfs-optional-text
                         (format nil "~A/product_name" directory))
                        card))))
-           (dolist
-               (field
-                '(("gpu_busy_percent" :usage-percent)
-                  ("mem_info_vram_used" :vram-used-bytes)
-                  ("mem_info_vram_total" :vram-total-bytes)))
-             (destructuring-bind (filename key) field
-               (let ((value
-                      (linux-sysfs-optional-integer
-                       (format nil "~A/~A" directory filename))))
-                 (when value
-                   (setf record (append record (list key value)))))))
-           (let ((temperature (linux-amd-gpu-temperature directory)))
-             (when temperature
-               (setf record (append record
-                                    (list :temperature-millidegrees temperature)))))
+           (unless (linux-device-suspended-p directory)
+             (dolist
+                 (field
+                  '(("gpu_busy_percent" :usage-percent)
+                    ("mem_info_vram_used" :vram-used-bytes)
+                    ("mem_info_vram_total" :vram-total-bytes)))
+               (destructuring-bind (filename key) field
+                 (let ((value
+                        (linux-sysfs-optional-integer
+                         (format nil "~A/~A" directory filename))))
+                   (when value
+                     (setf record (append record (list key value)))))))
+             (let ((temperature (linux-amd-gpu-temperature directory)))
+               (when temperature
+                 (setf record (append record
+                                      (list :temperature-millidegrees temperature))))))
            (values record nil)))))))
 
 (defun read-linux-amd-gpus (on-value on-unavailable)
