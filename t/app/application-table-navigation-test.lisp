@@ -174,6 +174,37 @@
       (%table-session-press session "k")
       (cl-weave:expect (%table-session-index session widget)
                        :to-equal (1- last-index))))
+  (cl-weave:it-each
+      ((:cpu-legend 80) (:cpu-legend 180) (:disks 80) (:temperature 80)
+       (:process 80))
+      "selects the clicked ~A row from its side borders at ~A columns as btm does"
+      (widget columns)
+    (dolist (side '(:left :right))
+      (let* ((session (%open-table-session widget :columns columns :rows 24))
+             (outer (%table-session-widget-rectangle session widget))
+             (row (second (sort (mapcar (lambda (area)
+                                          (ntop.ui:rectangle-y
+                                           (ntop.ui:clickable-area-rectangle area)))
+                                        (%table-session-areas-in
+                                         session widget :select-row))
+                                #'<))))
+        (%table-session-mouse
+         session "left-button-down"
+         (+ (ntop.ui:rectangle-x outer)
+            (if (eq side :left) 0 (1- (ntop.ui:rectangle-width outer))))
+         row)
+        (cl-weave:expect (%table-session-index session widget) :to-equal 1))))
+  (cl-weave:it "keeps the focus on the expanded CPU graph clicked beside its list"
+    (let ((session (%open-table-session :cpu :columns 80 :rows 24)))
+      (%table-session-press session "e")
+      (let ((row (ntop.ui:clickable-area-rectangle
+                  (find 1 (%table-session-areas-in session :cpu :select-row)
+                        :key #'ntop.ui:clickable-area-value))))
+        (%table-session-mouse session "left-button-down"
+                              (1- (ntop.ui:rectangle-x row))
+                              (ntop.ui:rectangle-y row)))
+      (cl-weave:expect (%table-session-focus-id session) :to-equal '(:cpu :cpu))
+      (cl-weave:expect (%table-session-index session :cpu-legend) :to-equal 0)))
   (cl-weave:it "leaves the CPU list alone while its graph has the focus"
     (let ((session (%open-table-session :cpu)))
       (%table-session-press session "j" "G" "PageDown")
