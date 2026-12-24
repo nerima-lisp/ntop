@@ -210,3 +210,13 @@
       (cl-weave:expect (completed-p expanded expanded) :to-be nil)
       (cl-weave:expect (completed-p expanded blank) :to-be nil)
       (cl-weave:expect (completed-p dashboard dashboard) :to-be nil)))))
+
+(cl-weave:describe
+ "process readiness with a partly drawn header"
+ (cl-weave:it
+  "reads names up to the frame when no heading follows Name(n)"
+  (multiple-value-bind (ready-p observed-heading)
+      (ntop.e2e::%route-process-widget-ready-p
+       (criterion-test-grid 12 50 "1234 sshd" "1;38;5;2;49" "PID Name(n)"))
+    (cl-weave:expect ready-p :to-be t)
+    (cl-weave:expect observed-heading :to-equal "Name(n)"))))
