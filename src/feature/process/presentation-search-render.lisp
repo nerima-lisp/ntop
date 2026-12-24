@@ -73,89 +73,65 @@
        theme
        :text))))
 
+(defun %process-search-error-range (state query)
+  "Return the start and end of the invalid part of QUERY, or -1 for both."
+  (let ((error
+          (ntop.process.application:process-search-state-syntax-error
+           (process-search-field-state-application-state state))))
+    (if error
+        (values
+         (min (length query)
+              (ntop.process.domain:process-search-syntax-error-start-offset
+               error))
+         (min (length query)
+              (ntop.process.domain:process-search-syntax-error-end-offset
+               error)))
+        (values -1 -1))))
+
+(defun %process-search-write-prefix (target x y prefix state theme)
+  (when (plusp (length prefix))
+    (cl-tty-kit:screen-write-string
+     target x y prefix
+     :style (ntop.ui:presentation-theme-style
+             theme
+             (if (process-search-field-state-focused-p state)
+                 :table-header
+                 :text)))))
+
+(defun %process-search-write-characters
+    (target x y query start end state theme)
+  "Write QUERY from START below END, marking the cursor and the invalid part."
+  (multiple-value-bind (error-start error-end)
+      (%process-search-error-range state query)
+    (loop for index from start below end
+          for character = (char query index)
+          do (cl-tty-kit:screen-write-string
+              target x y (string character)
+              :style (%process-search-query-style
+                      state theme error-start error-end index))
+             (incf x (cl-tty-kit:char-width character)))))
+
 (defun %process-search-write-query (target x y width state theme)
   (let* ((query (%process-search-query state))
-         (error
-          (ntop.process.application:process-search-state-syntax-error
-           (process-search-field-state-application-state state)))
          (cursor (process-search-field-state-cursor-index state))
-         (error-start
-          (if error
-              (min (length query)
-                   (ntop.process.domain:process-search-syntax-error-start-offset
-                    error))
-            -1))
-         (error-end
-          (if error
-              (min (length query)
-                   (ntop.process.domain:process-search-syntax-error-end-offset
-                    error))
-            -1))
          (prefix
-          (cond
-            ((>= width 4) "> ")
-            ((>= width 3) ">")
-            (t "")))
+           (cond
+             ((>= width 4) "> ")
+             ((>= width 3) ">")
+             (t "")))
          (query-x (+ x (length prefix)))
          (available-width (max 0 (- width 2 (length prefix)))))
-    (when
-      (plusp (length prefix))
-      (cl-tty-kit:screen-write-string target
-                                      x
-                                      y
-                                      prefix
-                                      :style
-                                      (ntop.ui:presentation-theme-style
-                                        theme
-                                        (if (process-search-field-state-focused-p
-                                             state) :table-header
-                                          :text))))
-    (multiple-value-bind
-      (start end used)
-      (%process-search-visible-range query cursor available-width)
-      (loop
-        for
-        index
-        from
-        start
-        below
-        end
-        for
-        character
-        =
-        (char query index)
-        for
-        character-width
-        =
-        (cl-tty-kit:char-width character)
-        for
-        style
-        =
-        (%process-search-query-style state
-                                     theme
-                                     error-start
-                                     error-end
-                                     index)
-        do
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        (string character)
-                                        :style
-                                        style)
-        (incf query-x character-width))
-      (when
-        (and (process-search-field-state-focused-p state)
-             (= cursor (length query))
-             (< used available-width))
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        " "
-                                        :style
-                                        (ntop.ui:presentation-theme-style
-                                          theme
-                                          :selected-text))))))
+    (%process-search-write-prefix target x y prefix state theme)
+    (multiple-value-bind (start end used)
+        (%process-search-visible-range query cursor available-width)
+      (%process-search-write-characters
+       target query-x y query start end state theme)
+      (when (and (process-search-field-state-focused-p state)
+                 (= cursor (length query))
+                 (< used available-width))
+        (cl-tty-kit:screen-write-string
+         target (+ query-x used) y " "
+         :style (ntop.ui:presentation-theme-style theme :selected-text))))))
 
 (defun %process-search-write-options (target x y width state theme)
   (loop
