@@ -41,7 +41,8 @@
    #:table-column-layout #:table-column-layout-id #:table-column-layout-x
    #:table-column-layout-width #:measure-table-text #:truncate-table-text #:compute-table-layout
    #:compose-display-text
-   #:next-text-cursor #:previous-text-cursor #:grapheme-cell-text
+   #:next-text-cursor #:previous-text-cursor #:previous-word-cursor
+   #:next-word-cursor #:grapheme-cell-text
    #:chart-text-width #:chart-truncate-text #:draw-table-background
    #:cpu-legend-region
    #:cpu-legend-label #:draw-table-text #:table-config #:make-table-config #:table-config-columns
