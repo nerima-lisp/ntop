@@ -321,6 +321,7 @@
            (ntop.app.application::process-panel-open-p state :process-search))
          (sort-p
            (ntop.app.application::process-panel-open-p state :process-sort))
+         (mode (%screen-layout-mode state config))
          (placement
            (and (or search-p sort-p)
                 (cdr (assoc :process
@@ -328,10 +329,12 @@
                              0
                              (%screen-layout-placements
                               columns rows state
-                              (%screen-layout-mode state config)
+                              mode
                               snapshot config))
                             :test #'eq)))))
-    (when placement
+    (when (and placement
+               (or (not (eq mode :default))
+                   (%screen-widget-fits-p placement)))
       (multiple-value-bind (body search-rectangle)
           (if search-p
               (%screen-process-search-layout placement config)

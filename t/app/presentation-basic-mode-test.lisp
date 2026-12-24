@@ -99,6 +99,20 @@
       (cl-weave:expect (%basic-session-row session 2) :to-equal "")
       (cl-weave:expect (char (%basic-session-row session 3) 0) :to-equal #\┌)
       (cl-weave:expect (char (%basic-session-row session 5) 0) :to-equal #\└)))
+  (cl-weave:it-each
+   ((10 3) (10 2) (30 3))
+   "leaves a ~Ax~A screen blank while the search is open as btm 0.15.0 does"
+   (columns rows)
+   (let ((session (%table-session-press
+                   (%open-table-session :process :columns columns :rows rows) "/")))
+     (cl-weave:expect
+      (loop for row below rows collect (%basic-session-row session row))
+      :to-equal (make-list rows :initial-element ""))))
+  (cl-weave:it "keeps the search of a two-row process table"
+    (let ((session (%table-session-press
+                    (%open-table-session :process :columns 20 :rows 6) "/")))
+      (cl-weave:expect (char (%basic-session-row session 3) 0) :to-equal #\┌)
+      (cl-weave:expect (char (%basic-session-row session 5) 0) :to-equal #\└)))
   (cl-weave:it "keeps the title of a process table that has one row left"
     (let ((session (%table-session-press
                     (%open-table-session :process :columns 40 :rows 12) "/")))
