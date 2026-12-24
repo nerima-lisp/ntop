@@ -375,3 +375,44 @@
         (cl-weave:expect
          (funcall ntop.process.infrastructure::*linux-process-owner-reader* 99)
          :to-be-null)))))
+
+(cl-weave:describe "Order of the processes in a sample"
+  (cl-weave:it-each ((:descending) (:ascending))
+      "keeps rows of equal value in PID order, flat and in a tree, when ~A"
+      (order)
+    (let ((collector
+            (make-instance
+             '%f8a-process-test-collector
+             :clock (make-instance '%f8a-process-test-clock :outcome '(:time 1d0))
+             :config (ntop.shared.application:make-application-config)
+             :outcome
+             (list :value
+                   (loop for pid in '(40 1 30 20)
+                         collect (ntop.process.domain:make-process-record
+                                  :pid pid :ppid (if (= pid 1) 0 1) :name "same"
+                                  :resident-memory-bytes 0))
+                   nil)))
+          (sort-state
+            (ntop.process.domain:make-process-sort-state :key :memory :order order))
+          (rows nil))
+      (ntop.shared.application:collect-process-sample
+       collector
+       (lambda (sample)
+         (setf rows
+               (loop for record in (ntop.process.domain:process-sample-processes sample)
+                     collect (ntop.process.domain:process-row-from-samples
+                              nil sample (ntop.process.domain:process-record-pid record)
+                              :memory-total-bytes 1))))
+       (lambda (reason) (error "The sample failed: ~S" reason)))
+      (cl-weave:expect
+       (mapcar #'ntop.process.domain:process-row-pid
+               (ntop.process.domain:sort-process-domain-rows rows sort-state))
+       :to-equal '(1 20 30 40))
+      (cl-weave:expect
+       (mapcar (lambda (entry)
+                 (ntop.process.domain:process-row-pid
+                  (ntop.process.domain::process-tree-entry-row entry)))
+               (ntop.process.domain:process-tree-visible-rows
+                (ntop.process.domain:build-process-tree rows sort-state)
+                (ntop.process.domain:make-process-tree-state)))
+       :to-equal '(1 20 30 40)))))
