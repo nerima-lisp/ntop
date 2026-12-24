@@ -131,4 +131,16 @@
       (cl-weave:expect (not (null (search "GPU utilization (%)" rendered)))
                        :to-be t)
       (cl-weave:expect (not (null (search "GPU memory (%)" rendered)))
-                       :to-be nil))))
+                       :to-be nil)))
+  (cl-weave:it-each
+      ((:not-present 1 "N") (:not-present 5 "No GP") (:not-present 6 "No GPU")
+       (:unsupported 2 "N/"))
+      "cuts the ~S text to ~A columns"
+      (reason width expected)
+    (let ((screen (cl-tty-kit:make-screen width 1)))
+      (ntop.ui:draw-widget
+       :gpu screen (ntop.ui:make-rectangle :x 0 :y 0 :width width :height 1)
+       nil (ntop.shared.application:make-application-config)
+       (list :unavailability-reason reason))
+      (cl-weave:expect
+       (cl-tty-kit:screen-row-string screen 0) :to-equal expected))))
