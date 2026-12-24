@@ -76,13 +76,13 @@
   (cl-weave:expect (ntop.battery.presentation::%battery-charge-color-role charge)
                    :to-be expected))
  (cl-weave:it-each
-  ((14.4 "14.40W") (-0.5 "-0.50W") (nil "N/A"))
+  ((14.4 "14.40W") (0.125 "0.12W") (-0.5 "-0.50W") (nil "N/A"))
   "formats rate ~A"
   (watts expected)
   (cl-weave:expect (ntop.battery.presentation::%battery-rate-text watts)
                    :to-equal expected))
  (cl-weave:it-each
-  ((82.346 "82.35%") (100 "100.00%") (nil "N/A"))
+  ((82.346 "82.35%") (99.625 "99.62%") (100 "100.00%") (nil "N/A"))
   "formats health ~A"
   (health expected)
   (cl-weave:expect (ntop.battery.presentation::%battery-health-text health)

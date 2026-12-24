@@ -178,11 +178,18 @@
   (format-rule-value key :sources))
 
 (defun format-fixed (value precision &optional width)
-  (if (zerop precision)
-      (if width
-          (format nil "~vD" width (round value))
-          (format nil "~D" (round value)))
-      (format nil "~v,vF" width precision (float value 1d0))))
+  "Round the exact double value of VALUE half to even, as Rust's {:.N} does."
+  (let* ((number (float value 1d0))
+         (scaled (round (* (rational number) (expt 10 precision))))
+         (digits (format nil "~v,'0D" (1+ precision) (abs scaled)))
+         (point (- (length digits) precision)))
+    (format nil "~v@A"
+            (or width 0)
+            (concatenate 'string
+                         (if (minusp number) "-" "")
+                         (subseq digits 0 point)
+                         (if (zerop precision) "" ".")
+                         (subseq digits point)))))
 
 (defun format-prefix-entry (prefix-rule value)
   (loop with selected = (first (format-rule-value prefix-rule :prefixes))

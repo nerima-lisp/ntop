@@ -337,13 +337,13 @@
     (let* ((config (ntop.shared.application:make-application-config))
            (rows (ntop.cpu.presentation::%cpu-legend-rows nil config 5))
            (partial
-             (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0 :load-average-1 1.25d0))
+             (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0 :load-average-1 1.125d0))
            (partial-rows
              (ntop.cpu.presentation::%cpu-legend-rows partial config 5)))
       (cl-weave:expect (ntop.cpu.presentation::%cpu-title nil)
                        :to-equal " CPU ─ No data ")
       (cl-weave:expect (ntop.cpu.presentation::%cpu-title partial)
-                       :to-equal " CPU ─ 1.25 N/A N/A ")
+                       :to-equal " CPU ─ 1.12 N/A N/A ")
       (cl-weave:expect (getf (second rows) :usage) :to-equal "No data")
       (cl-weave:expect (getf (second partial-rows) :usage) :to-equal "N/A")
       (cl-weave:expect (ntop.cpu.presentation::%cpu-usage-text nil)
