@@ -118,6 +118,8 @@ Long options accept both hyphenated and underscore spellings. Options marked wit
 
 Duration values accept an integer with or without a unit. A value without a unit is milliseconds. Units include =ns=, =us=, =ms=, =s=, =m=, =h=, =d=, =w=, =M= for months, and =y=. From seconds up, full singular and plural names such as =minute= and =minutes= are also accepted. Units are case-sensitive. The longest accepted duration is 18446744073709551615 milliseconds. Examples are =700ms=, =15s=, and =1m=. Value options use these forms and choices:
 
+Keep =--retention= at 2 days or less. By estimate, 3 days or more can exhaust the 1 GB heap and end ntop while it runs; see D53 in [[file:differences.org][Differences from btm]].
+
 | Option                                                          | Value                                                                                                                                 |
 |-----------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------|
 | =--default-time-value=, =--rate=, =--retention=, =--time-delta= | Duration                                                                                                                              |
