@@ -27,7 +27,11 @@
     (ntop.process.presentation::transition-process-search-field state
                                                                 :insert-text
                                                                 "worker")
-    (ntop.ui:draw-widget :process-search screen rectangle state config nil)
+    (let ((ntop.process.presentation::*process-search-option-labels*
+            (mapcar (lambda (label option) (cons label (rest option)))
+                    '("Case(F1)" "Whole(F2)" "Regex(F3)")
+                    ntop.process.presentation::*process-search-option-labels*)))
+      (ntop.ui:draw-widget :process-search screen rectangle state config nil))
     (values screen (%f8b-process-search-screen-lines screen))))
 
 (cl-weave:describe

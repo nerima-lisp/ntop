@@ -1,9 +1,12 @@
 (in-package #:ntop.process.presentation)
 
 (defparameter *process-search-option-labels*
-  '(("Case" process-search-field-state-case-sensitive-p)
-    ("Whole" process-search-field-state-whole-word-p)
-    ("Regex" process-search-field-state-regex-p)))
+  '((#+darwin "Case(F1)" #-darwin "Case(Alt+C)"
+     process-search-field-state-case-sensitive-p)
+    (#+darwin "Whole(F2)" #-darwin "Whole(Alt+W)"
+     process-search-field-state-whole-word-p)
+    (#+darwin "Regex(F3)" #-darwin "Regex(Alt+R)"
+     process-search-field-state-regex-p)))
 
 (defun %process-search-visible-range (query cursor width)
   (let* ((length (length query))

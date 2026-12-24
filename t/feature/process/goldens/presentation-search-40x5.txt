@@ -1,5 +1,5 @@
 ┌──────────────────────── Esc to close ┐
 │> worker                              │
 │                                      │
-│Case  Whole  Regex                    │
+│Case(F1)  Whole(F2)  Regex(F3)        │
 └──────────────────────────────────────┘
