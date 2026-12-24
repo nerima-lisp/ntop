@@ -133,7 +133,7 @@
         #+darwin "Case(F1)  Whole(F2)  Regex(F3)"
         #-darwin "Case(Alt+C)  Whole(Alt+W)  Regex(Alt+R)")))
   (cl-weave:it
-    "renders nonzero syntax spans and focused cursor styles"
+    "writes an invalid term in the text color and styles the focused cursor"
     (let* ((config
             (ntop.shared.application:make-application-config :theme
                                                              :default))
@@ -171,11 +171,12 @@
                            config
                            nil)
       (cl-weave:expect
-        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 9 1))
+        (loop for x from 3 below 14
+              collect (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen x 1)))
         :to-equal
-        invalid-style)
+        (make-list 11 :initial-element text-style))
       (cl-weave:expect
-        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 13 1))
+        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 2))
         :to-equal
         invalid-style)
       (cl-weave:expect
