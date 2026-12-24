@@ -99,6 +99,8 @@
        t)
       ((%table-row-navigation-action composition state action)
        t)
+      ((%battery-tab-action composition state action)
+       t)
       ((%table-sort-key-action state config action)
        t)
       ((and (null active) (eq (focused-table state config) :process)

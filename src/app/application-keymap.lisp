@@ -88,6 +88,9 @@
                                            (symbol-name widget)))))
                     (and widget-name
                          (ends-with-p widget-name "-graph"))))))
+        ((string= name "temperatures")
+         (and (normal-context-p)
+              (member widget (list :temperature :battery) :test (function eq))))
         ((string= name "search cursor") search-p)
         ((string= name "process table")
          (and (normal-context-p)

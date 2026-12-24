@@ -11,6 +11,7 @@
               (shown-process-display state config)))
         :process-tree)
        (table)
+       ((battery-focused-p state config) :battery)
        (t (ntop.app.domain:app-state-selected-widget state)))
      :active-dialog active-dialog
      :basic-mode-p (ntop.app.domain:app-state-basic-mode-p state)

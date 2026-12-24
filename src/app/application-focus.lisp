@@ -12,15 +12,26 @@
        (unless (member view '(:temperature-graph :battery) :test #'eq)
          :temperature)))))
 
+(defun basic-layout-p (state config)
+  (or (ntop.app.domain:app-state-basic-mode-p state)
+      (ntop.shared.application:application-config-basic-p config)))
+
+(defun battery-focused-p (state config)
+  "Return true when the battery view takes the keys."
+  (if (basic-layout-p state config)
+      (eq (ntop.app.presentation::%screen-basic-focus state) :battery)
+      (and (eq (ntop.app.domain:app-state-selected-widget state) :temperature)
+           (eq (gethash :temperature
+                        (ntop.app.domain:app-state-widget-v-states state))
+               :battery))))
+
 (defun focused-table (state config)
-  (let* ((states (ntop.app.domain:app-state-widget-v-states state))
-         (selected (ntop.app.domain:app-state-selected-widget state))
-         (basic-p
-           (or (ntop.app.domain:app-state-basic-mode-p state)
-               (ntop.shared.application:application-config-basic-p config))))
+  (let ((states (ntop.app.domain:app-state-widget-v-states state))
+        (selected (ntop.app.domain:app-state-selected-widget state)))
     (widget-table
      (cond
-       (basic-p (ntop.app.presentation::%screen-basic-focus state))
+       ((basic-layout-p state config)
+        (ntop.app.presentation::%screen-basic-focus state))
        ((and (eq selected :cpu)
              (eq (gethash :screen-selection-id states) :cpu-legend))
         :cpu-legend)
@@ -32,7 +43,8 @@
     (:process :process)
     (:cpu-legend :cpu)
     (:disk :disk-table)
-    (:temperature :temperature-table)))
+    (:temperature :temperature-table)
+    (:battery :battery)))
 
 (defparameter *process-panels*
   '((:process-search . :process-search-background-p)

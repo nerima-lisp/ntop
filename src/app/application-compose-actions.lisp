@@ -74,7 +74,7 @@
 
 (defun %screen-pointer-coordinates (value)
   (dolist (marker '(:widget :process-row :table-cell :cpu-series
-                    :basic-mode-widget :sort-choice)
+                    :basic-mode-widget :sort-choice :battery-tab)
                   (values nil nil nil))
     (multiple-value-bind (x y pointer-p)
         (%selection-pointer-coordinates value marker)
@@ -115,6 +115,8 @@
          (row (and idle-p (%clicked-table-row composition x y)))
          (column
            (and idle-p (%clicked-table-value composition :sort-column x y)))
+         (battery
+           (and idle-p (%clicked-table-value composition :battery-tab x y)))
          (focus
            (cond
              ((and (eq clicked :cpu) (integerp row)) :cpu-legend)
@@ -128,6 +130,8 @@
                (not (%toggle-clicked-process-branch
                      state (application-composition-config composition) table row)))
       (%select-table-row state table row))
+    (when battery
+      (%select-table-row state :battery battery))
     (when (and table column)
       (%sort-table-by-column
        state (application-composition-config composition) table column))

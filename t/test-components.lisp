@@ -169,6 +169,7 @@
  (:file "t/app/application-table-test-support")
  (:file "t/app/application-table-navigation-test")
  (:file "t/app/presentation-table-highlight-test")
+ (:file "t/app/application-battery-tabs-test")
  (:file "t/app/application-frozen-dialog-test")
  (:file "t/app/application-table-sort-test")
  (:file "t/app/application-process-panel-click-test")

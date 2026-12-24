@@ -103,3 +103,36 @@
                     state table (min current (max 0 (1- row-count))))))
             (%move-table-state table-state movement row-count viewport-height)
             t))))))
+
+(defun %battery-count (composition)
+  (let* ((snapshot (%composition-current-snapshot composition))
+         (sample
+           (and snapshot
+                (ntop.app.domain:collection-snapshot-battery-sample snapshot))))
+    (if sample
+        (length (ntop.battery.domain:battery-sample-devices sample))
+        0)))
+
+(defun %battery-tab-action (composition state action)
+  "Show the battery beside the shown one. Return true when ACTION asks for it."
+  (let ((offset
+          (and (eq (ntop.app.domain:app-action-kind action) :select)
+               (cdr (assoc (ntop.app.domain:app-action-value action)
+                           '(((:battery-tab :left) . -1)
+                             ((:battery-tab :right) . 1))
+                           :test #'equal)))))
+    (when offset
+      (let ((last-index (1- (%battery-count composition)))
+            (stored (gethash :battery
+                             (ntop.app.domain:app-state-widget-v-states state))))
+        (when (and (plusp last-index)
+                   (null (ntop.app.domain:app-state-active-dialog state))
+                   (battery-focused-p
+                    state (application-composition-config composition)))
+          (let ((current (if (typep stored 'ntop.ui:table-state)
+                             (ntop.ui:table-state-selected-index stored)
+                             0)))
+            (%select-table-row
+             state :battery
+             (max 0 (min last-index (+ (min current last-index) offset)))))))
+      t)))
