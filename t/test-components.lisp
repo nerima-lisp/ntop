@@ -52,6 +52,7 @@
  (:file "t/feature/network/domain-units-test")
  (:file "t/feature/network/infrastructure-linux-test")
  (:file "t/feature/network/presentation-test")
+ (:file "t/feature/network/presentation-pending-test")
  (:file "t/feature/network/presentation-rates-test")
  (:file "t/feature/process/domain-search-protocol-test")
  (:file "t/feature/process/domain-query-test")
