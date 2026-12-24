@@ -335,12 +335,14 @@ each cell the hint covers."
   (target state config snapshot columns rows unavailability-reasons
    &optional series-by-widget current-time-unix-seconds)
   (flet ((draw-freeze-indicator (height)
-           (when (plusp height)
-             (ntop.ui:draw-table-text target
-                                      1
-                                      (1- height)
-                                      "Frozen, press 'f' to unfreeze"
-                                      :selected))))
+           (when (and (plusp height) (> columns 2))
+             (let ((text "Frozen, press 'f' to unfreeze"))
+               (ntop.ui:draw-table-text target
+                                        1
+                                        (1- height)
+                                        (subseq text 0 (min (length text)
+                                                            (- columns 2)))
+                                        :selected)))))
     (let* ((mode (%screen-layout-mode state config))
            (*screen-selection-active-p*
             (or *screen-selection-active-p*
