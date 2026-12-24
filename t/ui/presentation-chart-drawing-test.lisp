@@ -107,6 +107,27 @@
                                              (%chart-test-screen-text screen 5))))
                                    :to-be
                                    t)))
+                   (cl-weave:it-each
+                    ((7d0 0d0 ("•       " " ••     " "   ••   " "     •• " "       •"))
+                     (0d0 7d0 ("       •" "     •• " "   ••   " " ••     " "•       "))
+                     (7d0 7d0 ("••••••••" "        " "        " "        " "        ")))
+                    "draws the line from ~A to ~A with one dot per cell as btm does"
+                    (start end expected)
+                    (let ((screen (cl-tty-kit:make-screen 8 5)))
+                      (ntop.ui:draw-time-chart
+                       screen
+                       (%chart-test-rectangle 0 0 8 5)
+                       (ntop.ui:make-chart-config
+                        :x-start 0d0 :x-end 1d0 :y-min 0d0 :y-max 7d0
+                        :dot-marker-p t)
+                       (list (ntop.ui:make-chart-series
+                              :samples
+                              (%chart-test-samples
+                               (list (list 0d0 start) (list 1d0 end))))))
+                      (cl-weave:expect
+                       (loop for row below 5
+                             collect (cl-tty-kit:screen-row-string screen row))
+                       :to-equal expected)))
                    (cl-weave:it "draws an X axis without Y labels"
                                 (let ((screen (cl-tty-kit:make-screen 16 5)))
                                   (ntop.ui:draw-time-chart screen
@@ -251,7 +272,7 @@
                       (cl-weave:expect
                        (cl-tty-kit:screen-row-string screen 0)
                        :to-equal
-                       " 0│•⠉•")
+                       " 0│•••")
                       (cl-weave:expect
                        (cl-tty-kit:screen-row-string screen 3)
                        :to-equal
