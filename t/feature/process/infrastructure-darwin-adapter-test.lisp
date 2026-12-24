@@ -11,6 +11,7 @@
         (rows
           (list
            (list :pid 41 :ppid 2 :uid uid :ruid uid :name "metadata"
+                 :command "/usr/bin/worker --flag"
                  :cpu-time-ns 25
                  :threads
                  (list
@@ -19,7 +20,7 @@
         (ps-result
           (host-kit::make-process-result
            :exit-code 0
-           :stdout (format nil "41 3.5 8 /usr/bin/worker --flag~%")))
+           :stdout (format nil "41 3.5 8~%")))
         (result :unset)
         (unavailable :unset))
    (cl-weave:with-mocked-functions
@@ -76,14 +77,15 @@
     (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
       (lambda (on-value on-unavailable &key include-threads-p name-cache)
         (declare (ignore on-unavailable include-threads-p name-cache))
-        (funcall on-value (list (list :pid 41 :uid uid :ruid uid :name "worker")))))
+        (funcall on-value
+                 (list (list :pid 41 :uid uid :ruid uid :name "worker"
+                             :command "/bin/worker --flag")))))
      ((symbol-function 'host-kit:run-program)
-      (lambda (program arguments &rest options)
-        (declare (ignore program options))
+      (lambda (&rest arguments)
+        (declare (ignore arguments))
         (host-kit::make-process-result
          :exit-code 0
-         :stdout (format nil "41 3.5 8~:[~; /bin/worker --flag~]~%"
-                         (find "command=" arguments :test #'search))))))
+         :stdout (format nil "41 3.5 8~%")))))
     (dolist (shown-p '(nil t nil))
       (setf command-p shown-p)
       (ntop.process.infrastructure::read-darwin-process-data

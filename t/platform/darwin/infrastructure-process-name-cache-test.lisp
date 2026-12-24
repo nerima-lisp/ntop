@@ -39,11 +39,13 @@
           (lambda (&rest arguments) (declare (ignore arguments)) nil))
          ((symbol-function 'ntop.platform.darwin::%darwin-rusage)
           (lambda (pid) (declare (ignore pid)) nil))
-         ((symbol-function 'ntop.platform.darwin::%darwin-procargs2-name)
+         ((symbol-function 'ntop.platform.darwin::%darwin-procargs2-identity)
           (lambda (pid)
             (push pid (%process-table-fake-reads fake))
             (unless (member pid (%process-table-fake-unreadable-pids fake))
-              (getf (find-process pid) :path-name))))
+              (let ((process (find-process pid)))
+                (values (getf process :path-name)
+                        (format nil "/bin/~A -x" (getf process :path-name)))))))
          ((symbol-function 'ntop.platform.darwin::%darwin-pidpath-name)
           (lambda (pid) (declare (ignore pid)) nil)))
       (funcall function))))
@@ -151,4 +153,26 @@
                        :to-equal '(:read-failed nil))
       (setf (%process-table-fake-listing-failure fake) nil)
       (cl-weave:expect (%read-fake-process-names fake cache)
-                       :to-equal '(("shell") nil)))))
+                       :to-equal '(("shell") nil))))
+
+  #+darwin
+  (cl-weave:it "gives a command only to own processes and keeps it cached"
+    (let ((fake (%make-process-table-fake))
+          (cache (ntop.platform.darwin::make-process-name-cache))
+          (commands nil))
+      (setf (%process-table-fake-processes fake)
+            (list (%fake-process 11 "shell")
+                  (%fake-process 12 "daemon" :ruid (1+ (sb-posix:getuid)))))
+      (%call-with-process-table-fake
+       fake
+       (lambda ()
+         (dotimes (sample 2)
+           (ntop.platform.darwin:read-darwin-process-rows
+            (lambda (rows)
+              (push (mapcar (lambda (row) (getf row :command)) rows) commands))
+            (lambda (reason) (error "The sample failed: ~S" reason))
+            :name-cache cache))))
+      (cl-weave:expect commands
+                       :to-equal '(("/bin/shell -x" nil) ("/bin/shell -x" nil)))
+      (cl-weave:expect (reverse (%process-table-fake-reads fake))
+                       :to-equal '(11 12)))))

@@ -411,7 +411,7 @@
         (procargs-fails-p nil)
         (pidpath-fails-p nil))
     (cl-weave:with-mocked-functions
-     (((symbol-function 'ntop.platform.darwin::%darwin-procargs2-name)
+     (((symbol-function 'ntop.platform.darwin::%darwin-procargs2-identity)
        (lambda (pid)
          (declare (ignore pid))
          (if procargs-fails-p (error "mock sysctl failure") procargs-name)))
@@ -516,3 +516,49 @@
     (cl-weave:expect
      (getf (ntop.platform.darwin::decode-darwin-kinfo-proc kinfo) :name)
      :to-equal expected))))
+
+(defun %procargs2-octets (count &rest strings)
+  "Build a KERN_PROCARGS2 buffer: COUNT, then each of STRINGS with its terminator."
+  (let ((header (%f8a-darwin-test-octets 4)))
+    (%f8a-darwin-test-write-integer header 0 4 count)
+    (apply #'concatenate
+           '(vector (unsigned-byte 8))
+           header
+           (loop for string in strings
+                 collect (if (stringp string)
+                             (sb-ext:string-to-octets string :external-format :utf-8)
+                             string)
+                 collect #(0)))))
+
+(cl-weave:describe
+ "Darwin command lines from KERN_PROCARGS2"
+ (cl-weave:it
+  "keeps non-ASCII arguments, replaces invalid UTF-8, and stops before the environment"
+  (let ((japanese (coerce (list (code-char #x65E5) (code-char #x672C)) 'string))
+        (replacement (string (code-char #xFFFD))))
+    (cl-weave:expect
+     (ntop.platform.darwin::%darwin-procargs2-command
+      (%procargs2-octets 4 "/bin/worker" #() "worker" japanese
+                         #(98 97 100 255 227 129) "" "SECRET=1"))
+     :to-equal (format nil "worker ~A bad~A~A" japanese replacement replacement))))
+ (cl-weave:it
+  "drops control characters as btm does"
+  (cl-weave:expect
+   (ntop.platform.darwin::%darwin-procargs2-command
+    (%procargs2-octets 2 "/bin/sh" "sh"
+                       (format nil "a~Cb~Cc~Cd" #\Tab #\Newline (code-char #x85))))
+   :to-equal "sh abcd"))
+ (cl-weave:it
+  "stops at the end of a truncated or empty buffer"
+  (cl-weave:expect
+   (ntop.platform.darwin::%darwin-procargs2-command
+    (%procargs2-octets 1000 "/bin/sh" "sh"))
+   :to-equal "sh")
+  (cl-weave:expect
+   (ntop.platform.darwin::%darwin-procargs2-command
+    (%procargs2-octets 1 "/bin/sh"))
+   :to-be-null)
+  (cl-weave:expect
+   (ntop.platform.darwin::%darwin-procargs2-command
+    (%f8a-darwin-test-octets 3))
+   :to-be-null)))
