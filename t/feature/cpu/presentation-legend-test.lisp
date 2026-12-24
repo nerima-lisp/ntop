@@ -70,37 +70,38 @@
         (ntop.ui:clickable-area-rectangle (first areas)))
        :to-be
        2)))
-  ;; BTM 0.14.9: src/canvas/components/data_table/draw.rs:210-218,338-345.
-  (cl-weave:it "draws selectable All and AVG rows before the first sample"
+  ;; BTM 0.15.0: src/canvas/components/data_table/draw.rs, DataTable::draw.
+  (cl-weave:it "draws only a message in the list before the first sample"
     (let* ((config (ntop.shared.application:make-application-config))
            (screen (cl-tty-kit:make-screen 64 16))
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 64 :height 16))
+           (state (ntop.ui:make-table-state :selected-index 1))
            (areas
              (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
                (ntop.cpu.presentation::%draw-cpu-legend
-                screen rectangle (ntop.ui:make-table-state) nil config "default"))))
+                screen rectangle state nil config "default"))))
       (ntop.app.presentation::%screen-draw-frame screen rectangle config nil)
       (let ((output (cl-tty-kit:screen-to-string screen)))
         (cl-weave:expect
          (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen 0 0))
          :to-be
          (char "┌" 0))
-        (cl-weave:expect (not (null (search "All" output))) :to-be t)
-        (cl-weave:expect (not (null (search "AVG" output))) :to-be t)
-        (cl-weave:expect (not (null (search "No data" output))) :to-be t)
+        (cl-weave:expect
+         (loop for text in '("CPU" "Use" "All" "AVG") collect (search text output))
+         :to-equal '(nil nil nil nil))
+        (cl-weave:expect
+         (string-trim "│ " (cl-tty-kit:screen-row-string screen 1))
+         :to-equal "No data")
+        (cl-weave:expect
+         (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 1))
+         :to-equal (ntop.ui:presentation-theme-style "default" :text))
+        (cl-weave:expect (ntop.ui:table-state-selected-index state) :to-be 1)
         (cl-weave:expect
          (getf (second (ntop.cpu.presentation::%cpu-legend-rows nil config 7))
                :usage)
          :to-equal
          "No data")
-        (cl-weave:expect
-         (mapcar (function ntop.ui:clickable-area-action) areas)
-         :to-equal
-         (list :select-row :select-row))
-        (cl-weave:expect
-         (mapcar (function ntop.ui:clickable-area-value) areas)
-         :to-equal
-         (list 0 1)))
+        (cl-weave:expect areas :to-equal nil))
       (let ((sample (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0)))
         (cl-weave:expect
          (getf (second (ntop.cpu.presentation::%cpu-legend-rows sample config 7))

@@ -28,7 +28,6 @@
                                  :y-labels y-labels
                                  :x-labels
                                  (and labels-visible-p
-                                      latest-time
                                       (ntop.ui:format-time-axis-labels
                                        (round (* window 1000))))
                                  :theme-name
