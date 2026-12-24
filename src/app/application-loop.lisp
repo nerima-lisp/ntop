@@ -85,13 +85,15 @@
           (and no-color-value (plusp (length no-color-value)))))
     (funcall render state config snapshot columns rows unavailability-reasons)))
 
+(defun %monotonic-seconds ()
+  (multiple-value-bind (seconds nanoseconds)
+      (sb-unix:clock-gettime sb-unix:clock-monotonic)
+    (+ seconds (/ nanoseconds 1000000000d0))))
+
 (defun run-application-loop
     (state config collection-channel poll-input poll-size render
            &key poll-signal on-action on-snapshot histories
-             (now (lambda ()
-                    (multiple-value-bind (seconds nanoseconds)
-                        (sb-unix:clock-gettime sb-unix:clock-monotonic)
-                      (+ seconds (/ nanoseconds 1000000000d0)))))
+             (now (function %monotonic-seconds))
              (wait (lambda (seconds) (sleep seconds))))
   (unless (functionp render)
     (error "RENDER must be a function."))

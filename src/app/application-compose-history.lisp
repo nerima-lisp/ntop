@@ -5,6 +5,8 @@
   (zoom-seconds 60d0)
   (initial-zoom-seconds 60d0)
   (history-window-widths (make-hash-table :test (function eq)))
+  (now (function %monotonic-seconds))
+  (time-label-timers (make-hash-table :test (function eq)))
   draw-screen
   external-on-action
   process-signal-sender
@@ -59,6 +61,20 @@
         (gethash group
                  (application-composition-history-window-widths composition))
         (application-composition-initial-zoom-seconds composition))))
+(defparameter *time-label-timer-seconds* 5)
+(defparameter *time-label-timer-groups*
+  '(:cpu :memory :gpu :network :disk-io :temperature))
+(defun %start-time-label-timers (composition groups)
+  (let ((now (funcall (application-composition-now composition))))
+    (dolist (group groups composition)
+      (setf (gethash group (application-composition-time-label-timers composition))
+            now))))
+(defun %time-label-timer-running-p (composition group)
+  (let ((started-at
+          (gethash group (application-composition-time-label-timers composition))))
+    (and started-at
+         (< (- (funcall (application-composition-now composition)) started-at)
+            *time-label-timer-seconds*))))
 (defun %history-groups-for-state (state)
   (let* ((selected (ntop.app.domain:app-state-selected-widget state))
          (view (gethash selected (ntop.app.domain:app-state-widget-v-states state))))
@@ -122,6 +138,7 @@
                       append (%history-stores-for-group composition group))))
          (if (eq kind :zoom)
              (when groups
+               (%start-time-label-timers composition groups)
                (let* ((primary-group (first groups))
                       (primary-stores
                         (%history-stores-for-group composition primary-group))
@@ -185,7 +202,7 @@
     (clrhash (application-composition-history-names composition))
     (clrhash (application-composition-history-window-widths composition))
     (clrhash (application-composition-gpu-memory-device-totals composition))
-    composition))
+    (%start-time-label-timers composition *time-label-timer-groups*)))
 (defparameter *memory-history-metrics*
     '((:ram ntop.memory.domain:memory-sample-ram-used-bytes
             ntop.memory.domain:memory-sample-ram-total-bytes)

@@ -25,6 +25,8 @@
    #:application-config-retention-seconds #:application-config-time-window-seconds
    #:application-config-zoom-window-seconds #:application-config-hide-time-p
    #:application-config-auto-hide-time-p #:application-config-theme
+   #:application-config-time-label-timer-running-p
+   #:application-config-time-labels-visible-p
    #:application-config-default-widget-type #:application-config-default-widget-count
    #:application-config-temperature-unit #:application-config-memory-legend-position
    #:application-config-enable-cache-memory-p #:application-config-short-gpu-names-p

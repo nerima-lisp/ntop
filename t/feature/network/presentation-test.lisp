@@ -368,8 +368,9 @@
              (not (null (search "2.1KB" (cl-tty-kit:screen-to-string ordinary-screen)))))
        :to-equal
        (quote (nil t))))))
-                   (cl-weave:it-each ((6 t nil nil) (7 t nil t) (7 nil nil t) (7 nil t nil))
-                                     "matches BTM's height-7 time-label boundary at height ~A"
+                   (cl-weave:it-each
+                       ((5 nil nil nil) (6 nil nil t) (6 t nil nil) (7 nil t nil))
+                                     "matches BTM's seven-row frame time-label boundary at height ~A"
                                      (height auto-hide-p hide-time-p visible-p)
                                      (let* ((screen (cl-tty-kit:make-screen 50 height))
                                             (rectangle

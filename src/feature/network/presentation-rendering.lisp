@@ -13,11 +13,12 @@
            (window
             (ntop.shared.application:application-config-time-window-seconds config))
            (latest-time (and latest (ntop.shared.domain:sample-record-sampled-at latest)))
-           (labels-visible-p
-            (and (not (ntop.shared.application:application-config-hide-time-p config))
-                 (>= (ntop.ui:rectangle-height rectangle) 7)))
            (old-legend-p
-            (%network-old-legend-p config)))
+            (%network-old-legend-p config))
+           (labels-visible-p
+            (ntop.shared.application:application-config-time-labels-visible-p
+             config
+             (+ (ntop.ui:rectangle-height rectangle) (if old-legend-p -4 1)))))
       (ntop.ui:make-chart-config :x-start
                                  (and latest-time (- latest-time window))
                                  :x-end latest-time

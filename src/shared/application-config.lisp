@@ -12,6 +12,7 @@
                 (zoom-window-seconds 15)
                 (hide-time-p nil)
                 (auto-hide-time-p nil)
+                (time-label-timer-running-p nil)
                 (theme :default)
                 (default-widget-type :process)
                 (default-widget-count 1)
@@ -59,3 +60,11 @@
                  '(((:cpu 2) (:memory 1))
                    ((:network 2) (:disk 2) (:temperature 1))
                    ((:process 2))))))
+
+(defun application-config-time-labels-visible-p (config frame-height)
+  "Return whether a graph in a FRAME-HEIGHT-row frame shows its time labels."
+  (cond
+    ((application-config-hide-time-p config) nil)
+    ((application-config-auto-hide-time-p config)
+     (application-config-time-label-timer-running-p config))
+    (t (>= frame-height 7))))

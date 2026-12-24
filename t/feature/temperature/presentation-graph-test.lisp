@@ -241,7 +241,7 @@
                                  :to-equal
                                  "            ")))
  (cl-weave:it-each
- ((8 nil nil t) (8 t nil nil) (8 nil t nil) (6 nil nil nil))
+ ((8 nil nil t) (8 t nil nil) (8 nil t nil) (6 nil nil t) (5 nil nil nil))
  "shows time labels only when height and time settings allow them"
  (height hide-time-p auto-hide-time-p labels-visible-p)
  (let* ((screen (cl-tty-kit:make-screen 40 height))
