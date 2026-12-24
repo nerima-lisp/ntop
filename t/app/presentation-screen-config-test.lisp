@@ -175,7 +175,7 @@
                             next-state config)
                            :to-be :default)))))
                    (cl-weave:it-each
-                    ((:cpu 66) (:process 80) (:disks 80) (:temperature 80)
+                    ((:cpu 68) (:process 80) (:disks 80) (:temperature 80)
                      (:memory 80) (:network 80))
                     "shows the way back on the border of an expanded ~A"
                     (widget frame-width)
@@ -195,7 +195,7 @@
                        (search "Esc to go back" (top-row nil))
                        :to-be nil)))
                    (cl-weave:it-each
-                    ((24 "┌ Proc Esc to go back ┐")
+                    ((24 "┌ Proce Esc to go back ┐")
                      (18 "┌ Esc to go back ┐")
                      (16 "┌sc to go back ┐")
                      (12 "┌o go back ┐"))
