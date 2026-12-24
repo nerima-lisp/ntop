@@ -255,6 +255,7 @@
      theme
      (case role
        (:normal :text)
+       (:disabled :disabled-text)
        (:header :table-header)
        (:selected :selected-text)
        (:title :widget-title)

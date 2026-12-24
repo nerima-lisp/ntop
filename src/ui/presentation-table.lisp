@@ -2,7 +2,7 @@
 
 (defgeneric draw-table-text (target x y text role)
   (:documentation
-   "Draw TEXT at absolute 0-based terminal-cell X/Y; roles :NORMAL, :HEADER, :SELECTED, :TITLE."))
+   "Draw TEXT at 0-based cell X/Y; roles :NORMAL, :DISABLED, :HEADER, :SELECTED, :TITLE."))
 (defgeneric draw-table-background (target rectangle role))
 (defmethod draw-table-background (target rectangle role)
   (let* ((left (max 0 (rectangle-x rectangle)))
@@ -31,7 +31,8 @@
                          (selectable-p t)
                          (scroll-bar-p nil)
                          (focused-p t)
-                         (show-current-entry-when-unfocused-p t))))
+                         (show-current-entry-when-unfocused-p t)
+                         row-disabled-p)))
   columns
   title
   show-header-p
@@ -43,7 +44,8 @@
   selectable-p
   scroll-bar-p
   focused-p
-  show-current-entry-when-unfocused-p)
+  show-current-entry-when-unfocused-p
+  row-disabled-p)
 
 (defstruct
     (table-state
@@ -265,7 +267,13 @@
                                       x
                                       y
                                       (table-cell-within-width text width)
-                                      (if selected-p :selected :normal))))
+                                      (cond
+                                        (selected-p :selected)
+                                        ((and (table-config-row-disabled-p config)
+                                              (funcall (table-config-row-disabled-p config)
+                                                       row))
+                                         :disabled)
+                                        (t :normal)))))
                  (when (table-config-selectable-p config)
                    (push (table-click-area (rectangle-x rectangle)
                                            y

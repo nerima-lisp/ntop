@@ -41,7 +41,9 @@
                       (ntop.process.domain:process-tree-entry-row entry)
                       prefix
                       config
-                      nil)))
+                      nil
+                      (not (ntop.process.domain:process-tree-entry-matched-p
+                            entry)))))
       ((every #'ntop.process.domain:process-row-p row-list)
        (mapcar
         (lambda (row)
@@ -66,7 +68,9 @@
                                             (%truncate-process-time
                                              (%process-table-column-value display-row
                                                                           :runtime-seconds)
-                                             (ntop.ui:table-column-layout-width time-layout))))
+                                             (ntop.ui:table-column-layout-width time-layout))
+                                            (%process-table-display-row-disabled-p
+                                             display-row)))
          display-rows)
         display-rows)))
 
@@ -95,6 +99,7 @@
     (ntop.ui:make-table-config
      :columns columns
      :scroll-bar-p t
+     :row-disabled-p #'%process-table-display-row-disabled-p
      :title (unless basic-p " Processes ")
      :show-header-p t
      :empty-message (process-table-config-empty-message config)

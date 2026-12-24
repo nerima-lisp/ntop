@@ -173,22 +173,30 @@
           (ntop.process.presentation:process-search-field-state-application-state
            field)))))
 
-(defun %screen-arrange-process-rows (rows display sort-state)
+(defun %screen-arrange-process-rows
+    (rows matching-rows predicate display sort-state)
+  "Arrange MATCHING-ROWS, the ROWS that satisfy PREDICATE.
+A tree is built from all ROWS so that it can keep the relatives of a match."
   (flet ((sorted (rows)
            (ntop.process.domain:sort-process-domain-rows rows sort-state)))
     (let ((tree (ntop.process.domain:process-display-tree display)))
       (cond
         (tree
-         (ntop.process.domain:process-tree-visible-rows
-          (ntop.process.domain:build-process-tree (sorted rows) sort-state) tree))
+         (let ((roots (ntop.process.domain:build-process-tree
+                       (sorted rows) sort-state)))
+           (ntop.process.domain:process-tree-visible-rows
+            (if predicate
+                (ntop.process.domain:filter-process-tree roots predicate)
+                roots)
+            tree)))
         ((ntop.process.domain:process-display-grouped-p display)
          (sorted
           (ntop.process.domain:group-process-domain-rows
-           rows
+           matching-rows
            (if (ntop.process.domain:process-display-command-p display)
                :command
                :name))))
-        (t (sorted rows))))))
+        (t (sorted matching-rows))))))
 
 (defun %screen-process-rows (snapshot state config sort-state process-series
                                       &optional current-time-unix-seconds)
@@ -200,7 +208,9 @@
          (matching-rows (if predicate (remove-if-not predicate rows) rows))
          (displayed-rows
            (%screen-arrange-process-rows
+            rows
             matching-rows
+            predicate
             (ntop.app.application:shown-process-display state config)
             sort-state)))
     (multiple-value-bind (table-state table-config)

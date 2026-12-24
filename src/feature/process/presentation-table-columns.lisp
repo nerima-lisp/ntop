@@ -2,12 +2,14 @@
 
 (defstruct
     (%process-table-display-row
-     (:constructor %make-process-table-display-row (row prefix config time-override))
+     (:constructor %make-process-table-display-row
+         (row prefix config time-override &optional disabled-p))
      (:copier nil))
   row
   prefix
   config
-  time-override)
+  time-override
+  disabled-p)
 
 (defmacro define-process-table-columns (name &body definitions)
   `(ntop.ui:define-table-columns ,name
