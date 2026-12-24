@@ -157,3 +157,52 @@
                              invalid-value)
   :to-equal
   (list default-value nil-value accepted-value :type-error)))
+
+(cl-weave:describe "network sample record sharing"
+  (flet ((interface (name rx &optional (tx 1))
+           (ntop.network.domain:make-network-interface
+            :name (and name (copy-seq name)) :rx-bytes rx :tx-bytes tx
+            :rx-packets 2 :tx-packets nil))
+         (sample (time interfaces)
+           (ntop.network.domain:make-network-sample :sampled-at time :interfaces interfaces))
+         (rows (sample)
+           (loop for row in (ntop.network.domain:network-sample-interfaces sample)
+                 collect (list (ntop.network.domain:network-interface-name row)
+                               (ntop.network.domain:network-interface-rx-bytes row)
+                               (ntop.network.domain:network-interface-tx-bytes row)
+                               (ntop.network.domain:network-interface-rx-packets row)
+                               (ntop.network.domain:network-interface-tx-packets row)))))
+    (cl-weave:it-each
+        (("all unchanged" (("lo0" 5) ("en0" 7)) (("lo0" 5) ("en0" 7)) (t t))
+         ("one changed" (("lo0" 5) ("en0" 7)) (("lo0" 5) ("en0" 8)) (t nil))
+         ("name case changed" (("en0" 7)) (("EN0" 7)) (nil))
+         ("transmit changed" (("en0" 7 1)) (("en0" 7 2)) (nil))
+         ("interface added" (("en0" 7)) (("en0" 7) ("en1" 0)) (t nil))
+         ("interface removed" (("lo0" 5) ("en0" 7)) (("lo0" 5)) (t))
+         ("order changed" (("lo0" 5) ("en0" 7)) (("en0" 7) ("lo0" 5)) (nil nil))
+         ("unnamed" ((nil 5)) ((nil 5)) (t))
+         ("none before" () (("en0" 7)) (nil))
+         ("none after" (("en0" 7)) () ()))
+        "keeps every value and reuses only unchanged records: ~A"
+        (case-name before after reused)
+      (declare (ignore case-name))
+      (let* ((previous (sample 1 (loop for row in before collect (apply #'interface row))))
+             (current (sample 2 (loop for row in after collect (apply #'interface row))))
+             (expected (rows current))
+             (result (ntop.network.domain:share-network-interfaces current previous)))
+        (cl-weave:expect (ntop.shared.domain:sample-record-sampled-at result) :to-equal 2)
+        (cl-weave:expect (rows result) :to-equal expected)
+        (cl-weave:expect
+         (loop with olds = (ntop.network.domain:network-sample-interfaces previous)
+               for row in (ntop.network.domain:network-sample-interfaces result)
+               collect (and (member row olds :test #'eq) t))
+         :to-equal reused)))
+
+    (cl-weave:it "reuses the whole list when nothing changed"
+      (let ((previous (sample 1 (list (interface "lo0" 5) (interface "en0" 7))))
+            (current (sample 2 (list (interface "lo0" 5) (interface "en0" 7)))))
+        (cl-weave:expect
+         (eq (ntop.network.domain:network-sample-interfaces
+              (ntop.network.domain:share-network-interfaces current previous))
+             (ntop.network.domain:network-sample-interfaces previous))
+         :to-be t)))))

@@ -4,7 +4,7 @@
    #:network-interface #:make-network-interface #:network-interface-name
    #:network-interface-rx-bytes #:network-interface-tx-bytes #:network-interface-rx-packets
    #:network-interface-tx-packets #:network-sample #:make-network-sample
-   #:network-sample-interfaces
+   #:network-sample-interfaces #:share-network-interfaces
    ;; F4: feature domain behavior.
    #:network-total-bytes #:network-total-packets #:network-rate
    #:network-packet-rate-per-second #:network-average-packet-size
