@@ -122,9 +122,9 @@ when it moves to the left onto the first cluster."
     (multiple-value-bind
       (start end used)
       (%process-search-view state query available-width)
-      (loop for index = start then next
-            while (< index end)
-            for next = (ntop.ui:next-text-cursor query index)
+      (loop for (index next) on (cl-tty-kit:grapheme-boundaries
+                                 query :start start :end end)
+            while next
             for text = (ntop.ui:grapheme-cell-text (subseq query index next))
             do (cl-tty-kit:screen-write-string
                 target query-x y text
