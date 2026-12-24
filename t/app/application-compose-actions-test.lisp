@@ -226,6 +226,14 @@
                              (ntop.app.domain:app-state-selected-widget state)
                              :to-be
                              expected))))
+                      (loop for (left right expected)
+                              in '(((0 9) (1 0) t) ((1 0) (0 9) nil)
+                                   ((1 2) (1 3) t) ((1 3) (1 2) nil)
+                                   ((1 2) (1 2) nil))
+                            do (cl-weave:expect
+                                (ntop.app.application::%navigation-score-before-p
+                                 left right)
+                                :to-be expected))
                       (dolist
                           (case '((:help nil nil :navigation :right)
                                   (nil t nil :navigation :right)
