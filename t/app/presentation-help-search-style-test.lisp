@@ -13,3 +13,65 @@
         (cl-weave:expect (and (member :reverse matched) t) :to-be t)
         (cl-weave:expect (and (member :bold matched) t) :to-be bold-p)
         (cl-weave:expect (member :reverse rest) :to-equal nil)))))
+
+(defun %help-search-after (query &rest actions)
+  "Return the query and cursor after ACTIONS in a help search for QUERY."
+  (let ((state (ntop.app.presentation:make-help-state
+                :query query :search-active-p t)))
+    (loop for (kind value) in actions
+          do (setf state (ntop.app.presentation:help-state-transition
+                          state (ntop.app.domain:make-app-action
+                                 :kind kind :value value))))
+    (list (ntop.app.presentation:help-state-query state)
+          (ntop.app.presentation::help-state-cursor-index state))))
+
+(defun %help-search-row (query cursor width)
+  "Return the search line of WIDTH columns and the columns drawn as the cursor."
+  (let ((screen (cl-tty-kit:make-screen 40 1)))
+    (ntop.app.presentation::%help-draw-search-line
+     screen 0 0 width
+     (ntop.app.presentation:make-help-state
+      :query query :cursor-index cursor :search-active-p t)
+     '(:bold) nil '(:reverse))
+    (list (string-right-trim " " (cl-tty-kit:screen-row-string screen 0))
+          (loop for x below 40
+                when (equal '(:reverse)
+                            (cl-tty-kit:cell-style
+                             (cl-tty-kit:screen-cell screen x 0)))
+                  collect x))))
+
+(cl-weave:describe "help search editing"
+  (cl-weave:it-each
+      (("abc" ((:navigation :left)) ("abc" 2))
+       ("abc" ((:navigation :right)) ("abc" 3))
+       ("abc" ((:search :cursor-start) (:navigation :left)) ("abc" 0))
+       ("abc" ((:search :cursor-start) (:navigation :right)) ("abc" 1))
+       ("abc" ((:search :cursor-start) (:search :cursor-end)) ("abc" 3))
+       ("abc" ((:navigation :left) (:search "x")) ("abxc" 3))
+       ("abc" ((:navigation :left) (:search :delete-backward)) ("ac" 1))
+       ("abc" ((:navigation :left) (:search :delete-forward)) ("ab" 2))
+       ("abc" ((:search :delete-forward)) ("abc" 3))
+       ("abc" ((:search :cursor-start) (:search :delete-backward)) ("abc" 0))
+       ("ab cd" ((:navigation :left) (:search :delete-word-backward)) ("ab d" 3))
+       ("abc" ((:navigation :left) (:search :clear)) ("" 0))
+       ("abc" ((:navigation :left) (:search :submit) (:navigation :left)
+               (:search :help) (:search "x"))
+        ("abxc" 3)))
+      "edits ~S with ~S into ~S"
+      (query actions expected)
+    (cl-weave:expect (apply #'%help-search-after query actions)
+                     :to-equal expected))
+
+  (cl-weave:it-each
+      (("abc" 3 40 ("Search: abc" (11)))
+       ("abc" 1 40 ("Search: abc" (9)))
+       ("界x" 0 40 ("Search: 界 x" (8 9)))
+       ("" 0 40 ("Search:   Type to search, Esc to close" (8)))
+       ("abcdef" 6 11 ("Search: abc" ()))
+       ("abcdef" 2 11 ("Search: abc" (10)))
+       ("a界" 0 10 ("Search: a" (8)))
+       ("abc" 3 4 ("Sear" ())))
+      "draws ~S with the cursor at ~D in ~D columns as ~S"
+      (query cursor width expected)
+    (cl-weave:expect (%help-search-row query cursor width)
+                     :to-equal expected)))

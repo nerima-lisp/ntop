@@ -147,7 +147,8 @@
         (loop for (kind value expected)
                 in '((:search "term" t) (:search :submit t)
                      (:search :invalid nil) (:navigation :page-down t)
-                     (:navigation :left nil) (:select :cpu t)
+                     (:navigation :left t) (:navigation :left-column nil)
+                     (:search :delete-forward t) (:select :cpu t)
                      (:select 7 nil) (:unknown nil nil))
               do (cl-weave:expect
                   (not (null
