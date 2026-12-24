@@ -43,4 +43,14 @@
                (ntop.network.presentation::%network-legend-name
                 "RX" nil 0 (%f4-sample 1d0 0 0 0 0)
                 (%f4-sample (+ 1d0 elapsed) 0 0 packets 0) :rx t config))
-       :to-be-truthy))))
+       :to-be-truthy)))
+  (cl-weave:it-each
+      ((101/100 100 1 :bit "0.0B") (1 100 1 :bit "100.0B") (10 1000 19 :bit "100.0B")
+       (1 1000 1 :bit "1.0KB") (1 1000 1 :byte "1.0KB"))
+      "averages truncated rates over ~A seconds of ~A bytes in ~A packets in ~A"
+      (elapsed bytes packets unit expected)
+    (cl-weave:expect
+     (seventh (%network-rate-values
+               (ntop.shared.application:make-application-config :data-unit unit)
+               elapsed bytes packets))
+     :to-equal expected)))
