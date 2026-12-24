@@ -74,6 +74,34 @@
       (%terminal-octets "j"))
      :to-equal '((:character #\q nil) (:character #\j nil))))
 
+  (cl-weave:it "passes mouse reports on between keys"
+    (let* ((reads (list (%terminal-octets "a~C[<0;5;7M~C[<64;1;2Mb"
+                                          #\Escape #\Escape)))
+           (poll (ntop.app.infrastructure::%make-terminal-input-poller
+                  (lambda () (pop reads))))
+           (events (funcall poll nil 0)))
+      (cl-weave:expect (mapcar #'type-of events)
+                       :to-equal '(cl-tty-kit:key-event cl-tty-kit:mouse-event
+                                   cl-tty-kit:mouse-event cl-tty-kit:key-event))))
+
+  (cl-weave:it "stops its thread when the caller signals an error"
+    (multiple-value-bind (input output) (sb-posix:pipe)
+      (unwind-protect
+           (progn
+             (cl-weave:expect
+              (handler-case
+                  (ntop.app.infrastructure::call-with-terminal-input
+                   (lambda (poll) (declare (ignore poll)) (error "stop"))
+                   input)
+                (simple-error () :signaled))
+              :to-be :signaled)
+             (cl-weave:expect
+              (count "ntop input" (sb-thread:list-all-threads)
+                     :key #'sb-thread:thread-name :test #'equal)
+              :to-be 0))
+        (sb-posix:close output)
+        (sb-posix:close input))))
+
   (cl-weave:it "reads keys from a file descriptor on its own thread"
     (multiple-value-bind (input output) (sb-posix:pipe)
       (unwind-protect
