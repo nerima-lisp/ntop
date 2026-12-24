@@ -414,12 +414,13 @@
     (case kind
       (:search
        (or (stringp value)
-           (member value '(:help :submit :clear :delete-backward :delete-word-backward)
+           (member value '(:help :submit :clear :cursor-start :cursor-end
+                           :delete-backward :delete-forward :delete-word-backward)
                    :test #'eq)))
       (:navigation
        (or (help-section-value-p value)
            (member value '(:first-row :last-row :previous-row :next-row
                            :page-up :page-down :half-page-up :half-page-down
-                           :scroll-up :scroll-down :up :down)
+                           :scroll-up :scroll-down :up :down :left :right)
                    :test #'eq)))
       (:select (symbolp value)))))
