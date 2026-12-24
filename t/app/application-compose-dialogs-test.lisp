@@ -271,7 +271,7 @@
       (funcall on-action
                state
                (ntop.app.domain:make-app-action
-                :kind :dialog :value :choice-up))
+                :kind :navigation :value :left))
       (funcall on-action state confirm)
       (cl-weave:expect
        (ntop.app.domain:app-state-active-dialog state)
@@ -308,8 +308,8 @@
              :widget-v-states states))
       (dolist (entry
                (list
-                (list :dialog :choice-up)
-                (list :navigation :first-row)))
+                (list :navigation :left 0)
+                (list :navigation :right 1)))
         (let* ((kind (first entry))
                (value (second entry))
                (action
@@ -340,7 +340,7 @@
               (cl-weave:expect
                (ntop.ui:table-state-selected-index next-selection)
                :to-be
-               0)))))))
+               (third entry))))))))
   (cl-weave:it
   "applies process row navigation while leaving up and down for widget focus"
   (let* ((forwarded nil)

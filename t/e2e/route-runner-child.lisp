@@ -1,4 +1,10 @@
 (in-package #:ntop.e2e)
+(defparameter *route-kill-selection-actions*
+  '("Go to first row" "Go to last row" "Move to previous row" "Move to next row"
+    "Page up" "Page down" "Move left within widget" "Move right within widget"
+    "Choose Yes in kill dialog" "Choose No in kill dialog"
+    "Select kill signal by number" "Scroll up" "Scroll down"))
+
 (defun %route-child-capture-frame
     (session raw rows columns stage timeout-seconds
      &key completion-predicate allow-unchanged-p)
@@ -391,13 +397,10 @@
                              action-name))
                     (unless (or sleep-route process-route
                                 (member action-name
-                                        '("Accept current choice"
-                                          "Close current modal"
-                                          "Choose kill action"
-                                          "Page up" "Page down"
-                                          "Move left within widget"
-                                          "Move right within widget"
-                                          "Scroll up" "Scroll down")
+                                        (list* "Accept current choice"
+                                               "Close current modal"
+                                               "Choose kill action"
+                                               *route-kill-selection-actions*)
                                         :test #'string=))
                       (error "Unsupported kill-dialog action ~a."
                              action-name))
@@ -426,7 +429,7 @@
                                 (and advanced-p (search "Yes" text)
                                      (search "No" text)
                                      (not (or (search "Select Signal" text)
-                                              (search "SIGTERM" text))))))
+                                              (search "15: TERM" text))))))
                           (setf passed
                                 (and alive
                                      (if read-only-p
@@ -453,11 +456,7 @@
                                           "retained on simple Enter-confirm prompt"
                                         "closed")
                                       (if alive "yes" "no"))))
-                       ((member action-name
-                                '("Page up" "Page down"
-                                            "Move left within widget"
-                                            "Move right within widget"
-                                            "Scroll up" "Scroll down")
+                       ((member action-name *route-kill-selection-actions*
                                 :test #'string=)
                         (setf passed
                               (and alive dialog-after

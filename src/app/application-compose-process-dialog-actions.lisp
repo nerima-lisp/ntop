@@ -5,8 +5,7 @@
          (value (ntop.app.domain:app-action-value action))
          (states (ntop.app.domain:app-state-widget-v-states state))
          (dialog (gethash :process-kill states))
-         (sample (application-composition-latest-process-sample composition))
-         (rows (or (application-composition-screen-rows composition) 24)))
+         (sample (application-composition-latest-process-sample composition)))
     (cond
       ((and (eq kind :dialog)
             (consp value)
@@ -42,35 +41,9 @@
                 (remhash :process-kill states)
                 (setf (ntop.app.domain:app-state-active-dialog state) nil))))))
        t)
-      ((eq kind :dialog)
-       (let ((movement (case value
-                         (:choice-up -1)
-                         (:choice-down 1))))
-         (when (and movement dialog)
-           (let ((copy (ntop.process.presentation:copy-process-termination-dialog-state
-                        dialog)))
-             (ntop.process.presentation:move-process-termination-dialog-selection
-              copy sample movement (max 0 (- rows 3)))
-             (setf (gethash :process-kill states) copy))
-           t)))
-      ((eq kind :navigation)
-       (let* ((viewport-height (max 0 (- rows 3)))
-              (movement (%process-dialog-navigation-delta value viewport-height)))
-         (cond
-           ((eq value :first-row)
-            (%select-process-kill-choice composition state dialog 0)
-            t)
-           ((eq value :last-row)
-            (%move-process-kill-selection
-             composition state dialog most-positive-fixnum viewport-height)
-            t)
-           ((and movement dialog)
-            (let ((copy (ntop.process.presentation:copy-process-termination-dialog-state
-                         dialog)))
-              (ntop.process.presentation:move-process-termination-dialog-selection
-               copy sample movement viewport-height)
-              (setf (gethash :process-kill states) copy))
-            t))))
+      ((or (member kind '(:dialog :navigation) :test #'eq)
+           (and (consp value) (eq (first value) :kill-digits)))
+       (%process-kill-selection-action composition state dialog value))
       ((and (eq kind :process-terminate)
             (multiple-value-bind (x y pointer-p)
                 (%selection-pointer-coordinates value :kill-choice)
@@ -111,6 +84,13 @@
        (%process-kill-dialog-action composition state action))
       ((eq active :process-search)
        (%process-search-transition-action state action config))
+      ((and (eq kind :reverse-process-sort)
+            (or (eq active :process-sort)
+                (and (null active) (eq (focused-table state config) :process))))
+       (%store-process-sort-state state
+        (ntop.process.domain:process-sort-invert
+         (%process-sort-state state config)))
+       t)
       ((eq active :process-sort)
        (%process-sort-dialog-action composition state action config))
       ((eq active :process-kill)
@@ -126,12 +106,6 @@
             (not (member value '(:apply :temperature-name :temperature-value)
                          :test #'eq)))
        (%process-direct-sort-action state action config))
-      ((and (null active) (eq kind :reverse-process-sort)
-            (eq (focused-table state config) :process))
-       (%store-process-sort-state state
-        (ntop.process.domain:process-sort-invert
-         (%process-sort-state state config)))
-       t)
       ((%process-display-action composition state action)
        t)
       (t nil))))

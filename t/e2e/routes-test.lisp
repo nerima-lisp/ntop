@@ -94,22 +94,22 @@
         (b-ids
           (list "key-16-003" "key-17-003" "key-20-008" "key-21-007"
                 "key-21-008" "key-34-001" "key-36-004" "key-48-001"
-                "key-48-002" "mouse-69-004" "mouse-78-001" "flag-98-002"
-                "flag-99-001" "sleep-child-001" "key-15-002" "flag-113-001"
-                "search-field-155-001"))
+                "key-48-002" "mouse-73-004" "mouse-82-001" "flag-102-002"
+                "flag-103-001" "sleep-child-001" "key-15-002" "flag-117-001"
+                "search-field-159-001"))
         (mouse
           (remove-if-not
-           (lambda (entry) (search "mouse-79-" (car entry)))
+           (lambda (entry) (search "mouse-83-" (car entry)))
            cases)))
    (cl-weave:expect
     (list (length parity) (length additional) (length all))
-    :to-equal (list 173 9 182))
+    :to-equal (list 177 9 186))
    (cl-weave:expect
     (loop for kind in
           (list :key :mouse :flag :column :search-field :extension)
           collect (cons kind (ntop.e2e::route-kind-count kind parity)))
     :to-equal
-    (list (cons :key 68) (cons :mouse 12) (cons :flag 52)
+    (list (cons :key 72) (cons :mouse 12) (cons :flag 52)
           (cons :column 20) (cons :search-field 17) (cons :extension 4)))
    (cl-weave:expect
     (list (length cases)
@@ -124,7 +124,7 @@
                 (count app applicable
                        :key (lambda (entry)
                               (getf (cdr entry) :applicability)))))
-    :to-equal (list 422 152 143 9 (list 5 2 1 1)))
+    :to-equal (list 467 152 143 9 (list 5 2 1 1)))
    (cl-weave:expect
     (every
      (lambda (entry)
@@ -158,11 +158,11 @@
                (eq (getf (cdr entry) :fixture) :graph)
                (eq (getf (cdr entry) :probe) :graph)
                (null (getf (cdr entry) :applicability)))))
-      (list "mouse-69-001" "mouse-70-001")))
+      (list "mouse-73-001" "mouse-74-001")))
     :to-be t)
    (cl-weave:expect
     (mapcar #'car mouse)
-    :to-equal (list "mouse-79-001" "mouse-79-002" "mouse-79-003"))
+    :to-equal (list "mouse-83-001" "mouse-83-002" "mouse-83-003"))
    (cl-weave:expect
     (mapcar
      (lambda (entry)
@@ -181,10 +181,10 @@
                (find id all :key #'ntop.e2e::route-id :test #'string=)))
          (list (ntop.e2e::route-classification route)
                (ntop.e2e::route-manual-reason route))))
-     (list "mouse-79" "cpu-frequency"))
+     (list "mouse-83" "cpu-frequency"))
     :to-equal (list (list :automated nil) (list :automated nil)))))
    (cl-weave:it
- "selects routes and subcases from the 182-route catalog"
+ "selects routes and subcases from the 186-route catalog"
  (let* ((routes (ntop.e2e::route-catalog))
         (key-fifteen
           (find "key-15" routes
@@ -205,7 +205,7 @@
         (subcases
           (ntop.e2e::%route-selected-subcases
            key-fifteen "key-15-002")))
-   (cl-weave:expect (ntop.e2e::route-count routes) :to-equal 182)
+   (cl-weave:expect (ntop.e2e::route-count routes) :to-equal 186)
    (cl-weave:expect (every (function %route-has-subcases-p) routes)
                     :to-be t)
    (cl-weave:expect (mapcar (function ntop.e2e::route-id) selected)
@@ -246,8 +246,8 @@
             (setf status
                   (ntop.e2e::run-route-harness
                    :mode "btm-self"
-                   :route-ids (list "extension-170")
-                   :subcase-id "extension-170-001"
+                   :route-ids (list "extension-174")
+                   :subcase-id "extension-174-001"
                    :evidence-directory
                    (namestring (ntop.e2e::%make-e2e-temporary-directory))))))
         (prefix "Route report: ")
@@ -259,12 +259,12 @@
                      (uiop:read-file-string
                       (subseq output path-start path-end)))))
    (cl-weave:expect status :to-be 0)
-   (cl-weave:expect (search "1/1 extension-170 N/A" output)
+   (cl-weave:expect (search "1/1 extension-174 N/A" output)
                     :to-be 0)
    (cl-weave:expect
     (search "| ID | Status | Input sequence | Expected | Actual | " report)
     :to-satisfy (function plusp))
-   (cl-weave:expect (search "extension-170-001" report)
+   (cl-weave:expect (search "extension-174-001" report)
                     :to-satisfy (function plusp))
    (cl-weave:expect
     (not (null
@@ -376,8 +376,8 @@
     (dolist (case
               (list (list "key-20" 5 "battery tabs" :battery "--battery")
                     (list "key-20" 6 "battery tabs" :battery "--battery")
-                    (list "mouse-75" 1 "CPU legend" :cpu nil)
-                    (list "mouse-77" 1 "battery widget" :battery "--battery")))
+                    (list "mouse-79" 1 "CPU legend" :cpu nil)
+                    (list "mouse-81" 1 "battery widget" :battery "--battery")))
       (destructuring-bind (route-id subcase-index context widget extra-flag)
           case
         (let* ((route (find route-id routes :key #'ntop.e2e::route-id
@@ -462,7 +462,7 @@
  (cl-weave:it
   "records mode N/A evidence without a manual procedure"
   (let* ((route
-          (find "extension-170" (ntop.e2e::route-catalog)
+          (find "extension-174" (ntop.e2e::route-catalog)
                 :key (function ntop.e2e::route-id)
                 :test (function string=)))
          (subcase (first (ntop.e2e::%route-subcases-expanded route)))

@@ -246,8 +246,8 @@
          (results nil)
          (reference-program btm)
          (candidate-program (if (string= mode "btm-self") btm ntop)))
-    (unless (= (length all-routes) 182)
-      (error "Expected 182 routes, found ~d." (length all-routes)))
+    (unless (= (length all-routes) 186)
+      (error "Expected 186 routes, found ~d." (length all-routes)))
     (unless (every (lambda (route)
                      (%route-btm-self-mode-na-p
                       mode (%route-selected-subcases route subcase-id)))

@@ -2,11 +2,14 @@
 
 (define-parity-table *btm-parity-key-data* :key
    ("Quit" ("q" "Q")
-           ("normal")
+           ("normal" "process sort" "help" "kill dialog")
            "Exits unless process or help search is active."
            ("src/event.rs:58-60"))
    ("Quit" ("Ctrl+C") ("all") "Always exits, including during search." ("src/event.rs:95-98"))
-   ("Quit" ("Shift+Q") ("normal") "Exits unless search is active." ("src/event.rs:125-132"))
+   ("Quit" ("Shift+Q")
+           ("normal" "process sort" "help" "kill dialog")
+           "Exits unless search is active."
+           ("src/event.rs:125-132"))
    ("Open help" ("?") ("normal") "Shows help." ("src/app.rs:1169-1171"))
    ("Freeze updates" ("f") ("normal") "Toggles collection freeze." ("src/app.rs:1073-1075"))
    ("Expand widget" ("e")
@@ -31,35 +34,35 @@
                                  "Moves selection down."
                                  ("src/event.rs:102-130" "src/app.rs:1173-1176"))
    ("Go to first row" ("Home" "gg")
-                      ("tables" "help")
+                      ("tables" "help" "kill dialog" "process sort")
                       "Moves to the first row or top of help."
                       ("src/event.rs:61-62; src/app.rs:1055-1070; src/app.rs:1707-1763"))
    ("Go to last row" ("End" "G")
-                     ("tables" "help")
+                     ("tables" "help" "kill dialog" "process sort")
                      "Moves to the last row or bottom of help."
                      ("src/event.rs:61-62; src/app.rs:1072; src/app.rs:1766-1823"))
    ("Move to previous row" ("Up" "k")
-                           ("tables" "help")
+                           ("tables" "help" "kill dialog" "process sort")
                            "Moves one row up."
                            ("src/event.rs:63-64; src/app.rs:588-609"))
    ("Move to next row" ("Down" "j")
-                       ("tables" "help")
+                       ("tables" "help" "kill dialog" "process sort")
                        "Moves one row down."
                        ("src/event.rs:63-64; src/app.rs:588-609"))
    ("Page up" ("PageUp")
-              ("tables" "help" "kill dialog")
+              ("tables" "help" "kill dialog" "process sort")
               "Scrolls up by a page."
               ("src/event.rs:80-81; src/app.rs:733-751"))
    ("Page down" ("PageDown")
-                ("tables" "help" "kill dialog")
+                ("tables" "help" "kill dialog" "process sort")
                 "Scrolls down by a page."
                 ("src/event.rs:80-81; src/app.rs:753-770"))
    ("Half-page up" ("Ctrl+U")
-                   ("tables" "help")
+                   ("tables" "help" "process sort")
                    "Scrolls up by half a page outside search."
                    ("src/event.rs:115; src/app.rs:775-790"))
    ("Half-page down" ("Ctrl+D")
-                     ("tables" "help")
+                     ("tables" "help" "process sort")
                      "Scrolls down by half a page."
                      ("src/event.rs:114; src/app.rs:793-810"))
    ("Move left within widget" ("Left" "Alt+h")
@@ -168,7 +171,10 @@
                              ("process table")
                              "Opens or closes process sorting."
                              ("src/event.rs:78-79; src/app.rs:1199-1211"))
-   ("Reverse sort order" ("I") ("process table") "Reverses the active sort." ("src/app.rs:1239"))
+   ("Reverse sort order" ("I")
+                         ("process table" "process sort")
+                         "Reverses the active sort."
+                         ("src/app.rs:1239"))
    ("Toggle process tree" ("t" "F5")
                           ("process table")
                           "Toggles process tree mode."
@@ -251,4 +257,20 @@
                                      ("normal process table")
                                      "Help claims h/l movement; source and runtime show no binding."
                                      ("src/app.rs:1022-1253"
-                                      "runtime: in-app help and frozen process-table key probe")))
+                                      "runtime: in-app help and frozen process-table key probe"))
+   ("Choose Yes in kill dialog" ("h")
+                                ("kill dialog")
+                                "Moves the yes/no choice to Yes."
+                                ("src/canvas/dialogs/process_kill_dialog.rs:287-307"))
+   ("Choose No in kill dialog" ("l")
+                               ("kill dialog")
+                               "Moves the yes/no choice to No."
+                               ("src/canvas/dialogs/process_kill_dialog.rs:287-307"))
+   ("Select kill signal by number" ("0" "1" "2" "3" "4" "5" "6" "7" "8" "9")
+                                   ("kill dialog")
+                                   "Selects a signal; two digits within a second are one number."
+                                   ("src/canvas/dialogs/process_kill_dialog.rs:308-361"))
+   ("Close process sort list" ("F6")
+                              ("process sort")
+                              "Closes the sort list without changing the sort."
+                              ("src/event.rs:79; src/app.rs:379-401")))

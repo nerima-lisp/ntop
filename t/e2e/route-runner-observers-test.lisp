@@ -288,7 +288,7 @@
                 grid 9 2 "0" (concatenate (quote string) header
                                           "                        "))
                grid)))
-    (loop for id in (list "mouse-71" "mouse-72")
+    (loop for id in (list "mouse-75" "mouse-76")
           for route = (find-route id)
           for subcase = (first (ntop.e2e::%route-subcases-expanded route))
           for before = (frame-grid 0)
@@ -309,7 +309,7 @@
               :to-be
               nil))
     (loop for context in (list "temperature table" "disk table")
-          for route = (find-route "mouse-76")
+          for route = (find-route "mouse-80")
           for subcase = (find context
                               (ntop.e2e::%route-subcases-expanded route)
                               :key (function (lambda (case) (getf case :context)))
@@ -412,7 +412,7 @@
  (cl-weave:it
   "accepts wheel gestures as graph window transitions"
   (let* ((route
-          (find "mouse-69"
+          (find "mouse-73"
                 (ntop.e2e::route-catalog)
                 :key (function ntop.e2e::route-id)
                 :test (function string=)))
@@ -435,7 +435,7 @@
  (cl-weave:it
  "accepts a wheel-down transition as graph zoom out"
  (let* ((route
-         (find "mouse-70"
+         (find "mouse-74"
                (ntop.e2e::route-catalog)
                :key (function ntop.e2e::route-id)
                :test (function string=)))

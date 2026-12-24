@@ -2,13 +2,13 @@
 
 (define-parity-table *btm-parity-mouse-data* :mouse
    ("Scroll up" "wheel-up"
-    ("graphs" "tables" "help" "kill dialog")
-    "Zooms graphs in; scrolls tables or help up; moves the kill list up."
+    ("graphs" "tables" "help" "kill dialog" "process sort")
+    "Zooms graphs in; scrolls tables or help up; moves the sort or kill list up."
     "--disable_click disables mouse capture"
     ("src/event.rs:31-34" "src/app.rs:1930-1940" "src/lib.rs:363-369"))
    ("Scroll down" "wheel-down"
-    ("graphs" "tables" "help" "kill dialog")
-    "Zooms graphs out; scrolls tables or help down; moves the kill list down."
+    ("graphs" "tables" "help" "kill dialog" "process sort")
+    "Zooms graphs out; scrolls tables or help down; moves the sort or kill list down."
     "--disable_click disables mouse capture"
     ("src/event.rs:31-34" "src/app.rs:1942-1952" "src/lib.rs:363-369"))
    ("Focus widget" "left-button-down"
@@ -48,7 +48,7 @@
     ("src/app.rs:2048-2290" "src/lib.rs:363-369"))
    ("Choose kill action" "left-button-down"
     ("kill dialog")
-    "Invokes a clicked dialog choice."
+    "Selects the clicked dialog choice."
     "--disable_click disables mouse capture"
     ("src/app.rs:2117-2121"
      "src/canvas/dialogs/process_kill_dialog.rs:388-421"

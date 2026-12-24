@@ -298,7 +298,7 @@
            (%process-sort-dialog-state state sort-config))
          (choices
            (ntop.process.presentation:process-table-sort-options sort-config))
-         (rows (or (application-composition-screen-rows composition) 24)))
+         (page-size (%table-viewport-height composition state config :process)))
     (flet ((select-choice (index)
              (when (and (integerp index) (<= 0 index) (< index (length choices)))
                (let ((copy (%copy-composition-table-state menu-state)))
@@ -335,12 +335,11 @@
             (select-choice (max 0 (1- (length choices))))
             t)
            (t
-            (let ((movement (%process-dialog-navigation-delta
-                             value (max 0 (1- rows)))))
+            (let ((movement (%process-dialog-navigation-delta value page-size)))
               (when movement
                 (let ((copy (%copy-composition-table-state menu-state)))
                   (ntop.process.presentation:move-process-sort-menu-selection
-                   copy movement (length choices) (max 0 (1- rows)))
+                   copy movement (length choices) page-size)
                   (setf (gethash :process-sort
                                  (ntop.app.domain:app-state-widget-v-states state))
                         copy))
@@ -350,7 +349,7 @@
          (let ((movement (if (eq value :choice-up) -1 1))
                (copy (%copy-composition-table-state menu-state)))
            (ntop.process.presentation:move-process-sort-menu-selection
-            copy movement (length choices) (max 0 (1- rows)))
+            copy movement (length choices) page-size)
            (setf (gethash :process-sort
                           (ntop.app.domain:app-state-widget-v-states state))
                  copy)

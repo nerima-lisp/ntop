@@ -231,7 +231,7 @@
              (list :close
                    (ntop.app.domain:input-context-active-dialog context))
              :clear-expanded))
-        ((eq value :help-section) (list :help-section binding))
+        ((member value '(:help-section :kill-digits) :test #'eq) (list value binding))
         ((eq value :help-line-scroll)
          (if (string= binding (first (keymap-entry-bindings entry)))
              :down
@@ -299,6 +299,19 @@ Single characters are search text, so they move nothing in the search box."
                (cdr (assoc (keymap-entry-action-label entry)
                            *widget-move-directions* :test #'string=))))))))
 
+(defun keymap-digit-sequence (state entry pending key context now)
+  "Return KEY, after the PENDING digit when ENTRY reads numbers of several digits."
+  (if (string= (keymap-entry-action-label entry) "Select kill signal by number")
+      (progn
+        (setf (application-keymap-state-pending-prefix state) key
+              (application-keymap-state-pending-context state)
+              (keymap-context-signature context)
+              (application-keymap-state-pending-at state) now)
+        (if (and pending (every #'digit-char-p pending))
+            (concatenate 'string pending key)
+            key))
+      key))
+
 (defun dispatch-keymap-key (state input context now on-action on-unhandled)
   (let* ((key (ntop.ui:input-meaning-key input))
          (pending (application-keymap-state-pending-prefix state)))
@@ -331,7 +344,9 @@ Single characters are search text, so they move nothing in the search box."
           (find-keymap-binding :key key context)
         (when entry
           (return-from dispatch-keymap-key
-            (dispatch-keymap-match entry context-label input context key
+            (dispatch-keymap-match entry context-label input context
+                                   (keymap-digit-sequence
+                                    state entry pending key context now)
                                    on-action on-unhandled)))
         (multiple-value-bind (prefix-entry)
             (find-keymap-prefix key context)

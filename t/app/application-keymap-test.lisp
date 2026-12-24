@@ -22,7 +22,7 @@
                       (cl-weave:expect
                        (list key-count mouse-count extension-count)
                        :to-equal
-                       (list 68 12 4))
+                       (list 72 12 4))
                       (cl-weave:expect
                        (every
                         (function

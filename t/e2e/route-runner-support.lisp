@@ -82,6 +82,10 @@
           (string-equal context "process search")
           (string= (getf subcase :input) "F3"))
      "/btm")
+    ((and route
+          (string-equal context "kill dialog")
+          (string= (route-action route) "Quit"))
+     "dd")
     ((string-equal context "help") "?")
     ((string-equal context "help search") "?/")
     ((string-equal context "process search") "/")

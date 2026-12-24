@@ -1,4 +1,4 @@
-;;; Each of the 173 parity records (68 keys, 12 mouse actions, 52 flags including
+;;; Each of the 177 parity records (72 keys, 12 mouse actions, 52 flags including
 ;;; --help and --version, 20 columns, 17 search fields, and 4 extensions) counts once,
 ;;; context and alternate-input cases are subcases, and the v, [, ], and G additions
 ;;; in spec §9.3 count only in their matching parity records.
@@ -162,46 +162,46 @@
                 (list "key-53" (list 1) :graph :graph)
                 (list "key-67" (list 1 2) :processes :navigation)
                 (list "key-66" (list 1 2 3 4 5 6 7 8 9) :help :navigation)
-                (list "mouse-71" (list 1) :dashboard :mouse)
-                (list "mouse-72" (list 1) :dashboard :mouse)
-                (list "mouse-76" (list 1 2) :processes :mouse)
-                (list "mouse-77" (list 1) :battery :selection :battery-tabs)
-                (list "mouse-69" (list 1) :graph :graph)
-                (list "mouse-69" (list 3) :help :navigation)
-                (list "mouse-70" (list 1) :graph :graph)
-                (list "mouse-70" (list 3) :help :navigation)
-                (list "mouse-79" (list 1 2) :dashboard :transition)
-                (list "mouse-79" (list 3) :capability :mouse :mouse-other)
-                (list "flag-100" (list 1 2) :capability :transition :linux-only)
+                (list "mouse-75" (list 1) :dashboard :mouse)
+                (list "mouse-76" (list 1) :dashboard :mouse)
+                (list "mouse-80" (list 1 2) :processes :mouse)
+                (list "mouse-81" (list 1) :battery :selection :battery-tabs)
+                (list "mouse-73" (list 1) :graph :graph)
+                (list "mouse-73" (list 3) :help :navigation)
+                (list "mouse-74" (list 1) :graph :graph)
+                (list "mouse-74" (list 3) :help :navigation)
+                (list "mouse-83" (list 1 2) :dashboard :transition)
+                (list "mouse-83" (list 3) :capability :mouse :mouse-other)
+                (list "flag-104" (list 1 2) :capability :transition :linux-only)
                 (list "cpu-frequency" (list 1) :capability :cpu-frequency :powermetrics)
-                (list "search-field-153" (list 1) :search :query-edit
+                (list "search-field-157" (list 1) :search :query-edit
                       nil (list :query-procedure :field-token))
-                (list "search-field-154" (list 1) :search :query-edit
+                (list "search-field-158" (list 1) :search :query-edit
                       nil (list :query-procedure :field-token))
                 (list "resize" (list 1) :dashboard :resize)
                 (list "restore-exception" (list 1) :capability :restore
                       nil
                       (list :btm-self-na-reason
                             "The injected Lisp exception has no btm-self equivalent."))
-                (list "extension-170" (list 1 2 3) :dashboard :extension
+                (list "extension-174" (list 1 2 3) :dashboard :extension
                       nil
                       (list :btm-self-na-reason
                             "The extension action has no btm-self equivalent."))
-                (list "extension-171" (list 1) :dashboard :extension
+                (list "extension-175" (list 1) :dashboard :extension
                       nil
                       (list :btm-self-na-reason
                             "The extension action has no btm-self equivalent."))
-                (list "extension-172" (list 1) :dashboard :extension
+                (list "extension-176" (list 1) :dashboard :extension
                       nil
                       (list :btm-self-na-reason
                             "The extension action has no btm-self equivalent."))
-                (list "extension-173" (list 1) :dashboard :extension
+                (list "extension-177" (list 1) :dashboard :extension
                       nil
                       (list :btm-self-na-reason
                             "The extension action has no btm-self equivalent.")))
                (loop for index from 56 to 65
                      collect (list (format nil "key-~d" index) (list 1) :table :table))
-               (loop for index from 133 to 152
+               (loop for index from 137 to 156
                      collect (list (format nil "column-~d" index) (list 1)
                                    :processes :column))))
 

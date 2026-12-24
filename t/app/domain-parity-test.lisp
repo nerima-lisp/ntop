@@ -72,16 +72,16 @@
  (cl-weave:after-all
   (setf *btm-parity-catalog-fixture* nil))
  (cl-weave:it-each
-  ((:key 68) (:mouse 12) (:flag 52) (:column 20)
+  ((:key 72) (:mouse 12) (:flag 52) (:column 20)
    (:search-field 17) (:extension 4))
   "contains the recorded count for ~A entries"
   (kind expected-count)
   (cl-weave:expect (length (parity-rows kind))
                    :to-equal expected-count))
  (cl-weave:it
- "contains all 173 typed records"
+ "contains all 177 typed records"
  (cl-weave:expect (length *btm-parity-catalog-fixture*)
-                  :to-equal 173)
+                  :to-equal 177)
  (cl-weave:expect
   (every
    (lambda (entry)
@@ -104,7 +104,8 @@
            (ntop.app.domain:parity-mouse-contexts mouse)
            (ntop.app.domain:parity-mouse-condition mouse))
      :to-equal
-     (list "Scroll up" "wheel-up" '("graphs" "tables" "help" "kill dialog")
+     (list "Scroll up" "wheel-up"
+           '("graphs" "tables" "help" "kill dialog" "process sort")
            "--disable_click disables mouse capture"))
     (cl-weave:expect
      (and (member "src/event.rs:31-34"
@@ -119,7 +120,8 @@
            (ntop.app.domain:parity-key-keys key)
            (ntop.app.domain:parity-key-contexts key))
      :to-equal
-     (list "Quit" '("q" "Q") '("normal")))
+     (list "Quit" '("q" "Q")
+           '("normal" "process sort" "help" "kill dialog")))
     (cl-weave:expect
      (list (ntop.app.domain:parity-flag-snake-case flag)
            (ntop.app.domain:parity-flag-kebab-case flag)

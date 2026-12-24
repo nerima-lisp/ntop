@@ -151,7 +151,7 @@
 (defun %unauthorized-kill-sigterm-selected-p (grid)
   (loop for row below (ntop.e2e::grid-height grid)
       for line = (%unauthorized-kill-row-text grid row)
-      for column = (search "15: SIGTERM" line :test #'char-equal)
+      for column = (search "15: TERM" line :test #'char-equal)
       when column
         return
         (not
@@ -165,7 +165,7 @@
   (let ((text (%unauthorized-kill-grid-text grid)))
     (and (search "Select Signal" text)
          (search "Kill process 'launchd' with PID 1?" text)
-         (search "15: SIGTERM" text :test #'char-equal)
+         (search "15: TERM" text :test #'char-equal)
          (%unauthorized-kill-sigterm-selected-p grid))))
 
 (defun %unauthorized-kill-read-screen (session output rows columns

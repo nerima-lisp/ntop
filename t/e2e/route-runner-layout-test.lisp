@@ -108,10 +108,10 @@
            (ntop.e2e.test::criterion-test-hierarchy-grid
             1 4 "38;5;7;49"))
          (graph-route
-           (find "mouse-70" (ntop.e2e::route-catalog)
+           (find "mouse-74" (ntop.e2e::route-catalog)
                  :key #'ntop.e2e::route-id :test #'string=))
          (help-route
-           (find "mouse-69" (ntop.e2e::route-catalog)
+           (find "mouse-73" (ntop.e2e::route-catalog)
                  :key #'ntop.e2e::route-id :test #'string=))
          (graph-input
            (first
