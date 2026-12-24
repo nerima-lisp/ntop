@@ -212,6 +212,36 @@
                reasons
                current-time-unix-seconds))))
 
+(defun %startup-app-state (config)
+  (let* ((basic-p
+          (ntop.shared.application:application-config-basic-p config))
+         (battery-p
+          (ntop.shared.application:application-config-battery-p config))
+         (requested
+          (ntop.shared.application:application-config-default-widget-type config))
+         (selected
+          (cond
+            ((not (eq requested :battery)) requested)
+            (basic-p :process)
+            (battery-p :temperature)
+            (t :cpu)))
+         (state
+          (ntop.app.domain:make-app-state
+           :selected-widget selected
+           :expanded-p
+           (ntop.shared.application:application-config-expanded-p config)
+           :basic-mode-p basic-p))
+         (views (ntop.app.domain:app-state-widget-v-states state)))
+    (cond
+      (basic-p
+       (setf (gethash :basic-table-selection views)
+             (if (member selected '(:disks :temperature) :test (function eq))
+                 selected
+                 :process)))
+      ((and battery-p (eq requested :battery))
+       (setf (gethash :temperature views) :battery)))
+    state))
+
 (defun run-application (config collectors
                                clock
                                render
@@ -226,21 +256,7 @@
     (error "RENDER must be a function."))
   (call-with-terminal-session
    (lambda (poll-terminal-event)
-     (let* ((state
-             (let* ((default-widget
-                     (ntop.shared.application:application-config-default-widget-type
-                      config))
-                    (expanded-p
-                     (ntop.shared.application:application-config-expanded-p
-                      config))
-                    (basic-mode-p
-                     (ntop.shared.application:application-config-basic-p config)))
-               (ntop.app.domain:make-app-state :selected-widget
-                                               default-widget
-                                               :expanded-p
-                                               expanded-p
-                                               :basic-mode-p
-                                               basic-mode-p)))
+     (let* ((state (%startup-app-state config))
             (worker
              (start-collection-worker collectors
                                       clock

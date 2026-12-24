@@ -338,9 +338,11 @@
                   (ntop.app.domain:collection-snapshot-disk-sample snapshot))))
         (ntop.disk.domain:disk-sample-rows nil sample))))
 
-(defun %screen-state-for-widget (state widget)
+(defun %screen-stored-table-state (state widget)
   (let ((candidate
           (gethash widget (ntop.app.domain:app-state-widget-v-states state))))
-    (if (typep candidate 'ntop.ui:table-state)
-        candidate
-        (ntop.ui:make-table-state))))
+    (and (typep candidate 'ntop.ui:table-state) candidate)))
+
+(defun %screen-state-for-widget (state widget)
+  (or (%screen-stored-table-state state widget)
+      (ntop.ui:make-table-state)))

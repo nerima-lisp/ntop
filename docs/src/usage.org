@@ -107,7 +107,7 @@ Duration values accept an integer with or without a unit. A value without a unit
 |-----------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------|
 | =--default-time-value=, =--rate=, =--retention=, =--time-delta= | Duration                                                                                                                              |
 | =--default-widget-count=                                        | Integer; requires =--default-widget-type=; ntop ignores the value                                                                     |
-| =--default-widget-type=                                         | =cpu=, =mem= or =memory=, =net= or =network=, =proc=, =process=, or =processes=, =temp= or =temperature=, =disk=, =batt= or =battery= |
+| =--default-widget-type=                                         | =cpu=, =mem=, =net= or =network=, =proc=, =process=, or =processes=, =temp= or =temperature=, =disk=, =batt= or =battery=             |
 | =--process-default-sort=                                        | Process-table column alias, such as =cpu%=, =mem=, =pid=, or =name=                                                                   |
 | =--default-cpu-entry=                                           | =all=, =avg=, or =average=                                                                                                            |
 | =--memory-legend=, =--network-legend=                           | =none=, =top-left=, =top=, =top-right=, =left=, =right=, =bottom-left=, =bottom=, or =bottom-right=                                   |
@@ -130,7 +130,7 @@ The following options set behavior that is not clear from their names:
 
 =--celsius=, =--fahrenheit=, and =--kelvin= are mutually exclusive. =--disable-advanced-kill= applies to Unix-like systems. =--hide-k-threads= is Linux-only. =--battery= enables collection for the battery view, which is available from the temperature widget's view cycle. Battery collection is off by default. If no battery sample is available, the view displays =No data found for this battery=. =--disable-gpu= is available in GPU-enabled builds. =--use-old-network-legend= is deprecated but accepted.
 
-=--default-widget-type= sets the initially selected widget; it does not add a widget to the layout. The accepted =battery= and =batt= values initially show the temperature widget's normal view, not the battery view; =v= does not switch views from that initial selection. To open the battery view, set another default widget, select temperature, and press =v=.
+=--default-widget-type= sets the initially selected widget; it does not add a widget to the layout. With =--basic=, =disk=, =temp=, and =temperature= open the matching table, and every other value opens the process table. Without =--basic=, =battery= and =batt= select the battery view when =--battery= is set and the CPU widget when it is not. =--default-cpu-entry= selects the all entry when =--hide-avg-cpu= is set.
 
 ntop does not load configuration files. See [[file:differences.org::*Unsupported behavior][Differences from btm]] for the rejected compatibility options.
 

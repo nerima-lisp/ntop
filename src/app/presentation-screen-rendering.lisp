@@ -19,7 +19,7 @@
                                      &optional current-time-unix-seconds selected-p)
   (case widget
     (:cpu
-     (values (%screen-state-for-widget state :cpu)
+     (values (%screen-stored-table-state state :cpu)
              config
              (%screen-cpu-series (%screen-series series-by-widget :cpu)
                                  snapshot)))
