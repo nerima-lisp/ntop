@@ -224,95 +224,71 @@
                              '("memory"))
         collect (format nil "sys/fs/cgroup/~A/~A" directory filename)))
 
+(defun linux-v1-cgroup-entries (files)
+  "Return the CPU quota, period, stat and usage, then the memory limit, usage and stat entries."
+  (loop for paths in (list (linux-v1-cgroup-paths "cpu" "cpu.cfs_quota_us")
+                           (linux-v1-cgroup-paths "cpu" "cpu.cfs_period_us")
+                           (linux-v1-cgroup-paths "cpu" "cpu.stat")
+                           '("sys/fs/cgroup/cpu/cpuacct.usage"
+                             "sys/fs/cgroup/cpuacct/cpuacct.usage"
+                             "sys/fs/cgroup/cpu,cpuacct/cpuacct.usage"
+                             "sys/fs/cgroup/cpuacct,cpu/cpuacct.usage")
+                           (linux-v1-cgroup-paths "memory" "memory.limit_in_bytes")
+                           (linux-v1-cgroup-paths "memory" "memory.usage_in_bytes")
+                           (linux-v1-cgroup-paths "memory" "memory.stat"))
+        collect (linux-first-cgroup-entry files paths)))
+
+(defun parse-linux-cgroup-stat (entry)
+  "Return the rows of ENTRY and whether they are valid. A missing ENTRY is valid."
+  (if entry
+      (parse-linux-key-value-table (cdr entry))
+      (values nil t)))
+
+(defun linux-v1-cgroup-data (files entries)
+  "Return the cgroup data of ENTRIES, or NIL when an existing entry is invalid."
+  (destructuring-bind (cpu-quota-entry cpu-period-entry cpu-stat-entry cpu-usage-entry
+                       memory-limit-entry memory-usage-entry memory-stat-entry)
+      entries
+    (let ((cpu-quota (parse-linux-cgroup-number cpu-quota-entry))
+          (cpu-period (parse-linux-cgroup-number cpu-period-entry))
+          (cpu-usage (parse-linux-cgroup-number cpu-usage-entry))
+          (memory-limit (parse-linux-cgroup-number memory-limit-entry))
+          (memory-usage (parse-linux-cgroup-number memory-usage-entry)))
+      (multiple-value-bind (cpu-stat cpu-stat-valid-p)
+          (parse-linux-cgroup-stat cpu-stat-entry)
+        (multiple-value-bind (memory-stat memory-stat-valid-p)
+            (parse-linux-cgroup-stat memory-stat-entry)
+          (when (and (or (null cpu-quota-entry) cpu-quota)
+                     (or (null cpu-period-entry) cpu-period)
+                     (or (null cpu-usage-entry) cpu-usage)
+                     (or (null memory-limit-entry) memory-limit)
+                     (or (null memory-usage-entry) memory-usage)
+                     cpu-stat-valid-p
+                     memory-stat-valid-p)
+            (list :version 1
+                  :cpu-quota cpu-quota
+                  :cpu-period cpu-period
+                  :cpu-stat cpu-stat
+                  :cpu-usage cpu-usage
+                  :memory-limit memory-limit
+                  :memory-usage memory-usage
+                  :memory-stat memory-stat
+                  :memsw-usage
+                  (parse-linux-cgroup-number
+                   (assoc "sys/fs/cgroup/memory/memory.memsw.usage_in_bytes"
+                          files :test #'string=))
+                  :memsw-limit
+                  (parse-linux-cgroup-number
+                   (assoc "sys/fs/cgroup/memory/memory.memsw.limit_in_bytes"
+                          files :test #'string=)))))))))
+
 (defun parse-linux-cgroup-v1 (files on-value on-unavailable)
-  (let* ((cpu-quota-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "cpu"
-                                                           "cpu.cfs_quota_us")))
-         (cpu-period-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "cpu"
-                                                           "cpu.cfs_period_us")))
-         (cpu-stat-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "cpu" "cpu.stat")))
-         (cpu-usage-entry
-          (linux-first-cgroup-entry files
-                                    '("sys/fs/cgroup/cpu/cpuacct.usage"
-                                      "sys/fs/cgroup/cpuacct/cpuacct.usage"
-                                      "sys/fs/cgroup/cpu,cpuacct/cpuacct.usage"
-                                      "sys/fs/cgroup/cpuacct,cpu/cpuacct.usage")))
-         (memory-limit-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "memory"
-                                                           "memory.limit_in_bytes")))
-         (memory-usage-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "memory"
-                                                           "memory.usage_in_bytes")))
-         (memory-stat-entry
-          (linux-first-cgroup-entry files
-                                    (linux-v1-cgroup-paths "memory"
-                                                           "memory.stat"))))
-    (if (not
-         (some #'identity
-               (list cpu-quota-entry
-                     cpu-period-entry
-                     cpu-stat-entry
-                     cpu-usage-entry
-                     memory-limit-entry
-                     memory-usage-entry
-                     memory-stat-entry)))
+  (let ((entries (linux-v1-cgroup-entries files)))
+    (if (notany #'identity entries)
         (funcall on-unavailable :unavailable)
-        (let ((cpu-quota (parse-linux-cgroup-number cpu-quota-entry))
-              (cpu-period (parse-linux-cgroup-number cpu-period-entry))
-              (cpu-usage (parse-linux-cgroup-number cpu-usage-entry))
-              (memory-limit (parse-linux-cgroup-number memory-limit-entry))
-              (memory-usage (parse-linux-cgroup-number memory-usage-entry))
-              (cpu-stat nil)
-              (memory-stat nil)
-              (cpu-stat-valid-p t)
-              (memory-stat-valid-p t))
-          (when cpu-stat-entry
-            (multiple-value-setq (cpu-stat cpu-stat-valid-p) (parse-linux-key-value-table
-                                                              (cdr
-                                                               cpu-stat-entry))))
-          (when memory-stat-entry
-            (multiple-value-setq (memory-stat memory-stat-valid-p) (parse-linux-key-value-table
-                                                                    (cdr
-                                                                     memory-stat-entry))))
-          (if (and (or (null cpu-quota-entry) cpu-quota)
-                   (or (null cpu-period-entry) cpu-period)
-                   (or (null cpu-usage-entry) cpu-usage)
-                   (or (null memory-limit-entry) memory-limit)
-                   (or (null memory-usage-entry) memory-usage)
-                   cpu-stat-valid-p
-                   memory-stat-valid-p)
-              (funcall on-value
-                       (list :version
-                             1
-                             :cpu-quota
-                             cpu-quota
-                             :cpu-period
-                             cpu-period
-                             :cpu-stat
-                             cpu-stat
-                             :cpu-usage
-                             cpu-usage
-                             :memory-limit
-                             memory-limit
-                             :memory-usage
-                             memory-usage
-                             :memory-stat
-                             memory-stat
-                             :memsw-usage
-                             (parse-linux-cgroup-number
-                              (assoc "sys/fs/cgroup/memory/memory.memsw.usage_in_bytes"
-                                     files :test #'string=))
-                             :memsw-limit
-                             (parse-linux-cgroup-number
-                              (assoc "sys/fs/cgroup/memory/memory.memsw.limit_in_bytes"
-                                     files :test #'string=))))
+        (let ((data (linux-v1-cgroup-data files entries)))
+          (if data
+              (funcall on-value data)
               (funcall on-unavailable :invalid-data))))))
 
 (defun parse-linux-cgroup-files (files on-value on-unavailable)
