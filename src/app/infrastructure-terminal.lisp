@@ -1,5 +1,9 @@
 (in-package #:ntop.app.infrastructure)
 
+(define-condition terminal-unavailable (error) ()
+  (:report "standard input is not a terminal")
+  (:documentation "Signaled when the input has no terminal settings to change."))
+
 (defstruct (%terminal-signals (:constructor %make-terminal-signals))
   (resize (cl-concurrent-kit:make-atomic-counter))
   (interrupt (cl-concurrent-kit:make-atomic-counter))
@@ -44,12 +48,12 @@
     (let ((termios (sb-alien:make-alien %darwin-terminal-termios)))
       (unless (zerop (%darwin-terminal-tcgetattr fd termios))
         (sb-alien:free-alien termios)
-        (error "Unable to capture terminal settings for file descriptor ~D."
-               fd))
+        (error 'terminal-unavailable))
       termios))
   #-darwin
   (defun %capture-terminal-settings (fd)
-    (sb-posix:tcgetattr fd))
+    (handler-case (sb-posix:tcgetattr fd)
+      (sb-posix:syscall-error () (error 'terminal-unavailable))))
   #+darwin
   (defun %try-terminal-settings (fd termios)
     "Return true when FD has TERMIOS, or false when a signal came first."
