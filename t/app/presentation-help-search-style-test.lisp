@@ -61,7 +61,8 @@
        ("a👍🏽b" ((:navigation :left) (:navigation :left) (:search :delete-forward))
         ("ab" 1))
        ("a👍🏽b" ((:navigation :left) (:search :delete-backward)) ("ab" 1))
-       ("👍🏽b" ((:search :cursor-start) (:navigation :right)) ("👍🏽b" 2)))
+       ("👍🏽b" ((:search :cursor-start) (:navigation :right)) ("👍🏽b" 2))
+       ("🏽" ((:search :cursor-start) (:search "👍")) ("👍🏽" 2)))
       "edits ~S with ~S into ~S"
       (query actions expected)
     (cl-weave:expect (apply #'%help-search-after query actions)
@@ -75,6 +76,7 @@
        ("abcdef" 6 11 ("Search: abc" ()))
        ("abcdef" 2 11 ("Search: abc" (10)))
        ("a界" 0 10 ("Search: a" (8)))
+       ("a界b" 1 10 ("Search: a" ()))
        ("👍🏽b" 2 40 ("Search: 👍 b" (10)))
        ("abc" 3 4 ("Sear" ())))
       "draws ~S with the cursor at ~D in ~D columns as ~S"
