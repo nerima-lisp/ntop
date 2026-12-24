@@ -157,6 +157,7 @@
    (:file "src/app/infrastructure-terminal")
    (:file "src/app/application-compose-actions")
    (:file "src/app/application-compose-history")
+   (:file "src/app/application-compose-gpu-history")
    (:file "src/app/presentation-help-content")
    (:file "src/app/presentation-help")
    (:file "src/app/presentation-process-columns")
@@ -187,7 +188,6 @@
               :toplevel (uiop:ensure-function
                          (asdf/system:component-entry-point system))))
   :in-order-to ((asdf:test-op (asdf:test-op "ntop/test"))))
-
 (asdf:defsystem "ntop/test"
   :description "Test system for ntop."
   :author "ntop contributors"
