@@ -88,7 +88,7 @@
      :y-max (max 1d0 maximum)
      :y-labels (list "  0%" "100%")
      :x-labels (when show-time-labels-p
-                 (list (format nil "~Ds" (round window)) "0s"))
+                 (ntop.ui:format-time-axis-labels (round (* window 1000))))
      :theme-name theme
      :legend-position (unless (eq legend-position :none) legend-position)
      :legend-width-ratio 3/4

@@ -29,7 +29,8 @@
                                  :x-labels
                                  (and labels-visible-p
                                       latest-time
-                                      (list (format nil "~As" (round window)) "0s"))
+                                      (ntop.ui:format-time-axis-labels
+                                       (round (* window 1000))))
                                  :theme-name
                                  (string-downcase
                                   (string
