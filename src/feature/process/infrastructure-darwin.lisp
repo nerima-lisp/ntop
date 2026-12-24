@@ -155,8 +155,7 @@
      (multiple-value-bind (cpu-values cpu-failure)
          (%darwin-ps-cpu-values
           rows
-          (ntop.shared.application:application-config-process-show-command-p
-           (ntop.process.infrastructure::%process-collector-config collector)))
+          (funcall (%process-collector-command-p collector)))
        (declare (ignore cpu-failure))
        (funcall on-value
                 (loop for row in rows

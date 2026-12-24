@@ -73,7 +73,8 @@
                                show-current-entry-when-unfocused-p
                                show-scroll-position-p
                                basic-p
-                               column-ids))
+                               column-ids
+                               name-share))
      (:copier nil))
   (sort-state nil :read-only t)
   (grouped-p nil :read-only t)
@@ -85,7 +86,8 @@
   (show-current-entry-when-unfocused-p nil :read-only t)
   (show-scroll-position-p nil :read-only t)
   (basic-p nil :read-only t)
-  (column-ids nil :read-only t))
+  (column-ids nil :read-only t)
+  (name-share 3/10 :read-only t))
 
 (defun make-process-table-config (&key sort-state
                                        (grouped-p t)
@@ -97,7 +99,8 @@
                                        (show-current-entry-when-unfocused-p nil)
                                        show-scroll-position-p
                                        (basic-p nil)
-                                       column-ids)
+                                       column-ids
+                                       (name-share 3/10))
   (when sort-state
     (check-type sort-state ntop.process.domain:process-sort-state))
   (unless
@@ -150,4 +153,5 @@
                                 show-current-entry-when-unfocused-p
                                 show-scroll-position-p
                                 basic-p
-                                effective-column-ids)))
+                                effective-column-ids
+                                name-share)))

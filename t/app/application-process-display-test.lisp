@@ -1,0 +1,79 @@
+(in-package #:ntop.test)
+
+(cl-weave:describe "Process display keys"
+  (cl-weave:it "switches memory between percent and bytes with %"
+    (let ((session (%open-display-session '())))
+      (cl-weave:expect (%display-shown session "Mem%" "1MiB") :to-equal '(t nil))
+      (%table-session-press session "%")
+      (cl-weave:expect (%display-shown session "Mem%" "1MiB") :to-equal '(nil t))
+      (%table-session-press session "%")
+      (cl-weave:expect (%display-shown session "Mem%" "1MiB") :to-equal '(t nil))))
+  (cl-weave:it "groups rows by name with Tab and hides user and state"
+    (let ((session (%open-display-session '("Tab"))))
+      (cl-weave:expect (%display-shown session "Count" "PID" "User" "State")
+                       :to-equal '(t nil nil nil))
+      (%table-session-press session "Tab")
+      (cl-weave:expect (%display-shown session "Count" "PID" "User" "State")
+                       :to-equal '(nil t t t))))
+  (cl-weave:it "shows commands with P and searches them"
+    (let ((session (%open-display-session '("P"))))
+      (cl-weave:expect (%display-shown session "Command" "/bin/twin --flag")
+                       :to-equal '(t t))
+      (%table-session-press session "/" "f" "l" "a" "g")
+      (cl-weave:expect (%display-shows-p session "/bin/twin --flag") :to-be t)
+      (%table-session-press session "Escape" "P")
+      (cl-weave:expect (%display-shown session "Command" "twin")
+                       :to-equal '(nil nil))))
+  (cl-weave:it-each (("t") ("F5"))
+      "opens and closes the tree with ~A"
+      (key)
+    (let ((session (%open-display-session (list key))))
+      (cl-weave:expect (%display-shows-p session "├─ childa") :to-be t)
+      (%table-session-press session "Tab")
+      (cl-weave:expect (%display-shows-p session "├─ childa") :to-be t)
+      (%table-session-press session key)
+      (cl-weave:expect (%display-shows-p session "├─ childa") :to-be nil)))
+  (cl-weave:it "ignores the tree key while rows are grouped"
+    (cl-weave:expect
+     (%display-shown (%open-display-session '("Tab" "t")) "Count" "├─")
+     :to-equal '(t nil)))
+  (cl-weave:it-each
+      ((("+") nil) (("-") nil) (("Space") nil) (("Space" "Space") t)
+       (("Left") nil) (("Left" "Left") nil) (("Left" "Right") t)
+       (("Right") t) (("Alt+h") nil) (("Alt+h" "Alt+l") t))
+      "branch keys ~S leave the children shown: ~A"
+      (keys shown-p)
+    (let ((session (%open-display-session (cons "t" keys))))
+      (cl-weave:expect (%display-shows-p session "childa") :to-be shown-p)
+      (cl-weave:expect
+       (ntop.app.domain:app-state-selected-widget (%table-session-state session))
+       :to-be :process)))
+  (cl-weave:it "toggles a branch by clicking the selected row"
+    (let ((session (%open-display-session '("t" "j"))))
+      (%table-session-click session :process :select-row 0)
+      (cl-weave:expect (%display-shows-p session "childa") :to-be t)
+      (%table-session-click session :process :select-row 0)
+      (cl-weave:expect (%display-shows-p session "childa") :to-be nil)))
+  (cl-weave:it "targets only the parent of a closed branch"
+    (cl-weave:expect
+     (%display-session-targets (%open-display-session '("t" "Space")))
+     :to-equal '(10))))
+
+(cl-weave:describe "Process search with groups"
+  (cl-weave:it "filters processes before it groups them"
+    (let ((session
+            (%open-display-session
+             '("Tab" "/" "p" "i" "d" "=" "2" "0" "Escape" "g"))))
+      (cl-weave:expect (%display-shown session "twin" "parent") :to-equal '(t nil))
+      (cl-weave:expect (%display-session-targets session) :to-equal '(20))))
+  (cl-weave:it "shows every process while the query is invalid"
+    (let ((session (%open-display-session '("/" "c" "p" "u" ">" "4" "5"))))
+      (cl-weave:expect (%display-shown session "parent" "twin") :to-equal '(t nil))
+      (%table-session-press session "x")
+      (cl-weave:expect (%display-shown session "parent" "twin" "Invalid query")
+                       :to-equal '(t t t))))
+  (cl-weave:it-each (("Home") ("End") ("Tab"))
+      "~A types nothing in the search box"
+      (key)
+    (let ((session (%open-display-session (list "/" "p" key))))
+      (cl-weave:expect (%panel-session-query session) :to-equal "p"))))

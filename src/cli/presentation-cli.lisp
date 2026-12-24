@@ -8,10 +8,14 @@
 #+(or darwin linux)
 (defun %run-application (config)
   (let* ((clock (ntop.app.infrastructure:make-system-clock))
-         (collectors
-           (ntop.app.infrastructure:make-platform-collectors config clock))
          (composition
-           (ntop.app.application:make-application-composition config)))
+           (ntop.app.application:make-application-composition config))
+         (collectors
+           (ntop.app.infrastructure:make-platform-collectors
+            config clock
+            (lambda ()
+              (ntop.app.application:application-composition-process-command-p
+               composition)))))
     (funcall *application-runner*
              config
              collectors

@@ -44,31 +44,20 @@
       (ntop.ui:make-table-state)))
 (defun %process-sort-state (state config)
   (ntop.app.presentation::%screen-process-sort-state config state))
-(defun %process-dialog-table-config (config snapshot sort-state)
+(defun %process-dialog-table-config (config snapshot sort-state &optional state)
   (let* ((gpu-sample
            (and snapshot
                 (ntop.app.domain:collection-snapshot-gpu-sample snapshot)))
          (gpu-devices
            (and gpu-sample (ntop.gpu.domain:gpu-sample-devices gpu-sample)))
-         (tree-p
-           (ntop.shared.application:application-config-process-default-tree-p
-            config))
-         (memory-mode
-           (if
-            (ntop.shared.application:application-config-process-default-memory-value-p
-             config)
-            :bytes
-            :percent)))
+         (display (shown-process-display state config)))
     (ntop.process.presentation:make-process-table-config
      :sort-state sort-state
-     :grouped-p
-     (and
-      (not tree-p)
-      (ntop.shared.application:application-config-process-default-grouped-p
-       config))
-     :show-command-p
-     (ntop.shared.application:application-config-process-show-command-p config)
-     :memory-mode memory-mode
+     :grouped-p (ntop.process.domain:process-display-grouped-p display)
+     :grouped-by-tab-p
+     (ntop.process.domain:process-display-grouped-by-tab-p display)
+     :show-command-p (ntop.process.domain:process-display-command-p display)
+     :memory-mode (ntop.process.domain:process-display-memory-mode display)
      :gpu-available-p
      (and gpu-devices
           (not
@@ -88,8 +77,11 @@
         (typep stored
                'ntop.process.presentation::process-search-field-state)
       (setf stored
-            (ntop.process.presentation:make-process-search-field-state
-             :config config)
+            (ntop.process.presentation:set-process-search-command
+             (ntop.process.presentation:make-process-search-field-state
+              :config config)
+             (ntop.process.domain:process-display-command-p
+              (shown-process-display state config)))
             (gethash :process-search states) stored))
     stored))
 (defun %copy-process-search-field (field)
@@ -215,7 +207,7 @@
 (defun %apply-process-sort-choice (state config snapshot index)
   (let* ((sort-state (%process-sort-state state config))
          (sort-config
-           (%process-dialog-table-config config snapshot sort-state))
+           (%process-dialog-table-config config snapshot sort-state state))
          (choices
            (ntop.process.presentation:process-table-sort-options sort-config))
          (menu-state
@@ -238,7 +230,7 @@
 (defun %open-process-sort-dialog (state config snapshot)
   (let* ((sort-state (%process-sort-state state config))
          (sort-config
-           (%process-dialog-table-config config snapshot sort-state)))
+           (%process-dialog-table-config config snapshot sort-state state)))
     (setf (gethash :process-sort
                    (ntop.app.domain:app-state-widget-v-states state))
           (ntop.process.presentation:make-process-sort-menu-state sort-config))
@@ -301,7 +293,7 @@
          (snapshot (%composition-current-snapshot composition))
          (sort-state (%process-sort-state state config))
          (sort-config
-           (%process-dialog-table-config config snapshot sort-state))
+           (%process-dialog-table-config config snapshot sort-state state))
          (menu-state
            (%process-sort-dialog-state state sort-config))
          (choices
@@ -368,10 +360,11 @@
 (defun %process-direct-sort-action (state action config)
   (let* ((value (ntop.app.domain:app-action-value action))
          (sort-state (%process-sort-state state config))
-         (sort-config (%process-dialog-table-config config nil sort-state))
+         (sort-config (%process-dialog-table-config config nil sort-state state))
          (key (%process-sort-action-key value sort-config)))
     (when key
       (%store-process-sort-state
        state
-       (ntop.process.domain:process-sort-select-key sort-state key))
+       (ntop.process.domain:process-display-select-sort-key
+        (shown-process-display state config) sort-state key))
       t)))

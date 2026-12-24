@@ -56,6 +56,9 @@
             (ntop.process.application:process-search-state-query
              application-state)
             query
+            (ntop.process.application:process-search-state-predicate
+             application-state)
+            nil
             (ntop.process.application:process-search-state-syntax-error
              application-state)
             syntax-error))))
@@ -92,6 +95,11 @@
             :application-state
             application-state)))
     (%compile-process-search-field-state state)))
+
+(defun set-process-search-command (state command-p)
+  "Make STATE search command lines when COMMAND-P is true, and names otherwise."
+  (setf (process-search-field-state-command-p state) command-p)
+  (%compile-process-search-field-state state))
 
 (defun %process-search-insert (query cursor text)
   (check-type text string)

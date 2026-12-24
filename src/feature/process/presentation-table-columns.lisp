@@ -163,7 +163,7 @@
      (let ((spec (assoc column-id +process-table-static-column-specs+ :test #'eq)))
        (values (second spec) (third spec))))))
 
-(defun %copy-process-table-column (column-id header)
+(defun %copy-process-table-column (column-id header name-share)
   (let ((prototype
          (find column-id
                *process-table-column-prototypes*
@@ -180,7 +180,9 @@
                                :width
                                (ntop.ui:table-column-width prototype)
                                :max-percent
-                               (ntop.ui:table-column-max-percent prototype)
+                               (if (member column-id '(:name :command) :test #'eq)
+                                   name-share
+                                   (ntop.ui:table-column-max-percent prototype))
                                :sortable-p
                                (ntop.ui:table-column-sortable-p prototype)
                                :value-function
@@ -194,7 +196,9 @@
           append (multiple-value-bind (column-id header)
                      (%process-table-column-spec selector config)
                    (when column-id
-                     (list (%copy-process-table-column column-id header))))))
+                     (list (%copy-process-table-column
+                            column-id header
+                            (process-table-config-name-share config)))))))
 
 (defun process-table-sort-options (config)
   (loop for column in (process-table-visible-columns config)

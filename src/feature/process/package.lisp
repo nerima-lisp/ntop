@@ -44,7 +44,15 @@
    #:process-tree-entry #:process-tree-entry-p #:process-tree-entry-row
    #:process-tree-entry-depth #:process-tree-entry-last-child-p
    #:process-tree-entry-has-children-p #:process-tree-entry-collapsed-p
-   #:process-tree-visible-rows))
+   #:process-tree-visible-rows
+   #:process-display #:process-display-p #:make-process-display
+   #:process-display-shape #:process-display-tree
+   #:process-display-grouped-p #:process-display-grouped-by-tab-p
+   #:process-display-command-p #:process-display-memory-mode
+   #:process-display-name-share #:process-display-toggle-grouping
+   #:process-display-toggle-tree #:process-display-change-branch
+   #:process-display-toggle-command #:process-display-toggle-memory
+   #:process-display-sort-key #:process-display-select-sort-key))
 
 (define-ntop-package #:ntop.process.application
     (:documentation "Process search and termination.")
@@ -89,6 +97,7 @@
    #:process-search-field-state-regex-p
    #:process-search-field-state-case-sensitive-p
    #:process-search-field-state-whole-word-p
+   #:set-process-search-command
    #:transition-process-search-field
    #:make-process-sort-menu-state #:move-process-sort-menu-selection
    #:select-process-sort-menu-choice #:apply-process-sort-menu-choice

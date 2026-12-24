@@ -2,6 +2,7 @@
 (defclass process-collector ()
   ((clock :initarg :clock :reader %process-collector-clock)
    (config :initarg :config :reader %process-collector-config)
+   (command-p :initarg :command-p :reader %process-collector-command-p)
    (name-cache
     :initform (ntop.platform.darwin::make-process-name-cache)
     :reader %process-collector-name-cache)
@@ -14,7 +15,13 @@
     :initform nil
     :reader %process-collector-sample-trace-pid)))
 
-  (defun make-process-collector (clock config)
+  (defun make-process-collector
+      (clock config
+       &key (command-p
+             (constantly
+              (ntop.shared.application:application-config-process-show-command-p
+               config))))
+  "COMMAND-P is called for each sample and returns true while command lines are shown."
   (let ((trace-path (sb-ext:posix-getenv "NTOP_D1_SAMPLE_TRACE_PATH"))
         (trace-pid-text (sb-ext:posix-getenv "NTOP_D1_SAMPLE_TRACE_PID")))
     (when (not (eql (null trace-path) (null trace-pid-text)))
@@ -22,6 +29,7 @@
     (make-instance (quote process-collector)
                    :clock clock
                    :config config
+                   :command-p command-p
                    :sample-trace-path trace-path
                    :sample-trace-pid
                    (when trace-pid-text

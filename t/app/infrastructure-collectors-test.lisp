@@ -39,10 +39,12 @@
          (lambda (clock)
            (record-collector :battery clock)))
         ((symbol-function 'ntop.process.infrastructure:make-process-collector)
-         (lambda (clock config)
+         (lambda (clock config &key command-p)
+           (declare (ignore command-p))
            (record-collector :process clock config))))
        (setf collectors (ntop.app.infrastructure:make-platform-collectors config
-                                                                          clock)))
+                                                                          clock
+                                                                          (constantly nil))))
       (values collectors (nreverse calls)))))
 
 (cl-weave:describe "platform collector assembly"

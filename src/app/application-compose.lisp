@@ -360,7 +360,10 @@
             :initial-zoom-seconds initial-zoom-seconds
             :draw-screen draw-screen
             :external-on-action on-action
-            :process-signal-sender process-signal-sender)))
+            :process-signal-sender process-signal-sender
+            :process-command-p
+            (ntop.shared.application:application-config-process-show-command-p
+             config))))
     (setf (application-composition-render composition)
           (lambda (state current-config snapshot columns rows reasons
                    &optional current-time-unix-seconds)

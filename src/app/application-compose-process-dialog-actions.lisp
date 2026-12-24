@@ -132,4 +132,6 @@
         (ntop.process.domain:process-sort-invert
          (%process-sort-state state config)))
        t)
+      ((%process-display-action composition state action)
+       t)
       (t nil))))

@@ -1,10 +1,17 @@
 (in-package #:ntop.app.application)
 
 (defun %input-context-for-state (state config)
-  (let ((active-dialog (ntop.app.domain:app-state-active-dialog state)))
+  (let ((active-dialog (ntop.app.domain:app-state-active-dialog state))
+        (table (focused-table state config)))
     (ntop.app.domain:make-input-context
-     :selected-widget (or (focused-table state config)
-                          (ntop.app.domain:app-state-selected-widget state))
+     :selected-widget
+     (cond
+       ((and (eq table :process)
+             (ntop.process.domain:process-display-tree
+              (shown-process-display state config)))
+        :process-tree)
+       (table)
+       (t (ntop.app.domain:app-state-selected-widget state)))
      :active-dialog active-dialog
      :basic-mode-p (ntop.app.domain:app-state-basic-mode-p state)
      :search-mode-p

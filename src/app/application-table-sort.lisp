@@ -30,8 +30,10 @@
   (if (eq table :process)
       (%store-process-sort-state
        state
-       (ntop.process.domain:process-sort-select-key
-        (%process-sort-state state config) column))
+       (ntop.process.domain:process-display-select-sort-key
+        (shown-process-display state config)
+        (%process-sort-state state config)
+        column))
       (let ((states (ntop.app.domain:app-state-widget-v-states state)))
         (multiple-value-bind (current-column current-order)
             (table-sort states table)

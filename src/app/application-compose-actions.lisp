@@ -107,7 +107,9 @@
          (focus (if (and (eq clicked :cpu) (integerp row)) :cpu-legend clicked))
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
-    (when (and table (integerp row))
+    (when (and table (integerp row)
+               (not (%toggle-clicked-process-branch
+                     state (application-composition-config composition) table row)))
       (%select-table-row state table row))
     (when (and table column)
       (%sort-table-by-column

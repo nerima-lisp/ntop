@@ -8,6 +8,7 @@
   draw-screen
   external-on-action
   process-signal-sender
+  process-command-p
   (history-stores (make-array 0 :adjustable t :fill-pointer 0))
   (history-index (make-hash-table :test (function equal)))
   (history-names (make-hash-table :test (function equal)))

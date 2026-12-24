@@ -117,7 +117,7 @@
        :pid (process-record-pid record)
        :ppid (process-record-ppid record)
        :name (process-record-name record)
-       :command (process-record-command record)
+       :command (or (process-record-command record) (process-record-name record))
        :cpu-percent
        (process-cpu-percent
         previous-sample current-sample pid cpu-capacity

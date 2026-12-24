@@ -4,21 +4,18 @@
 (defparameter *process-sort-shared-columns*
   '((:pid . :count) (:count . :pid) (:name . :command) (:command . :name)))
 
-(defun %screen-default-process-sort (config)
-  "Return the shown sort key for CONFIG and its order, or NIL for the key's default."
+(defun %screen-default-process-sort (config display)
+  "Return the sort key DISPLAY starts with and its order, or NIL for the key's default."
   (let* ((tree-p
            (ntop.shared.application:application-config-process-default-tree-p
             config))
          (options
            (ntop.process.presentation:process-table-sort-options
             (ntop.process.presentation:make-process-table-config
-             :grouped-p
-             (and (not tree-p)
-                  (ntop.shared.application:application-config-process-default-grouped-p
-                   config))
-             :show-command-p
-             (ntop.shared.application:application-config-process-show-command-p
-              config)
+             :grouped-p (ntop.process.domain:process-display-grouped-p display)
+             :grouped-by-tab-p
+             (ntop.process.domain:process-display-grouped-by-tab-p display)
+             :show-command-p (ntop.process.domain:process-display-command-p display)
              :gpu-available-p t
              :column-ids
              (ntop.shared.application:application-config-process-columns config))))
@@ -41,18 +38,15 @@
   (let ((stored
           (and state
                (gethash :process-sort-state
-                        (ntop.app.domain:app-state-widget-v-states state)))))
+                        (ntop.app.domain:app-state-widget-v-states state))))
+        (display (ntop.app.application:shown-process-display state config)))
     (if (typep stored 'ntop.process.domain:process-sort-state)
         stored
-        (multiple-value-bind (key order) (%screen-default-process-sort config)
+        (multiple-value-bind (key order) (%screen-default-process-sort config display)
           (ntop.process.domain:make-process-sort-state
            :key key
            :order order
-           :memory-mode
-           (if (ntop.shared.application:application-config-process-default-memory-value-p
-                config)
-               :bytes
-               :percent))))))
+           :memory-mode (ntop.process.domain:process-display-memory-mode display))))))
 (defun %screen-process-search-layout (rectangle config)
   (let* ((basic-p
            (ntop.shared.application:application-config-basic-p config))
@@ -110,21 +104,7 @@
               (ntop.ui:make-table-state
                :selected-index 0
                :scroll-offset (ntop.app.domain:app-state-scroll-offset state))))
-         (tree-p
-          (ntop.shared.application:application-config-process-default-tree-p
-           config))
-         (grouped-p
-          (and (not tree-p)
-               (ntop.shared.application:application-config-process-default-grouped-p
-                config)))
-         (show-command-p
-          (ntop.shared.application:application-config-process-show-command-p
-           config))
-         (memory-mode
-          (if (ntop.shared.application:application-config-process-default-memory-value-p
-               config)
-              :bytes
-              :percent))
+         (display (ntop.app.application:shown-process-display state config))
          (show-scroll-position-p
           (ntop.shared.application:application-config-show-table-scroll-position-p
            config))
@@ -133,9 +113,12 @@
     (values table-state
             (ntop.process.presentation:make-process-table-config
              :sort-state sort-state
-             :grouped-p grouped-p
-             :show-command-p show-command-p
-             :memory-mode memory-mode
+             :grouped-p (ntop.process.domain:process-display-grouped-p display)
+             :grouped-by-tab-p
+             (ntop.process.domain:process-display-grouped-by-tab-p display)
+             :show-command-p (ntop.process.domain:process-display-command-p display)
+             :memory-mode (ntop.process.domain:process-display-memory-mode display)
+             :name-share (ntop.process.domain:process-display-name-share display)
              :gpu-available-p (not (null gpu-available-p))
              :focused-p selected-p
              :show-scroll-position-p show-scroll-position-p
@@ -143,107 +126,89 @@
              (ntop.shared.application:application-config-basic-p config)
              :column-ids column-ids))))
 
+(defun %screen-ungrouped-process-rows
+    (snapshot config previous-sample current-time-unix-seconds)
+  (let* ((sample
+           (and snapshot
+                (ntop.app.domain:collection-snapshot-process-sample snapshot)))
+         (cpu-sample
+           (and snapshot
+                (ntop.app.domain:collection-snapshot-cpu-sample snapshot)))
+         (cpu-capacity
+           (max 1
+                (length
+                 (and cpu-sample
+                      (ntop.cpu.domain:cpu-sample-core-values cpu-sample)))))
+         (memory-sample
+           (and snapshot
+                (ntop.app.domain:collection-snapshot-memory-sample snapshot)))
+         (memory-total
+           (and memory-sample
+                (ntop.memory.domain:memory-sample-ram-total-bytes memory-sample)))
+         (gpu-memory-total (%screen-process-gpu-memory-total snapshot))
+         (unnormalized-p
+           (ntop.shared.application:application-config-unnormalized-cpu-p config)))
+    (loop for record in (and sample
+                             (ntop.process.domain:process-sample-processes sample))
+          for pid = (ntop.process.domain:process-record-pid record)
+          for row = (and pid
+                         (ntop.process.domain:process-row-from-samples
+                          previous-sample sample pid
+                          :cpu-capacity cpu-capacity
+                          :memory-total-bytes memory-total
+                          :gpu-memory-total-bytes gpu-memory-total
+                          :current-time-unix-seconds current-time-unix-seconds
+                          :unnormalized-p unnormalized-p))
+          when row
+            collect row)))
+
+(defun %screen-process-search-predicate (state)
+  (let ((field (gethash :process-search
+                        (ntop.app.domain:app-state-widget-v-states state))))
+    (and field
+         (ntop.process.application:process-search-state-predicate
+          (ntop.process.presentation:process-search-field-state-application-state
+           field)))))
+
+(defun %screen-arrange-process-rows (rows display sort-state)
+  (flet ((sorted (rows)
+           (ntop.process.domain:sort-process-domain-rows rows sort-state)))
+    (let ((tree (ntop.process.domain:process-display-tree display)))
+      (cond
+        (tree
+         (ntop.process.domain:process-tree-visible-rows
+          (ntop.process.domain:build-process-tree (sorted rows) sort-state) tree))
+        ((ntop.process.domain:process-display-grouped-p display)
+         (sorted
+          (ntop.process.domain:group-process-domain-rows
+           rows
+           (if (ntop.process.domain:process-display-command-p display)
+               :command
+               :name))))
+        (t (sorted rows))))))
+
 (defun %screen-process-rows (snapshot state config sort-state process-series
                                       &optional current-time-unix-seconds)
-  (let* ((sample
-          (and snapshot
-               (ntop.app.domain:collection-snapshot-process-sample snapshot)))
-         (previous-sample (getf process-series :previous-sample))
-         (records
-          (and sample (ntop.process.domain:process-sample-processes sample)))
-         (cpu-sample
-          (and snapshot
-               (ntop.app.domain:collection-snapshot-cpu-sample snapshot)))
-         (cpu-capacity
-          (max 1
-               (length
-                (and cpu-sample
-                     (ntop.cpu.domain:cpu-sample-core-values cpu-sample)))))
-         (memory-sample
-          (and snapshot
-               (ntop.app.domain:collection-snapshot-memory-sample snapshot)))
-         (memory-total
-          (and memory-sample
-               (ntop.memory.domain:memory-sample-ram-total-bytes memory-sample)))
-         (gpu-memory-total (%screen-process-gpu-memory-total snapshot))
-         (raw-rows
-          (loop for record in records
-                for pid = (ntop.process.domain:process-record-pid record)
-                for row = (and pid
-                               (ntop.process.domain:process-row-from-samples
-                                previous-sample
-                                sample
-                                pid
-                                :cpu-capacity
-                                cpu-capacity
-                                :memory-total-bytes
-                                memory-total
-                                :gpu-memory-total-bytes
-                                gpu-memory-total
-                                :current-time-unix-seconds
-                                current-time-unix-seconds
-                                :unnormalized-p
-                                (ntop.shared.application:application-config-unnormalized-cpu-p
-                                 config)))
-                when row
-                collect row))
-         (tree-p
-          (ntop.shared.application:application-config-process-default-tree-p
-           config))
-         (grouped-p
-          (and (not tree-p)
-               (ntop.shared.application:application-config-process-default-grouped-p
-                config)))
-         (group-key
-          (if (ntop.shared.application:application-config-process-show-command-p
-               config)
-              :command
-            :name))
-         (grouped-rows
-          (if grouped-p
-              (ntop.process.domain:group-process-domain-rows raw-rows group-key)
-            raw-rows))
-         (sorted-rows
-          (ntop.process.domain:sort-process-domain-rows grouped-rows sort-state))
-         (search-field
-          (gethash :process-search
-                   (ntop.app.domain:app-state-widget-v-states state)))
-         (search-application-state
-          (and (typep search-field
-                      (quote ntop.process.presentation::process-search-field-state))
-               (ntop.process.presentation:process-search-field-state-application-state
-                search-field)))
-         (search-predicate
-          (and search-application-state
-               (ntop.process.application:process-search-state-predicate
-                search-application-state)))
-         (filtered-rows
-          (if search-predicate
-              (remove-if-not
-               (lambda (row) (funcall search-predicate row))
-               sorted-rows)
-            sorted-rows)))
-    (let ((displayed-rows
-           (if tree-p
-               (let ((default-collapsed-p
-                      (ntop.shared.application:application-config-process-tree-collapse-p
-                       config)))
-                 (ntop.process.domain:process-tree-visible-rows
-                  (ntop.process.domain:build-process-tree filtered-rows sort-state)
-                  (ntop.process.domain:make-process-tree-state
-                   :default-collapsed-p default-collapsed-p)))
-             filtered-rows)))
-      (multiple-value-bind (table-state table-config)
-          (%screen-process-widget-config
-           snapshot
-           state
-           config
-           (eq (ntop.app.domain:app-state-selected-widget state) :process)
-           sort-state)
-        (declare (ignore table-state))
-        (ntop.app.application::%reconcile-process-row-selection
-         state displayed-rows table-config))
-      (values displayed-rows raw-rows))))
+  "Return the shown rows, then the row of each process that they stand for."
+  (let* ((predicate (%screen-process-search-predicate state))
+         (rows (%screen-ungrouped-process-rows
+                snapshot config (getf process-series :previous-sample)
+                current-time-unix-seconds))
+         (matching-rows (if predicate (remove-if-not predicate rows) rows))
+         (displayed-rows
+           (%screen-arrange-process-rows
+            matching-rows
+            (ntop.app.application:shown-process-display state config)
+            sort-state)))
+    (multiple-value-bind (table-state table-config)
+        (%screen-process-widget-config
+         snapshot state config
+         (eq (ntop.app.domain:app-state-selected-widget state) :process)
+         sort-state)
+      (declare (ignore table-state))
+      (ntop.app.application::%reconcile-process-row-selection
+       state displayed-rows table-config))
+    (values displayed-rows matching-rows)))
 
 (defun %screen-process-gpu-memory-total (snapshot)
   (let* ((sample
@@ -260,7 +225,7 @@
 (defun resolve-selected-process-targets
     (state config snapshot previous-process-sample)
   (let ((sort-state (%screen-process-sort-state config state)))
-    (multiple-value-bind (displayed-rows raw-rows)
+    (multiple-value-bind (displayed-rows matching-rows)
         (%screen-process-rows
          snapshot
          state
@@ -296,7 +261,7 @@
                (pids
                 (when row
                   (if grouped-p
-                      (loop for candidate in raw-rows
+                      (loop for candidate in matching-rows
                             for candidate-key =
                               (if show-command-p
                                   (ntop.process.domain:process-row-command

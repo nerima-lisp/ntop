@@ -56,6 +56,8 @@
    #:application-composition-on-action
    #:application-composition-on-snapshot
    #:application-composition-render
+   #:application-composition-process-command-p
+   #:focused-table #:process-panel-open-p #:shown-process-display
    #:next-widget-view))
 
 (define-ntop-package #:ntop.app.infrastructure (:documentation "Terminal and sampler lifecycle.")
