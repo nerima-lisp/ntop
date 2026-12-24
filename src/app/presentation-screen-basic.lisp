@@ -51,7 +51,7 @@
   (declare (ignore state))
   (let ((width (ntop.ui:rectangle-width rectangle))
         (height (ntop.ui:rectangle-height rectangle)))
-    (when (and (plusp width) (plusp height))
+    (when (and (plusp width) (> height 1))
       (let* ((available-width (max 0 (- width 2)))
              (right-text
                (ntop.ui:truncate-table-text
