@@ -70,10 +70,11 @@
        unit))))
 
 (defun network-packet-rate-per-second (previous-sample current-sample direction)
-  (%network-counter-rate-per-second previous-sample
-                                    current-sample
-                                    (%network-counter-accessor direction
-                                                               +network-packet-counter-accessors+)))
+  (let ((rate (%network-counter-rate-per-second
+               previous-sample current-sample
+               (%network-counter-accessor direction
+                                          +network-packet-counter-accessors+))))
+    (and rate (values (floor rate)))))
 
 (defun network-average-packet-size (previous-sample current-sample direction)
   (let* ((byte-accessor

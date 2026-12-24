@@ -167,11 +167,11 @@
       (cl-weave:expect
        (ntop.network.domain:network-packet-rate-per-second
         previous current :rx)
-       :to-be 8.0)
+       :to-be 8)
       (cl-weave:expect
        (ntop.network.domain:network-packet-rate-per-second
         previous current :tx)
-       :to-be 2.0)
+       :to-be 2)
       (cl-weave:expect
        (= (ntop.shared.domain:quantity-value rx-average) 25)
        :to-be t)
