@@ -110,6 +110,7 @@
           (%route-child-capture-frame
            session raw rows columns :owned-pid-dialog-readiness
            *route-process-readiness-timeout-seconds*
+           :allow-unchanged-p t
            :completion-predicate
            (lambda (stable-grid)
              (%route-owned-dialog-pid-matches-p stable-grid pid)))
