@@ -77,6 +77,23 @@
       :to-equal
       (loop for role in roles
             collect (ntop.ui:presentation-theme-style :default role)))))
+  (cl-weave:it-each
+   ((0 2 nil nil) (0 3 nil t) (1 2 nil t) (3 2 nil t) (0 4 t nil) (0 5 t t))
+   "draws a graph from row ~A in ~A rows, time labels ~A, only below the second screen row"
+   (y height time-labels-p drawn-p)
+   (let ((screen (cl-tty-kit:make-screen 60 12)))
+     (ntop.ui:draw-widget
+      :network screen
+      (ntop.ui:make-rectangle :x 0 :y y :width 60 :height height)
+      nil
+      (ntop.shared.application:make-application-config
+       :auto-hide-time-p t :time-label-timer-running-p time-labels-p)
+      (vector (%f4-sample 1d0 1000 2000 10 20)
+              (%f4-sample 3d0 81000 6000 30 40)))
+     (cl-weave:expect
+      (notevery (lambda (line) (string= "" (string-trim " " line)))
+                (%network-layout-lines screen 0 (1+ y) 60 (1- height)))
+      :to-be drawn-p)))
   (cl-weave:it "keeps the title of a one-row graph frame above the old legend"
     (let ((screen (cl-tty-kit:make-screen 30 5)))
       (ntop.ui:draw-widget

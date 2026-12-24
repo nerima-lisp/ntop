@@ -49,6 +49,8 @@
                                    (rectangle-height rectangle)
                                    #\Space
                                    :style background-style)
+      (when (<= (+ (rectangle-y plot-rectangle) (rectangle-height plot-rectangle)) 2)
+        (return-from draw-time-chart (values target nil)))
       (when y-axis-p
         (%draw-chart-y-labels target rectangle plot-rectangle config left-width graph-style)
         (%draw-chart-y-axis target plot-rectangle graph-style))
