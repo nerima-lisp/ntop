@@ -47,6 +47,10 @@
 (defun %draw-process-sort-choice (target x y width choice selected-p)
   (let* ((label (%process-sort-label (cdr choice)))
          (visible (ntop.ui:truncate-table-text label width)))
+    (when selected-p
+      (ntop.ui:draw-table-background
+       target (ntop.ui:make-rectangle :x x :y y :width width :height 1)
+       :selected))
     (ntop.ui:draw-table-text target
                              x
                              y

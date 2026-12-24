@@ -69,6 +69,25 @@
                     (%table-session-screen session) y)
                    left)
              :to-equal #\│))))))
+  (cl-weave:it-each ((t) (nil))
+      "highlights the whole selected row of the sort list, basic ~A"
+      (basic-p)
+    (let* ((session (%table-session-press
+                     (%open-table-session :process :basic-p basic-p
+                                                   :columns 80 :rows 24)
+                     "s"))
+           (screen (%table-session-screen session))
+           (selected (ntop.ui:presentation-theme-style :default :selected-text)))
+      (cl-weave:expect
+       (loop for y below 24
+             for columns = (loop for x from 0 to 10
+                                 when (equal (cl-tty-kit:cell-style
+                                              (cl-tty-kit:screen-cell screen x y))
+                                             selected)
+                                   collect x)
+             when columns
+               collect columns)
+       :to-equal '((1 2 3 4 5 6 7 8 9)))))
   (cl-weave:it "draws the unfocused search text without side lines"
     (let ((session (%basic-search-session "/" "p")))
       (%table-session-click session :process :select-row 1)
