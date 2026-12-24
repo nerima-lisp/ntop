@@ -83,6 +83,7 @@
    (:file "src/feature/process/application-selection")
    (:file "src/feature/process/application-termination")
    (:file "src/feature/process/infrastructure-collector")
+   (:file "src/platform/darwin/infrastructure-procargs")
    (:file "src/platform/darwin/infrastructure-libproc")
    (:file "src/feature/process/infrastructure-darwin")
    (:file "src/ui/presentation-layout")
