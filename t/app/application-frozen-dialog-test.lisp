@@ -11,6 +11,20 @@
     (cl-weave:expect
      (string-trim " " (cl-tty-kit:screen-row-string (%frozen-dialog-screen) 39))
      :to-equal "Frozen, press 'f' to unfreeze"))
+  ;; Last rows drawn by btm 0.15.0 -b after f.
+  (cl-weave:it-each
+      ((2 "") (5 " Fro") (12 " Frozen, pr") (20 " Frozen, press 'f'")
+       (30 " Frozen, press 'f' to unfreez") (31 " Frozen, press 'f' to unfreeze"))
+      "cuts the frozen line at ~A columns as btm does"
+      (columns expected)
+    (let ((screen (%table-session-screen
+                   (%table-session-press
+                    (%open-table-session :process :columns columns :rows 12
+                                                  :basic-p t)
+                    "f"))))
+      (cl-weave:expect
+       (string-right-trim " " (cl-tty-kit:screen-row-string screen 11))
+       :to-equal expected)))
   (cl-weave:it-each
       ((("Delete") "Esc to close") (("?") " Help ") (("?" "/") " Help "))
       "leaves the last row blank after ~S"
