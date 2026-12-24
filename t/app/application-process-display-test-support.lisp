@@ -53,5 +53,4 @@
       (%table-session-state session)
       (%table-session-config session)
       (ntop.app.application::%composition-current-snapshot composition)
-      (ntop.app.application::application-composition-previous-process-sample
-       composition)))))
+      (ntop.app.application::%composition-previous-process-sample composition)))))

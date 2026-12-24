@@ -44,7 +44,7 @@
     (list
      (cons :process
            (list :previous-sample
-                 (application-composition-previous-process-sample composition)))
+                 (%composition-previous-process-sample composition)))
      (cons :cpu
            (list :sample
                  cpu-sample

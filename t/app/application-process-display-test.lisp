@@ -77,3 +77,23 @@
       (key)
     (let ((session (%open-display-session (list "/" "p" key))))
       (cl-weave:expect (%panel-session-query session) :to-equal "p"))))
+
+(defun %display-session-process-rate (session)
+  (and (%display-shows-p session "KB/s") t))
+
+(cl-weave:describe "Process table while it stays in place"
+  (cl-weave:it "keeps read and write rates while updates are frozen"
+    (let ((session (%open-display-session '())))
+      (flet ((collect (time bytes)
+               (%display-session-collect
+                session time
+                (list (%display-process 10 1 "parent" :read-bytes bytes
+                                                      :write-bytes bytes)))))
+        (collect 5d0 0)
+        (collect 6d0 2048)
+        (cl-weave:expect (%display-session-process-rate session) :to-be t)
+        (%table-session-press session "f")
+        (cl-weave:expect (%display-session-process-rate session) :to-be t)
+        (collect 7d0 2048)
+        (collect 8d0 2048)
+        (cl-weave:expect (%display-session-process-rate session) :to-be t)))))

@@ -245,7 +245,7 @@
         (if snapshot
             (ntop.app.presentation::resolve-selected-process-targets
              state config snapshot
-             (application-composition-previous-process-sample composition))
+             (%composition-previous-process-sample composition))
             (values nil nil))
       (multiple-value-bind (dialog result)
           (ntop.process.presentation:open-process-termination-dialog

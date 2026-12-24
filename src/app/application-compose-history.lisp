@@ -17,6 +17,7 @@
   (gpu-memory-device-totals (make-hash-table :test (function equal)))
   latest-snapshot
   frozen-snapshot
+  frozen-previous-process-sample
   previous-disk-sample
   previous-process-sample
   latest-process-sample
@@ -101,7 +102,10 @@
                (application-composition-frozen-snapshot composition)
                (if paused-p
                    (application-composition-latest-snapshot composition)
-                   nil))
+                   nil)
+               (application-composition-frozen-previous-process-sample composition)
+               (and paused-p
+                    (application-composition-previous-process-sample composition)))
          (map nil
               (lambda (store)
                 (if paused-p
@@ -164,6 +168,7 @@
           (make-array 0 :adjustable t :fill-pointer 0)
           (application-composition-latest-snapshot composition) nil
           (application-composition-frozen-snapshot composition) nil
+          (application-composition-frozen-previous-process-sample composition) nil
           (application-composition-previous-disk-sample composition) nil
           (application-composition-previous-process-sample composition) nil
           (application-composition-latest-process-sample composition) nil

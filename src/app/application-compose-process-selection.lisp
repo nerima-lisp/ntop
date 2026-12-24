@@ -1,4 +1,8 @@
 (in-package #:ntop.app.application)
+(defun %composition-previous-process-sample (composition)
+  (if (application-composition-paused-p composition)
+      (application-composition-frozen-previous-process-sample composition)
+      (application-composition-previous-process-sample composition)))
 (defun %process-row-for-selection (item)
   (if (ntop.process.domain:process-tree-entry-p item)
       (ntop.process.domain:process-tree-entry-row item)
@@ -99,8 +103,7 @@
              config
              sort-state
              (list :previous-sample
-                   (application-composition-previous-process-sample
-                    composition)))
+                   (%composition-previous-process-sample composition)))
           (declare (ignore raw-rows))
           (multiple-value-bind (table-state table-config)
               (ntop.app.presentation::%screen-process-widget-config
