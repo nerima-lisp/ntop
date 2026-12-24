@@ -1,0 +1,47 @@
+(in-package #:ntop.test)
+
+(defun %network-layout-lines (screen x y width height)
+  (loop for row from y below (+ y height)
+        collect (subseq (cl-tty-kit:screen-row-string screen row)
+                        x (+ x width))))
+
+(cl-weave:describe "network layout"
+  (cl-weave:it "closes both frames of the old legend and spaces its columns"
+    (let ((config (%wp12b-screen-default-config)))
+      (setf (ntop.shared.application:application-config-network-use-old-legend-p
+             config)
+            t)
+      (multiple-value-bind (areas screen)
+          (%wp12b-screen-render 80 24 :config config)
+        (declare (ignore areas))
+        (cl-weave:expect
+         (%network-layout-lines screen 0 6 32 6)
+         :to-equal
+         '("┌ Network ─────────────────────┐"
+           "└──────────────────────────────┘"
+           "┌──────────────────────────────┐"
+           "│RX      TX      Total  Total T│"
+           "│4.8Kb/s 9.6Kb/s 2.4KB  5.2KB  │"
+           "└──────────────────────────────┘")))))
+  (cl-weave:it "keeps the title of a one-row graph frame above the old legend"
+    (let ((screen (cl-tty-kit:make-screen 30 5)))
+      (ntop.ui:draw-widget
+       :network screen
+       (ntop.ui:make-rectangle :x 0 :y 0 :width 30 :height 5)
+       nil
+       (ntop.shared.application:make-application-config
+        :network-use-old-legend-p t)
+       (vector (%f4-sample 1d0 1000 2000 10 20)
+               (%f4-sample 3d0 81000 6000 30 40)))
+      (cl-weave:expect (search " Network " (cl-tty-kit:screen-row-string screen 0))
+                       :to-equal 1)))
+  (cl-weave:it-each
+   ((30 4 ((0 7) (8 15) (16 22) (23 30)))
+    (28 8 ((0 3) (4 6) (7 10) (11 14) (15 17) (18 21) (22 24) (25 28)))
+    (31 4 ((0 7) (8 15) (16 23) (24 31)))
+    (2 4 ((0 0) (1 1) (2 2) (3 3))))
+   "divides ~A cells into ~A old legend columns as btm does"
+   (width count expected)
+   (cl-weave:expect
+    (ntop.network.presentation::%network-old-legend-columns width count)
+    :to-equal expected)))

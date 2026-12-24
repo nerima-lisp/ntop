@@ -18,7 +18,7 @@
            (labels-visible-p
             (ntop.shared.application:application-config-time-labels-visible-p
              config
-             (+ (ntop.ui:rectangle-height rectangle) (if old-legend-p -4 1)))))
+             (1+ (ntop.ui:rectangle-height rectangle)))))
       (ntop.ui:make-chart-config :x-start
                                  (and latest-time (- latest-time window))
                                  :x-end latest-time
@@ -94,39 +94,21 @@
           (if show-packets-p
               '("RX" "TX" "Total RX" "Total TX" "RX Pkts" "TX Pkts" "Avg RX" "Avg TX")
               '("RX" "TX" "Total RX" "Total TX")))
-         (values (%network-legend-values latest previous baseline config show-packets-p))
-         (theme (ntop.shared.application:application-config-theme config))
-         (column-width
-          (floor (max 0 (- (ntop.ui:rectangle-width rectangle) 2)) (length headers))))
-    (when
-        (and (plusp (ntop.ui:rectangle-width rectangle))
-             (plusp (ntop.ui:rectangle-height rectangle)))
-      (cl-tty-kit:screen-draw-box target
-                                  (ntop.ui:rectangle-x rectangle)
-                                  (ntop.ui:rectangle-y rectangle)
-                                  (ntop.ui:rectangle-width rectangle)
-                                  (ntop.ui:rectangle-height rectangle)
-                                  :border
-                                  :single
-                                  :style
-                                  (ntop.ui:presentation-theme-style theme :border))
-      (when (>= (ntop.ui:rectangle-height rectangle) 2)
-        (%network-draw-columns target
-                               rectangle
-                               headers
-                               (make-list (length headers)
-                                          :initial-element
-                                          (ntop.ui:presentation-theme-style theme
-                                                                            :table-header))
-                               column-width
-                               1))
-      (when (>= (ntop.ui:rectangle-height rectangle) 3)
-        (%network-draw-columns target
-                               rectangle
-                               values
-                               (%network-value-styles theme show-packets-p)
-                               column-width
-                               2)))))
+         (theme (ntop.shared.application:application-config-theme config)))
+    (%network-draw-columns target
+                           rectangle
+                           headers
+                           (make-list (length headers)
+                                      :initial-element
+                                      (ntop.ui:presentation-theme-style theme
+                                                                        :table-header))
+                           0)
+    (%network-draw-columns target
+                           rectangle
+                           (%network-legend-values latest previous baseline config
+                                                   show-packets-p)
+                           (%network-value-styles theme show-packets-p)
+                           1)))
 
 (defun %network-legend-values (latest previous baseline config show-packets-p)
   (let* ((unit (ntop.shared.application:application-config-data-unit config))
@@ -172,13 +154,27 @@
            (ntop.ui:presentation-theme-style theme :total-rx)
            (ntop.ui:presentation-theme-style theme :total-tx)))))
 
-(defun %network-draw-columns (target rectangle values styles column-width row-offset)
+(defun %network-old-legend-columns (width count)
+  "Return the start and end of COUNT columns that share WIDTH with one-cell gaps."
+  (let ((share (max 0 (/ (- width (1- count)) count))))
+    (flet ((nearest (position) (floor (+ position 1/2))))
+      (loop for index below count
+            for start = (* index (1+ share))
+            collect (list (nearest start) (nearest (+ start share)))))))
+
+(defun %network-draw-columns (target rectangle values styles row-offset)
   (loop for value in values
         for style in styles
-        for index from 0
-        for x = (+ (ntop.ui:rectangle-x rectangle) 1 (* index column-width))
-        for y = (+ (ntop.ui:rectangle-y rectangle) row-offset)
-        do (%network-write-text target rectangle x y value column-width style)))
+        for (start end) in (%network-old-legend-columns
+                            (ntop.ui:rectangle-width rectangle)
+                            (length values))
+        do (%network-write-text target
+                                rectangle
+                                (+ (ntop.ui:rectangle-x rectangle) start)
+                                (+ (ntop.ui:rectangle-y rectangle) row-offset)
+                                value
+                                (- end start)
+                                style)))
 
 (defun %network-rate-text (quantity prefix-system config)
   (if quantity
