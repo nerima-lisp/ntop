@@ -306,7 +306,7 @@
                                                                                   snapshot
                                                                                   nil)
                         (cl-weave:expect pids :to-equal (list 100 101))
-                        (cl-weave:expect name :to-equal "alpha"))
+                        (cl-weave:expect name :to-equal "alpha --serve"))
                       (setf (ntop.shared.application:application-config-process-default-tree-p
                              config) t
                             (ntop.shared.application:application-config-process-default-grouped-p
