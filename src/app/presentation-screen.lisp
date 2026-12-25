@@ -238,34 +238,36 @@
                                      :style
                                      style))))))
 
-(progn
-  (defun %screen-no-color-p (&optional (value (uiop:getenv "NO_COLOR")))
-    (and value (plusp (length value))))
-  (defun screen-style (theme role &optional (no-color-p (%screen-no-color-p)))
-    (let ((ntop.ui:*presentation-no-color-p* no-color-p))
-      (ntop.ui:presentation-theme-style theme role)))
-  (defun %screen-table-style (theme role &optional (no-color-p (%screen-no-color-p)))
-    (screen-style
-     theme
-     (case role
-       (:normal :text)
-       (:disabled :disabled-text)
-       (:header :table-header)
-       (:selected :selected-text)
-       (:title :widget-title)
-       (:border :border)
-       ((:low-battery :medium-battery :high-battery) role)
-       (otherwise :text))
-     no-color-p))
-  (defmethod ntop.ui:draw-table-text ((target cl-tty-kit:screen) x y text role)
-    (cl-tty-kit:screen-write-string target
-                                    x
-                                    y
-                                    text
-                                    :style
-                                    (%screen-table-style
-                                     *screen-table-theme*
-                                     role))))
+(defun %screen-no-color-p (&optional (value (uiop:getenv "NO_COLOR")))
+  (and value (plusp (length value))))
+
+(defun screen-style (theme role &optional (no-color-p (%screen-no-color-p)))
+  (let ((ntop.ui:*presentation-no-color-p* no-color-p))
+    (ntop.ui:presentation-theme-style theme role)))
+
+(defun %screen-table-style (theme role &optional (no-color-p (%screen-no-color-p)))
+  (screen-style
+   theme
+   (case role
+     (:normal :text)
+     (:disabled :disabled-text)
+     (:header :table-header)
+     (:selected :selected-text)
+     (:title :widget-title)
+     (:border :border)
+     ((:low-battery :medium-battery :high-battery) role)
+     (otherwise :text))
+   no-color-p))
+
+(defmethod ntop.ui:draw-table-text ((target cl-tty-kit:screen) x y text role)
+  (cl-tty-kit:screen-write-string target
+                                  x
+                                  y
+                                  text
+                                  :style
+                                  (%screen-table-style
+                                   *screen-table-theme*
+                                   role)))
 
 (defun %screen-series (series-by-widget widget)
   (cdr (assoc widget series-by-widget :test #'eq)))
