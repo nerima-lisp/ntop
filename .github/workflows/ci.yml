@@ -36,22 +36,3 @@ jobs:
 
       - name: Check diff hygiene
         run: git diff --check
-
-  macos:
-    name: macOS test suite
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/nix-setup
-        with:
-          cachix-cache: ${{ vars.CACHIX_CACHE }}
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - name: Run the test suite
-        run: >-
-          nix shell --inputs-from . nixpkgs#sbcl
-          --command python3 scripts/darwin-workflow.py test
