@@ -1,9 +1,5 @@
 (in-package #:ntop.app.application)
 
-(defun %skin-tone-p (character)
-  "Return true for a skin tone, which a terminal merges into the emoji before it."
-  (char<= (code-char #x1F3FB) character (code-char #x1F3FF)))
-
 (defun %flag-letter-p (character)
   "Return true for a flag letter, two of which a terminal merges into one glyph."
   (char<= (code-char #x1F1E6) character (code-char #x1F1FF)))
@@ -48,7 +44,7 @@ Return how many columns it covers and, for a flag, its place, letters and styles
                        (cl-tty-kit:cell-char next) (cl-tty-kit:cell-style next))))
       ((and next
             wide-p
-            (not (%skin-tone-p character))
+            (not (ntop.ui:skin-tone-p character))
             (char= #\Space (cl-tty-kit:cell-char next)))
        (cl-tty-kit:screen-put-cell
         target (1+ x) y ntop.ui:*glyph-spacer-char* :style style)

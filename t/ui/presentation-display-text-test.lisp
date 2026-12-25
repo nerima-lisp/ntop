@@ -31,6 +31,8 @@
        ((#x1F469 #x200D #x1F4BB) ((#x1F469 #x200D #x1F4BB) :spacer))
        ((#x1F600 #x3099 #x94D #x924)
         ((#x1F600 #x3099 #x94D #x924) :spacer :spacer))
+       ((#x1F44D #x1F3FD #x62) (#x1F44D #x62))
+       ((#x261D #x1F3FD #x62) (#x261D #x20 #x62))
        ((#x10FFFD #x61) ((#x10FFFD) #x61))
        ((#x100000 #x302) ((#x100000 #x302)))
        ((#xFFFF #x61) ((#xFFFF) #x61))
@@ -61,7 +63,7 @@
      (length (ntop.ui:truncate-table-text
               (format nil "a~C~Cb" (code-char #x3055) (code-char #x309A)) width))
      :to-be length))
-  (cl-weave:it-each (((#x1F1EF #x1F1F5) 1) ((#x1F44D #x1F3FD) 3) ((#x915 #x93E) 1))
+  (cl-weave:it-each (((#x1F1EF #x1F1F5) 1) ((#x1F44D #x1F3FD) 1) ((#x915 #x93E) 1))
       "leaves out the cluster ~S that does not fit width ~D"
       (codes width)
     (cl-weave:expect (ntop.ui:truncate-table-text (map 'string #'code-char codes) width)
