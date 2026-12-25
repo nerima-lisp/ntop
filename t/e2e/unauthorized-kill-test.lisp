@@ -107,11 +107,16 @@
                         render
                         options))))"
             "launchd" "/sbin/launchd" "root" "Darwin" "SIGTERM"))
+  (defun %unauthorized-kill-test-file (name)
+    (namestring (asdf:system-relative-pathname "ntop" name)))
   (defun %unauthorized-kill-child-arguments ()
     (list "--noinform"
           "--disable-debugger"
           "--eval" "(require :asdf)"
           "--eval" "(asdf:load-system \"ntop\")"
+          "--load" (%unauthorized-kill-test-file "t/package.lisp")
+          "--load" (%unauthorized-kill-test-file "t/shared/signal-guard.lisp")
+          "--eval" "(setf ntop.test::*signal-recipients* '(1))"
           "--eval" (%unauthorized-kill-child-test-setup)
           "--eval" "(setf sb-ext:*posix-argv* (list \"ntop\"))"
           "--eval" "(funcall (find-symbol \"MAIN\" \"NTOP.CLI\"))"
