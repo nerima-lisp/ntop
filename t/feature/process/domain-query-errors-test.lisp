@@ -50,8 +50,12 @@
                        (list start-offset end-offset))))
                    (cl-weave:it-each
                     (("cpu = 1.2.3" 6 11) ("cpu = 1e2e3" 6 11)
-                     ("cpu = 1e309" 6 11)
-                     ("cpu = 1e-325" 6 12)
+                     ("cpu = 1e" 6 8)
+                     ("cpu > infinit" 6 13)
+                     ("cpu > nano" 6 10)
+                     ("cpu = \"1" 6 8)
+                     ("time = \"1h" 7 10)
+                     ("pid \"1" 4 6)
                      ("cpu 5" 0 3)
                      ("time 5" 0 4)
                      ("time = 1" 7 8)
@@ -166,23 +170,6 @@
                                syntax-error))
                              :to-equal
                              (list start-offset end-offset)))))))
-                   (cl-weave:it
- "rejects values that overflow the supported double-float range"
- (let* ((query
-         (concatenate 'string
-                      "cpu = "
-                      (make-string 64 :initial-element (char "9" 0))
-                      "e308"))
-        (syntax-error (process-query-test-syntax-error query)))
-   (cl-weave:expect
-    (typep syntax-error 'ntop.process.domain::process-search-syntax-error)
-    :to-be t)
-   (cl-weave:expect
-    (list
-     (ntop.process.domain::process-search-syntax-error-start-offset syntax-error)
-     (ntop.process.domain::process-search-syntax-error-end-offset syntax-error))
-    :to-equal
-    (list 6 (length query)))))
                    (cl-weave:it-each
  ((nil 0 0 5) (nil 1 5 5) (t 0 0 5))
  "uses parser failure details when no query error was recorded"

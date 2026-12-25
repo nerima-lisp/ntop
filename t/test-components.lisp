@@ -60,6 +60,7 @@
  (:file "t/feature/process/domain-query-test")
  (:file "t/feature/process/domain-query-errors-test")
  (:file "t/feature/process/domain-query-messages-test")
+ (:file "t/feature/process/domain-query-number-test")
  (:file "t/feature/process/domain-metrics-test-support")
  (:file "t/feature/process/domain-metrics-test")
  (:file "t/feature/process/domain-metrics-derived-test")

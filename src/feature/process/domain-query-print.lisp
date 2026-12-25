@@ -15,11 +15,13 @@
     (:greater-or-equal ">=")
     (otherwise (error "Unknown process search operator: ~S." operator))))
 (defun %process-search-number-text (value)
-  (if (integerp value)
-      (format nil "~D" value)
-      (substitute #\e #\d
-                  (string-downcase
-                   (format nil "~,16E" (coerce value 'double-float))))))
+  (cond ((eq value :nan) "nan")
+        ((integerp value) (format nil "~D" value))
+        ((and (floatp value) (sb-ext:float-infinity-p value))
+         (if (plusp value) "inf" "-inf"))
+        (t (substitute #\e #\d
+                       (string-downcase
+                        (format nil "~,16E" (coerce value 'double-float)))))))
 (defun %process-search-duration-text (value)
   (let* ((text (format nil "~,9F" (coerce value 'double-float)))
          (dot (position #\. text))
