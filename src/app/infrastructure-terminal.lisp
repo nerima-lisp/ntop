@@ -42,46 +42,45 @@
         (cons sb-posix:sigwinch (%terminal-signals-resize signals))
         (cons sb-posix:sigcont (%terminal-signals-resume signals))))
 
-(progn
-  #+darwin
-  (defun %capture-terminal-settings (fd)
-    (let ((termios (sb-alien:make-alien %darwin-terminal-termios)))
-      (unless (zerop (%darwin-terminal-tcgetattr fd termios))
-        (sb-alien:free-alien termios)
-        (error 'terminal-unavailable))
-      termios))
-  #-darwin
-  (defun %capture-terminal-settings (fd)
-    (handler-case (sb-posix:tcgetattr fd)
-      (sb-posix:syscall-error () (error 'terminal-unavailable))))
-  #+darwin
-  (defun %try-terminal-settings (fd termios)
-    "Return true when FD has TERMIOS, or false when a signal came first."
-    (or (zerop (%darwin-terminal-tcsetattr fd sb-posix:tcsadrain termios))
-        (unless (= (sb-alien:get-errno) sb-posix:eintr)
-          (error "Unable to restore terminal settings for file descriptor ~D."
-                 fd))))
-  #-darwin
-  (defun %try-terminal-settings (fd termios)
-    "Return true when FD has TERMIOS, or false when a signal came first."
-    (handler-case (progn (sb-posix:tcsetattr fd sb-posix:tcsadrain termios) t)
-      (sb-posix:syscall-error (condition)
-        (unless (= (sb-posix:syscall-errno condition) sb-posix:eintr)
-          (error condition)))))
-  (defun %restore-terminal-settings (fd termios)
-    "Give FD the settings TERMIOS.
+#+darwin
+(defun %capture-terminal-settings (fd)
+  (let ((termios (sb-alien:make-alien %darwin-terminal-termios)))
+    (unless (zerop (%darwin-terminal-tcgetattr fd termios))
+      (sb-alien:free-alien termios)
+      (error 'terminal-unavailable))
+    termios))
+#-darwin
+(defun %capture-terminal-settings (fd)
+  (handler-case (sb-posix:tcgetattr fd)
+    (sb-posix:syscall-error () (error 'terminal-unavailable))))
+#+darwin
+(defun %try-terminal-settings (fd termios)
+  "Return true when FD has TERMIOS, or false when a signal came first."
+  (or (zerop (%darwin-terminal-tcsetattr fd sb-posix:tcsadrain termios))
+      (unless (= (sb-alien:get-errno) sb-posix:eintr)
+        (error "Unable to restore terminal settings for file descriptor ~D."
+               fd))))
+#-darwin
+(defun %try-terminal-settings (fd termios)
+  "Return true when FD has TERMIOS, or false when a signal came first."
+  (handler-case (progn (sb-posix:tcsetattr fd sb-posix:tcsadrain termios) t)
+    (sb-posix:syscall-error (condition)
+      (unless (= (sb-posix:syscall-errno condition) sb-posix:eintr)
+        (error condition)))))
+(defun %restore-terminal-settings (fd termios)
+  "Give FD the settings TERMIOS.
 A background process is stopped here, and the signal that resumes it interrupts
 the attempt."
-    (loop until (%try-terminal-settings fd termios))
-    ;; A zero-time input check processes Darwin PENDIN without consuming queued bytes.
-    #+darwin (cl-tty-kit:fd-wait fd :input 0))
-  #+darwin
-  (defun %release-terminal-settings (termios)
-    (sb-alien:free-alien termios))
-  #-darwin
-  (defun %release-terminal-settings (termios)
-    (declare (ignore termios))
-    nil))
+  (loop until (%try-terminal-settings fd termios))
+  ;; A zero-time input check processes Darwin PENDIN without consuming queued bytes.
+  #+darwin (cl-tty-kit:fd-wait fd :input 0))
+#+darwin
+(defun %release-terminal-settings (termios)
+  (sb-alien:free-alien termios))
+#-darwin
+(defun %release-terminal-settings (termios)
+  (declare (ignore termios))
+  nil)
 
 (defun %install-terminal-signal-handlers (signals)
   (dolist (entry (%signal-counters signals))

@@ -1,6 +1,5 @@
 (in-package #:ntop.platform.darwin)
-(progn
-  (defparameter +darwin-process-layout+
+(defparameter +darwin-process-layout+
   '(:proc-listpids-type 1
     :proc-pidinfo-bsdinfo 3 :proc-pidinfo-taskallinfo 2
     :proc-pidinfo-listthreads 6 :proc-pidinfo-threadinfo 5
@@ -26,16 +25,14 @@
     :threadinfo-priority 40 :threadinfo-priority-width 4
     :threadinfo-name 48 :threadinfo-name-size 64
     :rusage-size 160 :rusage-read 144 :rusage-write 152))
-  (progn
-  (defconstant +darwin-proc-flag-system+ 1)
-  (defconstant +darwin-p-system+ #x200)))
-(progn
-  (defparameter *darwin-process-statuses*
-    '((1 . "Creating") (2 . "Running") (3 . "Sleeping")
-      (4 . "Stopped") (5 . "Zombie")))
-  (defparameter *darwin-thread-statuses*
-    '((1 . "Running") (2 . "Stopped") (3 . "Waiting")
-      (4 . "Uninterruptible") (5 . "Halted"))))
+(defconstant +darwin-proc-flag-system+ 1)
+(defconstant +darwin-p-system+ #x200)
+(defparameter *darwin-process-statuses*
+  '((1 . "Creating") (2 . "Running") (3 . "Sleeping")
+    (4 . "Stopped") (5 . "Zombie")))
+(defparameter *darwin-thread-statuses*
+  '((1 . "Running") (2 . "Stopped") (3 . "Waiting")
+    (4 . "Uninterruptible") (5 . "Halted")))
 (defstruct (process-name-record
             (:constructor make-process-name-record
                 (start-time kernel-name name command))
