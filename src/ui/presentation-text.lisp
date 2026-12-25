@@ -43,11 +43,17 @@ must never be compared with a cell of another."
   "Return how many columns the cluster of CHARACTER covers, or NIL without one."
   (cdr (%display-cluster character)))
 
-(declaim (inline %plain-character-p))
+(declaim (inline %kana-or-ideograph-p %plain-character-p))
+(defun %kana-or-ideograph-p (character)
+  "Return true for a character of two columns that no mark is among."
+  (let ((code (char-code character)))
+    (or (<= #x3041 code #x3096) (<= #x30A0 code #x30FF) (<= #x4E00 code #x9FFF))))
+
 (defun %plain-character-p (character)
   "Return true for a character of the blocks without marks and control characters."
   (let ((code (char-code character)))
-    (or (<= #x20 code #x7E) (<= #xA0 code #x2FF) (<= #x2100 code #x2BFF))))
+    (or (<= #x20 code #x7E) (<= #xA0 code #x2FF) (<= #x2100 code #x2BFF)
+        (%kana-or-ideograph-p character))))
 
 (defmacro %every-character-p ((character text) form)
   "Return true when FORM holds for each CHARACTER of TEXT, fast for the usual strings."
@@ -61,11 +67,12 @@ must never be compared with a cell of another."
 (defun %plain-text-p (text)
   (%every-character-p (character text) (%plain-character-p character)))
 
-(defun %one-column-text-p (text)
-  "Return true when each character of TEXT takes one column."
+(defun %separate-characters-p (text)
+  "Return true when each character of TEXT is a cluster of one or two columns."
   (%every-character-p (character text)
     (let ((code (char-code character)))
-      (or (<= #x20 code #x7E) (<= #xA0 code #x2FF)))))
+      (or (<= #x20 code #x7E) (<= #xA0 code #x2FF)
+          (%kana-or-ideograph-p character)))))
 
 (defun %control-character-p (character)
   (let ((code (char-code character)))
@@ -179,25 +186,27 @@ Only the text that is written takes up clusters, so cut it to its width first."
   "Return the end of the longest start of TEXT within WIDTH columns, and its columns.
 WIDTH is NIL for all of TEXT. Nothing after the first text that does not fit is
 composed."
-  (when (%one-column-text-p text)
-    (let ((end (if width (min width (length text)) (length text))))
-      (return-from %visible-end (values end end))))
-  (let ((used 0)
+  (let ((limit (or width (1- array-dimension-limit)))
+        (used 0)
         (visible-end 0))
-    (declare (type fixnum used visible-end))
+    (declare (type (integer 0 #.array-dimension-limit) limit used visible-end))
     (flet ((take (end columns)
-             (declare (type fixnum end columns))
-             (when (and width (> (+ used columns) width))
+             (declare (type (integer 0 #.array-dimension-limit) end columns))
+             (when (> (+ used columns) limit)
                (return-from %visible-end (values visible-end used)))
              (incf used columns)
              (setf visible-end end)))
       (declare (inline take))
-      (cl-tty-kit:do-grapheme-boundaries (start end text)
-        (take end
-              (if (loop for index from start below end
-                        always (%ordinary-character-p (char text index)))
-                  (cl-tty-kit:string-width text :start start :end end)
-                  (nth-value 1 (%cluster-display text start end))))))
+      (if (%separate-characters-p text)
+          (loop for character across (the string text)
+                for end of-type (integer 1 #.array-dimension-limit) from 1
+                do (take end (if (%kana-or-ideograph-p character) 2 1)))
+          (cl-tty-kit:do-grapheme-boundaries (start end text)
+            (take end
+                  (if (loop for index from start below end
+                            always (%ordinary-character-p (char text index)))
+                      (cl-tty-kit:string-width text :start start :end end)
+                      (nth-value 1 (%cluster-display text start end)))))))
     (values visible-end used)))
 
 (defun chart-text-width (text)
