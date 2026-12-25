@@ -1,6 +1,38 @@
 (in-package #:ntop.process.domain)
 (defun %process-search-ascii-digit-p (character)
   (and (char<= #\0 character) (char<= character #\9)))
+(defun %process-search-infinity (negative-p)
+  (if negative-p
+      sb-ext:double-float-negative-infinity
+      sb-ext:double-float-positive-infinity))
+(defun %process-search-double (value)
+  "Return the double float nearest to the rational VALUE, or an infinity beyond them."
+  (let ((largest (rational most-positive-double-float)))
+    (if (>= (abs value) (- (expt 2 1024) (expt 2 970)))
+        (%process-search-infinity (minusp value))
+        (handler-case (coerce (max (- largest) (min largest value)) 'double-float)
+          (floating-point-underflow () 0d0)))))
+(defun %process-search-special-number (text)
+  "Return the infinity or :NAN that TEXT names, or NIL."
+  (let* ((sign (and (plusp (length text)) (find (char text 0) "+-")))
+         (name (if sign (subseq text 1) text)))
+    (cond ((string-equal name "nan") :nan)
+          ((member name '("inf" "infinity") :test #'string-equal)
+           (%process-search-infinity (eql sign #\-))))))
+(defun %process-search-scaled-number (value multiplier)
+  (if (or (eq value :nan) (sb-ext:float-infinity-p value))
+      value
+      (%process-search-double (* (rational value) (rational multiplier)))))
+(defun %process-search-decimal-value (negative-p digits exponent)
+  "Return the double float of the integer DIGITS times ten to the EXPONENT."
+  (let* ((significant (string-left-trim "0" digits))
+         (magnitude (+ (length significant) exponent)))
+    (cond ((or (string= significant "") (< magnitude -324)) 0d0)
+          ((> magnitude 309) (%process-search-infinity negative-p))
+          (t (%process-search-double
+              (* (if negative-p -1 1)
+                 (parse-integer significant)
+                 (expt 10 exponent)))))))
 (defun %parse-process-search-decimal (state token)
   (let* ((text (%process-search-token-value token))
          (length (length text))
@@ -48,30 +80,14 @@
                                    (lambda (character) (find character "eE"))
                                    text :start (1+ exponent-marker))))))
         (%signal-invalid-process-search-query state token))
-      (let* ((significand (parse-integer digits))
-             (exponent (if exponent-text (parse-integer exponent-text) 0)))
-        (when (or (< exponent -324) (> exponent 308))
-          (%signal-process-search-token-error
-           state token "Numeric exponent is outside the supported range."))
-        (let* ((base (/ significand (expt 10 fraction-count)))
-               (scaled (if (minusp exponent)
-                           (/ base (expt 10 (- exponent)))
-                           (* base (expt 10 exponent))))
-               (signed (if (and (> (length text) 0)
-                                (char= (char text 0) #\-))
-                           (- scaled)
-                           scaled)))
-          (handler-case
-              (let ((value (coerce signed 'double-float)))
-                (if (and (= value value)
-                         (<= (abs value) most-positive-double-float))
-                    value
-                    (%signal-process-search-token-error
-                     state token "Numeric value is not finite.")))
-            (floating-point-overflow ()
-              (%signal-process-search-token-error
-               state token "Numeric value is not finite."))
-            (floating-point-underflow () 0d0)))))))
+      (%process-search-decimal-value
+       (char= (char text 0) #\-)
+       digits
+       (- (if exponent-text (parse-integer exponent-text) 0) fraction-count)))))
+(defun %parse-process-search-number (state token)
+  "Return the double float or :NAN that TOKEN spells, as Rust reads an f64."
+  (or (%process-search-special-number (%process-search-token-value token))
+      (%parse-process-search-decimal state token)))
 
 (defparameter *process-search-byte-units*
   '(("b" . 1d0)
@@ -110,7 +126,7 @@
     (let* ((value-position (+ position operator-length))
            (value-token (%process-search-token tokens value-position)))
       (%require-process-search-value state value-token)
-      (let ((value (%parse-process-search-decimal state value-token))
+      (let ((value (%parse-process-search-number state value-token))
             (next-position (1+ value-position)))
         (when (member field
                       '(:memory-bytes :read-per-second :write-per-second
@@ -119,7 +135,7 @@
           (let* ((unit-token (%process-search-token tokens next-position))
                  (multiplier (%process-search-byte-unit unit-token)))
             (when multiplier
-              (setf value (* value multiplier))
+              (setf value (%process-search-scaled-number value multiplier))
               (incf next-position))))
         (values (list :compare field operator value) next-position)))))
 (defparameter *process-search-duration-units*
