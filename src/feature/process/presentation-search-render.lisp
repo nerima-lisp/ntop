@@ -10,7 +10,7 @@
 
 (defun %process-search-cluster-width (query start end)
   (if (= 1 (- end start))
-      (cl-tty-kit:char-width (char query start))
+      (ntop.ui:character-width (char query start))
       (ntop.ui:chart-text-width (subseq query start end))))
 
 (defun %process-search-columns (query)

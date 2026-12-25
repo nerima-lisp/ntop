@@ -61,6 +61,7 @@
        ((#x1F600 #x302 #x1F3FD) 4) ((#x1F600 #x1F3FD #xFE0F) 4)
        ((#x1F44D #xFE0F #x1F3FD) 4) ((#x1F600 #x200D #x1F3FD) 2)
        ((#x1F469 #x1F3FD #x200D #x1F4BB) 2)
+       ((#x2630) 2) ((#x2630 #x302) 2) ((#x4DC0) 2) ((#x1FAE9) 2) ((#x2638) 1)
        ((#x1F600 #x1F3FD #x200D #x1F4BB) 4))
       "puts a letter after ~S as many columns on as btm does: ~D"
       (codes columns)
@@ -115,9 +116,13 @@
         (#x3040 #x3041 #x3096 #x3099 #x30A0 #x30FF #x4DFF #x4E00 #x9FFF #xA000)
         (#x3041 #x3096 #x30A0 #x30FF #x4E00 #x9FFF))
        (ntop.ui::%plain-character-p
-        (#x1F #x20 #x7E #x7F #x9F #xA0 #x2FF #x300 #x20FF #x2100 #x2BFF #x2C00
-         #x3099 #x4E00)
-        (#x20 #x7E #xA0 #x2FF #x2100 #x2BFF #x4E00)))
+        (#x1F #x20 #x7E #x7F #x9F #xA0 #x2FF #x300 #x20FF #x2100 #x262F #x2630
+         #x268F #x2690 #x2BFF #x2C00 #x3099 #x4E00)
+        (#x20 #x7E #xA0 #x2FF #x2100 #x262F #x2690 #x2BFF #x4E00))
+       (ntop.ui::%wide-symbol-p
+        (#x17A3 #x17A4 #x17A5 #x262F #x2630 #x2637 #x2638 #x4DBF #x4DC0 #x4DFF #x4E00
+         #x1FAEE #x1FAEF #x1FAF0)
+        (#x17A4 #x2630 #x2637 #x4DC0 #x4DFF #x1FAEF)))
       "accepts with ~S, of ~S, only ~S"
       (predicate codes accepted)
     (cl-weave:expect
@@ -208,6 +213,7 @@
       (cl-weave:expect (<= 1 (length ntop.ui::*clusters*) 15) :to-be t)))
   (cl-weave:it-each (((#x71 #x302 #x21) "q!") ((#x3055 #x309A #x21) "さ!")
                      ((#x100000 #x21) (#xFFFD #x21))
+                     ((#x2630 #x21) (#xFFFD #x20 #x21))
                      ((#x924 #x94D #x924 #x21) (#x924 #x20 #x21)))
       "shows only the base of ~S when no cluster is left, and all of it later"
       (codes base)

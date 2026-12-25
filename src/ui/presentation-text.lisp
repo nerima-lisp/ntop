@@ -52,7 +52,8 @@ must never be compared with a cell of another."
 (defun %plain-character-p (character)
   "Return true for a character of the blocks without marks and control characters."
   (let ((code (char-code character)))
-    (or (<= #x20 code #x7E) (<= #xA0 code #x2FF) (<= #x2100 code #x2BFF)
+    (or (<= #x20 code #x7E) (<= #xA0 code #x2FF) (<= #x2100 code #x262F)
+        (<= #x2690 code #x2BFF)
         (%kana-or-ideograph-p character))))
 
 (defmacro %every-character-p ((character text) form)
@@ -82,6 +83,26 @@ must never be compared with a cell of another."
   (and (>= (char-code character) #x300)
        (zerop (cl-tty-kit:char-width character))))
 
+(defparameter *wide-symbol-ranges*
+  '((#x17A4 . #x17A4) (#x2630 . #x2637) (#x268A . #x268F) (#x2FFC . #x2FFF)
+    (#x4DC0 . #x4DFF) (#x16FF2 . #x16FF6) (#x187F8 . #x187FF) (#x18CFF . #x18CFF)
+    (#x18D09 . #x18D1E) (#x18D80 . #x18DF2) (#x1D300 . #x1D356) (#x1D360 . #x1D376)
+    (#x1F6D8 . #x1F6D8) (#x1FA89 . #x1FA8A) (#x1FA8E . #x1FA8F) (#x1FABE . #x1FABE)
+    (#x1FAC6 . #x1FAC6) (#x1FAC8 . #x1FAC8) (#x1FACD . #x1FACD) (#x1FADC . #x1FADC)
+    (#x1FADF . #x1FADF) (#x1FAE9 . #x1FAEA) (#x1FAEF . #x1FAEF))
+  "The characters of two columns in unicode-width 0.2.2, which btm uses, and of one in
+CL-TTY-KIT, in ascending order.")
+
+(defun %wide-symbol-p (character)
+  (loop with code = (char-code character)
+        for (start . end) in *wide-symbol-ranges*
+        while (<= start code)
+          thereis (<= code end)))
+
+(defun character-width (character)
+  "Return how many columns CHARACTER takes on its own."
+  (if (%wide-symbol-p character) 2 (cl-tty-kit:char-width character)))
+
 (defun %reserved-character-p (character)
   "Return true for a character with a meaning of its own in a cell."
   (or (char= character *glyph-spacer-char*)
@@ -92,6 +113,7 @@ must never be compared with a cell of another."
   (or (%plain-character-p character)
       (not (or (%control-character-p character)
                (%zero-width-mark-p character)
+               (%wide-symbol-p character)
                (%reserved-character-p character)))))
 
 (defun %pictograph-p (character)
@@ -138,7 +160,7 @@ must never be compared with a cell of another."
   "Return the columns of CLUSTER: one glyph, and each skin tone that is not part of it."
   (loop for character across cluster
         for index from 0
-        for width = (cl-tty-kit:char-width character)
+        for width = (character-width character)
         if (%separate-skin-tone-p cluster index)
           sum width into separate
         else
@@ -150,7 +172,7 @@ must never be compared with a cell of another."
   "Return the columns of CLUSTER: an emoji sequence is one glyph, letters add up."
   (if (%emoji-sequence-p cluster)
       (%emoji-sequence-width cluster)
-      (cl-tty-kit:string-width cluster)))
+      (loop for character across cluster sum (character-width character))))
 
 (defun %cluster-display (text start end)
   "Return what a terminal gets for the cluster of TEXT from START to END, and its columns.
@@ -194,7 +216,7 @@ Without a character left to stand for it, only its base is shown."
       (character
        (write-char character output)
        (loop repeat (1- width) do (write-char *glyph-spacer-char* output)))
-      (t (%write-base (if (%reserved-character-p base) (code-char #xFFFD) base)
+      (t (%write-base (if (%ordinary-character-p base) base (code-char #xFFFD))
                       width output)))))
 
 (defun %cell-text (text)
@@ -269,7 +291,7 @@ The base is empty when it does not fit WIDTH columns."
     (when (= cluster-start start)
       (let ((base (char (%cluster-display text start cluster-end) 0)))
         (return-from %cluster-base
-          (values (if (<= (cl-tty-kit:char-width base) width) (string base) "")
+          (values (if (<= (character-width base) width) (string base) "")
                   cluster-end)))))
   (values "" (length text)))
 
