@@ -23,11 +23,11 @@
                                                            *wp12b-screen-widget-calls*))
                         (let* ((placements
                                 (nth-value 0
-                                           (ntop.app.presentation::%screen-layout-placements
+                                           (ntop.app.presentation:screen-layout-placements
                                             80
                                             24
                                             state
-                                            (ntop.app.presentation::%screen-layout-mode
+                                            (ntop.app.presentation:screen-layout-mode
                                              state
                                              config))))
                                (process-area
@@ -148,9 +148,9 @@
                               (cdr
                                (assoc :process
                                 (nth-value 0
-                                 (ntop.app.presentation::%screen-layout-placements
+                                 (ntop.app.presentation:screen-layout-placements
                                   80 24 state
-                                  (ntop.app.presentation::%screen-layout-mode
+                                  (ntop.app.presentation:screen-layout-mode
                                    state basic-config))))))
                              (process-right-edge-x
                               (+ (ntop.ui:rectangle-x process-placement)
@@ -186,9 +186,9 @@
           (config (%wp12b-screen-config))
           (states (ntop.app.domain:app-state-widget-v-states state))
           (sort-state
-            (ntop.app.presentation::%screen-process-sort-state config state)))
+            (ntop.app.presentation:screen-process-sort-state config state)))
      (multiple-value-bind (table-state process-config)
-         (ntop.app.presentation::%screen-process-widget-config
+         (ntop.app.presentation:screen-process-widget-config
           nil state config nil sort-state)
        (declare (ignore table-state))
        (setf (gethash :process-sort states)
@@ -213,16 +213,16 @@
            (let* ((placements
                     (nth-value
                      0
-                     (ntop.app.presentation::%screen-layout-placements
+                     (ntop.app.presentation:screen-layout-placements
                       80 48 search-state
-                      (ntop.app.presentation::%screen-layout-mode
+                      (ntop.app.presentation:screen-layout-mode
                        search-state config)
                       nil config)))
                   (process-placement
                     (cdr (assoc :process placements :test #'eq)))
                   (search-layout
                     (multiple-value-list
-                     (ntop.app.presentation::%screen-process-search-layout
+                     (ntop.app.presentation:screen-process-search-layout
                       process-placement config)))
                   (sort-layout
                     (multiple-value-list

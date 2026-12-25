@@ -202,7 +202,7 @@
       (setf (gethash :help states) help-state)
       (cl-tty-kit:screen-fill-rect
        screen 0 0 columns rows (code-char 32)
-       :style (ntop.app.presentation::%screen-style theme :general-widget))
+       :style (ntop.app.presentation:screen-style theme :general-widget))
       (ntop.ui:draw-widget :help screen rectangle help-state config nil))))
   (defun %new-composition-screen (composition columns rows)
     (unless
@@ -258,10 +258,10 @@
            composition unavailability-reasons))
          (screen (%new-composition-screen composition columns rows))
          (help-active-p (%help-dialog-p state))
-         (ntop.app.presentation::*screen-selection-active-p*
+         (ntop.app.presentation:*screen-selection-active-p*
           (application-composition-selection-active-p composition))
          (widget-areas
-          (let ((ntop.app.presentation::*screen-background-only-p* help-active-p))
+          (let ((ntop.app.presentation:*screen-background-only-p* help-active-p))
             (apply (application-composition-draw-screen composition)
                    (append
                     (list screen

@@ -1,6 +1,6 @@
 (in-package #:ntop.app.application)
 
-(declaim (ftype function ntop.app.presentation::%screen-basic-focus))
+(declaim (ftype function ntop.app.presentation:screen-basic-focus))
 
 (defun widget-table (widget states)
   (let ((view (gethash widget states)))
@@ -19,7 +19,7 @@
 (defun battery-focused-p (state config)
   "Return true when the battery view takes the keys."
   (if (basic-layout-p state config)
-      (eq (ntop.app.presentation::%screen-basic-focus state) :battery)
+      (eq (ntop.app.presentation:screen-basic-focus state) :battery)
       (and (eq (ntop.app.domain:app-state-selected-widget state) :temperature)
            (eq (gethash :temperature
                         (ntop.app.domain:app-state-widget-v-states state))
@@ -31,7 +31,7 @@
     (widget-table
      (cond
        ((basic-layout-p state config)
-        (ntop.app.presentation::%screen-basic-focus state))
+        (ntop.app.presentation:screen-basic-focus state))
        ((and (eq selected :cpu)
              (eq (gethash :screen-selection-id states) :cpu-legend))
         :cpu-legend)

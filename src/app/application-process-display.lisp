@@ -2,7 +2,7 @@
 
 (declaim (ftype function focused-table %process-sort-state %store-process-sort-state
                 %copy-process-search-field
-                ntop.app.presentation::%drawn-process-selection-key))
+                ntop.app.presentation:drawn-process-selection-key))
 
 (defun shown-process-display (state config)
   "Return the process display the user chose, or the one CONFIG starts with."
@@ -45,7 +45,7 @@
 (defun %change-process-branch (state config change)
   (let ((key (or (gethash :process-selected-key
                           (ntop.app.domain:app-state-widget-v-states state))
-                 (ntop.app.presentation::%drawn-process-selection-key state))))
+                 (ntop.app.presentation:drawn-process-selection-key state))))
     (setf (gethash :process-display (ntop.app.domain:app-state-widget-v-states state))
           (ntop.process.domain:process-display-change-branch
            (shown-process-display state config)
@@ -109,7 +109,7 @@ Return true when ACTION asks for it."
                (eq (ntop.app.domain:app-action-value action) :memory-values)
                (null (ntop.app.domain:app-state-active-dialog state))
                (basic-layout-p state config)
-               (eq (ntop.app.presentation::%screen-basic-focus state) :memory))
+               (eq (ntop.app.presentation:screen-basic-focus state) :memory))
       (setf (gethash :basic-memory-percent-p states)
             (not (gethash :basic-memory-percent-p states)))
       t)))

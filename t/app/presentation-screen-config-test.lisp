@@ -146,7 +146,7 @@
                                       state))
                             stored)
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-layout-mode state config)
+                       (ntop.app.presentation:screen-layout-mode state config)
                        :to-be :expanded)
                       (%wp12b-screen-render 80 24 :state state :config config)
                       (let ((call
@@ -163,7 +163,7 @@
                       (let ((state
                               (ntop.app.infrastructure::%startup-app-state config)))
                         (cl-weave:expect
-                         (ntop.app.presentation::%screen-layout-mode state config)
+                         (ntop.app.presentation:screen-layout-mode state config)
                          :to-be :expanded)
                         (let ((next-state
                                 (ntop.app.application::transition-application-state
@@ -171,7 +171,7 @@
                                  (ntop.app.domain:make-app-action
                                   :kind :dialog :value :clear-expanded))))
                           (cl-weave:expect
-                           (ntop.app.presentation::%screen-layout-mode
+                           (ntop.app.presentation:screen-layout-mode
                             next-state config)
                            :to-be :default)))))
                    (cl-weave:it-each
@@ -281,11 +281,11 @@
                       (setf (gethash :process states) table
                             (gethash :process-sort-state states) sort-state)
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-process-sort-state config state)
+                       (ntop.app.presentation:screen-process-sort-state config state)
                        :to-be
                        sort-state)
                       (multiple-value-bind (saved-state table-config)
-                          (ntop.app.presentation::%screen-process-widget-config snapshot
+                          (ntop.app.presentation:screen-process-widget-config snapshot
                                                                                 state
                                                                                 config
                                                                                 t
@@ -301,7 +301,7 @@
                          :to-be
                          t))
                       (multiple-value-bind (pids name)
-                          (ntop.app.presentation::resolve-selected-process-targets state
+                          (ntop.app.presentation:resolve-selected-process-targets state
                                                                                   config
                                                                                   snapshot
                                                                                   nil)
@@ -322,7 +322,7 @@
                                          :to-be
                                          t))
                       (multiple-value-bind (pids name)
-                          (ntop.app.presentation::resolve-selected-process-targets state
+                          (ntop.app.presentation:resolve-selected-process-targets state
                                                                                   config
                                                                                   snapshot
                                                                                   nil)
@@ -330,7 +330,7 @@
                         (cl-weave:expect (not (null name)) :to-be t))
                       (setf (ntop.shared.application:application-config-disable-gpu-p config) t)
                       (multiple-value-bind (saved-state table-config)
-                          (ntop.app.presentation::%screen-process-widget-config snapshot
+                          (ntop.app.presentation:screen-process-widget-config snapshot
                                                                                 state
                                                                                 config
                                                                                 t
@@ -364,7 +364,7 @@
                            :to-equal expected)))
                       (cl-weave:expect
                        (assoc :cpu-legend
-                              (ntop.app.presentation::%screen-layout-placements
+                              (ntop.app.presentation:screen-layout-placements
                                1 24 state :default))
                        :to-be nil)
                       (dolist (dimensions (list (list 0 2) (list 2 0)))
@@ -438,11 +438,11 @@
                             :key #'first :test #'eq))
                 (rectangle (second call)))
            (cl-weave:expect (not (null call)) :to-be t)
-           (let* ((mode (ntop.app.presentation::%screen-layout-mode state config))
+           (let* ((mode (ntop.app.presentation:screen-layout-mode state config))
                   (placements
-                   (ntop.app.presentation::%screen-layout-placements
+                   (ntop.app.presentation:screen-layout-placements
                     80 footer-y state mode nil
-                    (ntop.app.presentation::%screen-config config mode)))
+                    (ntop.app.presentation:screen-config config mode)))
                   (process-rectangle (cdr (assoc :process placements))))
              (cl-weave:expect
               (ntop.ui:rectangle-height rectangle)

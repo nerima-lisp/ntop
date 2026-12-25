@@ -291,15 +291,15 @@
                                  (ntop.shared.application:application-config-theme
                                   config))))
                               (border-style
-                               (%screen-style theme :border))
+                               (screen-style theme :border))
                               (title-style
-                               (%screen-style theme :widget-title))
+                               (screen-style theme :widget-title))
                               (text-style
-                               (%screen-style theme :text))
+                               (screen-style theme :text))
                               (header-style
-                               (%screen-style theme :table-header))
+                               (screen-style theme :table-header))
                               (selected-style
-                               (%screen-style theme :selected-text))
+                               (screen-style theme :selected-text))
                               (x (ntop.ui:rectangle-x rectangle))
                               (y (ntop.ui:rectangle-y rectangle))
                               (width (ntop.ui:rectangle-width rectangle))

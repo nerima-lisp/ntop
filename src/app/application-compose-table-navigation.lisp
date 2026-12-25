@@ -28,16 +28,16 @@
                            (max 0 (1- rows))
                            rows))
          (columns (or (application-composition-screen-columns composition) 80))
-         (mode (ntop.app.presentation::%screen-layout-mode state config)))
+         (mode (ntop.app.presentation:screen-layout-mode state config)))
     (if (eq table :cpu-legend)
-        (ntop.app.presentation::%screen-cpu-list-height
+        (ntop.app.presentation:screen-cpu-list-height
          columns content-rows state mode config)
         (let ((placement
                 (cdr (assoc (ecase table
                               (:process :process)
                               (:disk :disks)
                               (:temperature :temperature))
-                            (ntop.app.presentation::%screen-layout-placements
+                            (ntop.app.presentation:screen-layout-placements
                              columns content-rows state mode
                              (%composition-current-snapshot composition)
                              config)
@@ -48,9 +48,9 @@
                          (process-panel-open-p state :process-search))
                     (nth-value
                      0
-                     (ntop.app.presentation::%screen-process-search-layout
+                     (ntop.app.presentation:screen-process-search-layout
                       placement
-                      (ntop.app.presentation::%screen-config config mode)))
+                      (ntop.app.presentation:screen-config config mode)))
                     placement))
                (if (eq mode :basic) 0 2)))))))
 
@@ -63,7 +63,7 @@
   (let ((snapshot (%composition-current-snapshot composition)))
     (ecase table
       (:disk
-       (length (ntop.app.presentation::%screen-disk-rows
+       (length (ntop.app.presentation:screen-disk-rows
                 (composition-view-disk-rows (%composition-view composition))
                 snapshot)))
       (:temperature

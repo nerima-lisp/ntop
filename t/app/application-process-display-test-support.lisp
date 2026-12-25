@@ -49,7 +49,7 @@
   (let ((composition (%table-session-composition session)))
     (nth-value
      0
-     (ntop.app.presentation::resolve-selected-process-targets
+     (ntop.app.presentation:resolve-selected-process-targets
       (%table-session-state session)
       (%table-session-config session)
       (ntop.app.application::%composition-current-snapshot composition)

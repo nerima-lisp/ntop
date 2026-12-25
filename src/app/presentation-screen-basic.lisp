@@ -6,14 +6,14 @@
     (:temperature . "Temperature")
     (:battery . "Battery")))
 
-(defun %screen-basic-tables (config)
+(defun screen-basic-tables (config)
   "Return the tables of the basic layout from left to right."
   (append '(:disks :process :temperature)
           (when (and config
                      (ntop.shared.application:application-config-battery-p config))
             '(:battery))))
 
-(defun %screen-basic-table-selection (state)
+(defun screen-basic-table-selection (state)
   "Return the table that the basic layout shows."
   (let ((selection
           (gethash :basic-table-selection
@@ -22,22 +22,22 @@
         selection
         :process)))
 
-(defun %screen-basic-focus (state)
+(defun screen-basic-focus (state)
   "Return the widget of the basic layout that takes the keys, shown or not."
   (let ((selected (ntop.app.domain:app-state-selected-widget state)))
     (if (member selected '(:cpu :memory :network :battery) :test #'eq)
         selected
-        (%screen-basic-table-selection state))))
+        (screen-basic-table-selection state))))
 
 (defun %screen-basic-table-focused-p (state)
-  (and (eq (%screen-basic-focus state) (%screen-basic-table-selection state))
+  (and (eq (screen-basic-focus state) (screen-basic-table-selection state))
        (not (eq (ntop.app.application:focused-process-panel state)
                 :process-search))))
 
 (defun %screen-basic-table-heading (state &optional config)
   "Return the names of the tables to the left and right of the shown table."
-  (let* ((tables (%screen-basic-tables config))
-         (index (or (position (%screen-basic-table-selection state) tables
+  (let* ((tables (screen-basic-tables config))
+         (index (or (position (screen-basic-table-selection state) tables
                               :test #'eq)
                     0)))
     (flet ((name (offset)

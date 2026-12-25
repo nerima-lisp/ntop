@@ -43,7 +43,7 @@
       (copy-structure state)
       (ntop.ui:make-table-state)))
 (defun %process-sort-state (state config)
-  (ntop.app.presentation::%screen-process-sort-state config state))
+  (ntop.app.presentation:screen-process-sort-state config state))
 (defun %process-dialog-table-config (config snapshot sort-state &optional state)
   (let* ((gpu-sample
            (and snapshot
@@ -257,7 +257,7 @@
   "Return the identities of the processes in the selected row that still run, and its name.
 Return nothing when a screen was drawn but never showed the process table."
   (when (and snapshot
-             (or (ntop.app.presentation::%screen-drawn-process-rows state)
+             (or (ntop.app.presentation:screen-drawn-process-rows state)
                  (null (application-composition-screen composition))))
     (multiple-value-bind (pids name sample)
         (ntop.app.presentation:resolve-selected-process-targets

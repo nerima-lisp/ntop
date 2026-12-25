@@ -180,14 +180,14 @@
                              (ntop.app.domain:make-app-action
                               :kind :navigation :value :left)))
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-basic-table-selection state)
+                       (ntop.app.presentation:screen-basic-table-selection state)
                        :to-equal :process)
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
                        :to-equal
                        (list "◄ Disks" "Temperature ►"))
                       (multiple-value-bind (placements cpu-frames)
-                          (ntop.app.presentation::%screen-layout-placements
+                          (ntop.app.presentation:screen-layout-placements
                            width height state :basic snapshot config)
                         (declare (ignore cpu-frames))
                         (cl-weave:expect
@@ -275,14 +275,14 @@
                       (ntop.app.application::%apply-layout-navigation
                        state right config width height)
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-basic-table-selection state)
+                       (ntop.app.presentation:screen-basic-table-selection state)
                        :to-equal :temperature)
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
                        :to-equal
                        (list "◄ Processes" "Disks ►"))
                       (multiple-value-bind (placements cpu-frames)
-                          (ntop.app.presentation::%screen-layout-placements
+                          (ntop.app.presentation:screen-layout-placements
                            width height state :basic snapshot config)
                         (declare (ignore cpu-frames))
                         (cl-weave:expect
@@ -299,7 +299,7 @@
                       (ntop.app.application::%apply-layout-navigation
                        state left config width height)
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-basic-table-selection state)
+                       (ntop.app.presentation:screen-basic-table-selection state)
                        :to-equal :process)
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
@@ -308,14 +308,14 @@
                       (ntop.app.application::%apply-layout-navigation
                        state left config width height)
                       (cl-weave:expect
-                       (ntop.app.presentation::%screen-basic-table-selection state)
+                       (ntop.app.presentation:screen-basic-table-selection state)
                        :to-equal :disks)
                       (cl-weave:expect
                        (ntop.app.presentation::%screen-basic-table-heading state)
                        :to-equal
                        (list "◄ Temperature" "Processes ►"))
                       (multiple-value-bind (placements cpu-frames)
-                          (ntop.app.presentation::%screen-layout-placements
+                          (ntop.app.presentation:screen-layout-placements
                            width height state :basic snapshot config)
                         (declare (ignore cpu-frames))
                         (cl-weave:expect

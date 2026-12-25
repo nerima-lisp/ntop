@@ -1,6 +1,6 @@
 (in-package #:ntop.app.presentation)
-(declaim (ftype function ntop.app.application::%reconcile-process-row-selection
-                ntop.app.application::%process-row-selection-key))
+(declaim (ftype function ntop.app.application:reconcile-process-row-selection
+                ntop.app.application:process-row-selection-key))
 
 (defvar *screen-background-only-p* nil)
 
@@ -35,7 +35,7 @@
                         (car (first options)))
                     nil))))))
 
-(defun %screen-process-sort-state (config &optional state)
+(defun screen-process-sort-state (config &optional state)
   (let ((stored
           (and state
                (gethash :process-sort-state
@@ -48,7 +48,7 @@
            :key key
            :order order
            :memory-mode (ntop.process.domain:process-display-memory-mode display))))))
-(defun %screen-process-search-layout (rectangle config)
+(defun screen-process-search-layout (rectangle config)
   (let* ((basic-p
            (ntop.shared.application:application-config-basic-p config))
          (x (ntop.ui:rectangle-x rectangle))
@@ -84,7 +84,7 @@
                                :height (max 0 (- height 2)))))
     (values table-rectangle menu-rectangle table-pane menu-pane)))
 
-(defun %screen-process-widget-config (snapshot state config selected-p sort-state)
+(defun screen-process-widget-config (snapshot state config selected-p sort-state)
   (let* ((gpu-sample
           (and snapshot
                (ntop.app.domain:collection-snapshot-gpu-sample snapshot)))
@@ -252,13 +252,13 @@ configuration, and the reconciled table state."
             display
             sort-state)))
     (multiple-value-bind (table-state table-config)
-        (%screen-process-widget-config
+        (screen-process-widget-config
          snapshot state config
          (eq (ntop.app.domain:app-state-selected-widget state) :process)
          sort-state)
       (declare (ignore table-state))
       (values displayed-rows matching-rows table-config
-              (ntop.app.application::%reconcile-process-row-selection
+              (ntop.app.application:reconcile-process-row-selection
                state displayed-rows table-config)))))
 
 (defstruct (drawn-process-rows (:conc-name %drawn-process-))
@@ -266,12 +266,12 @@ configuration, and the reconciled table state."
 that the user has not seen yet."
   inputs rows matching-rows table-config sample selected-index)
 
-(defun %screen-drawn-process-rows (state)
+(defun screen-drawn-process-rows (state)
   (gethash :process-shown-rows (ntop.app.domain:app-state-widget-v-states state)))
 
-(defun %select-drawn-process-row (state index)
+(defun select-drawn-process-row (state index)
   "Make INDEX of the drawn rows the row that a kill acts on, or no row when it is NIL."
-  (let ((drawn (%screen-drawn-process-rows state)))
+  (let ((drawn (screen-drawn-process-rows state)))
     (when drawn
       (let ((copy (copy-drawn-process-rows drawn)))
         (setf (%drawn-process-selected-index copy) index
@@ -279,20 +279,20 @@ that the user has not seen yet."
                        (ntop.app.domain:app-state-widget-v-states state))
               copy)))))
 
-(defun %drawn-process-selection-key (state)
+(defun drawn-process-selection-key (state)
   "Return the key of the row that a kill acts on, or NIL when no drawn row is selected."
-  (let* ((drawn (%screen-drawn-process-rows state))
+  (let* ((drawn (screen-drawn-process-rows state))
          (index (and drawn (%drawn-process-selected-index drawn))))
     (and index
-         (ntop.app.application::%process-row-selection-key
+         (ntop.app.application:process-row-selection-key
           (nth index (%drawn-process-rows drawn))
           (%drawn-process-table-config drawn)))))
 
-(defun %follow-process-row-movement (state rows)
+(defun follow-process-row-movement (state rows)
   "Keep the kill target on the selection that has moved over ROWS."
-  (let ((drawn (%screen-drawn-process-rows state)))
+  (let ((drawn (screen-drawn-process-rows state)))
     (when drawn
-      (%select-drawn-process-row
+      (select-drawn-process-row
        state
        (and (eq rows (%drawn-process-rows drawn))
             (%drawn-process-selected-index drawn)
@@ -322,11 +322,11 @@ a dialog covers the table, return no rows and leave the selection as the user la
              :selected-index (ntop.ui:table-state-selected-index table-state)))
       rows)))
 
-(defun %screen-process-rows-to-move-in
+(defun screen-process-rows-to-move-in
     (snapshot state config sort-state process-series)
   "Return the rows on the screen, or build them anew when an input changed. The clock
 is not an input, so a movement walks the rows the user sees."
-  (let ((drawn (%screen-drawn-process-rows state)))
+  (let ((drawn (screen-drawn-process-rows state)))
     (if (and drawn
              (%screen-same-process-rows-inputs-p
               (%drawn-process-inputs drawn)
@@ -354,12 +354,12 @@ is not an input, so a movement walks the rows the user sees."
       (%screen-process-sort-layout rectangle config)
     (declare (ignore table-rectangle table-pane))
     (multiple-value-bind (table-state process-config)
-        (%screen-process-widget-config
+        (screen-process-widget-config
          snapshot state config
          (or (ntop.shared.application:application-config-expanded-p config)
-             (eq (ntop.app.application::focused-process-panel state)
+             (eq (ntop.app.application:focused-process-panel state)
                  :process-sort))
-         (%screen-process-sort-state config state))
+         (screen-process-sort-state config state))
       (declare (ignore table-state))
       (let ((stored-state
               (gethash :process-sort
@@ -386,16 +386,16 @@ is not an input, so a movement walks the rows the user sees."
 
 (defun %screen-draw-process-panels (target state config snapshot columns rows)
   (let* ((search-p
-           (ntop.app.application::process-panel-open-p state :process-search))
+           (ntop.app.application:process-panel-open-p state :process-search))
          (sort-p
-           (ntop.app.application::process-panel-open-p state :process-sort))
-         (mode (%screen-layout-mode state config))
+           (ntop.app.application:process-panel-open-p state :process-sort))
+         (mode (screen-layout-mode state config))
          (placement
            (and (or search-p sort-p)
                 (cdr (assoc :process
                             (nth-value
                              0
-                             (%screen-layout-placements
+                             (screen-layout-placements
                               columns rows state
                               mode
                               snapshot config))
@@ -405,7 +405,7 @@ is not an input, so a movement walks the rows the user sees."
                    (%screen-widget-fits-p placement)))
       (multiple-value-bind (body search-rectangle)
           (if search-p
-              (%screen-process-search-layout placement config)
+              (screen-process-search-layout placement config)
               placement)
         (append
          (when sort-p

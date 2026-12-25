@@ -89,9 +89,9 @@
 
 (defun %cli-startup-widgets (state config)
   (loop for (widget . nil) in
-        (ntop.app.presentation::%screen-layout-placements
+        (ntop.app.presentation:screen-layout-placements
          120 36 state
-         (ntop.app.presentation::%screen-layout-mode state config))
+         (ntop.app.presentation:screen-layout-mode state config))
         collect (ntop.app.presentation::%screen-layout-widget widget state)))
 
 (defun %cli-screen-styled-text (screen style-role)
@@ -128,9 +128,9 @@
                (%cli-startup-state "--expanded" "--default-widget-type" value)
              (list value
                    (loop for (widget . nil) in
-                         (ntop.app.presentation::%screen-layout-placements
+                         (ntop.app.presentation:screen-layout-placements
                           80 24 state
-                          (ntop.app.presentation::%screen-layout-mode
+                          (ntop.app.presentation:screen-layout-mode
                            state config))
                          collect
                          (ntop.app.presentation::%screen-layout-widget
