@@ -236,19 +236,37 @@ composed."
   "Return how many columns WRITE-TEXT fills with TEXT."
   (nth-value 1 (%visible-end text nil)))
 
-(defun truncate-table-text (text width)
-  "Return the start of TEXT that fits WIDTH columns, without cutting a cluster."
+(defun %cluster-base (text start width)
+  "Return the base of the cluster of TEXT at START, and the end of the cluster.
+The base is empty when it does not fit WIDTH columns."
+  (cl-tty-kit:do-grapheme-boundaries (cluster-start cluster-end text)
+    (when (= cluster-start start)
+      (let ((base (char (%cluster-display text start cluster-end) 0)))
+        (return-from %cluster-base
+          (values (if (<= (cl-tty-kit:char-width base) width) (string base) "")
+                  cluster-end)))))
+  (values "" (length text)))
+
+(defun truncate-table-text (text width &key base-p)
+  "Return the start of TEXT that fits WIDTH columns, and where the rest of TEXT starts.
+No cluster is cut, but with BASE-P the base of the first one stands for it when
+it is wider than WIDTH."
   (check-type text string)
   (check-type width (integer 0 *))
-  (subseq text 0 (%visible-end text width)))
+  (multiple-value-bind (end used) (%visible-end text width)
+    (if (and base-p (zerop used) (< end (length text)))
+        (%cluster-base text end width)
+        (values (subseq text 0 end) end))))
 
-(defun chart-truncate-text (text width)
-  "Return TEXT, or as much of it as fits WIDTH columns with an ellipsis."
+(defun chart-truncate-text (text width &key base-p)
+  "Return TEXT, or as much of it as fits WIDTH columns with an ellipsis.
+BASE-P is that of TRUNCATE-TABLE-TEXT."
   (check-type width (integer 0 *))
   (cond
     ((= (%visible-end text width) (length text)) text)
     ((zerop width) "")
-    (t (concatenate 'string (truncate-table-text text (1- width)) "…"))))
+    (t (concatenate 'string (truncate-table-text text (1- width) :base-p base-p)
+                    "…"))))
 
 (defun measure-table-text (text)
   "Return the length of TEXT in UTF-8, which btm takes for the width of a column."
