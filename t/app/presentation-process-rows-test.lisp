@@ -44,7 +44,7 @@
              (ntop.process.domain:process-tree-entry-matched-p entry)))
      (ntop.app.presentation::%screen-process-rows
       (%tree-search-snapshot) state config
-      (ntop.app.presentation::%screen-process-sort-state config state)
+      (ntop.app.presentation:screen-process-sort-state config state)
       (list :previous-sample nil)))))
 
 (cl-weave:describe
@@ -149,9 +149,9 @@
            (config (%table-session-config session))
            (snapshot (ntop.app.application::%composition-current-snapshot
                       (%table-session-composition session)))
-           (sort-state (ntop.app.presentation::%screen-process-sort-state
+           (sort-state (ntop.app.presentation:screen-process-sort-state
                         config state))
-           (moved (ntop.app.presentation::%screen-process-rows-to-move-in
+           (moved (ntop.app.presentation:screen-process-rows-to-move-in
                    snapshot state config sort-state (list :previous-sample nil))))
       (cl-weave:expect
        (every #'ntop.process.domain:process-tree-entry-p moved)
@@ -179,11 +179,11 @@
   (let* ((state (%table-session-state session))
          (config (%table-session-config session)))
     (mapcar #'ntop.process.domain:process-row-pid
-            (ntop.app.presentation::%screen-process-rows-to-move-in
+            (ntop.app.presentation:screen-process-rows-to-move-in
              (ntop.app.application::%composition-current-snapshot
               (%table-session-composition session))
              state config
-             (ntop.app.presentation::%screen-process-sort-state config state)
+             (ntop.app.presentation:screen-process-sort-state config state)
              (list :previous-sample
                    (ntop.app.application::%composition-previous-process-sample
                     (%table-session-composition session)))))))
@@ -217,11 +217,11 @@
     (flet ((builds (&rest config-args)
              (let* ((config (apply #'ntop.shared.application:make-application-config
                                    :theme :default config-args))
-                    (sort-state (ntop.app.presentation::%screen-process-sort-state
+                    (sort-state (ntop.app.presentation:screen-process-sort-state
                                  config state)))
                (%row-reuse-builds
                 (lambda ()
-                  (ntop.app.presentation::%screen-process-rows-to-move-in
+                  (ntop.app.presentation:screen-process-rows-to-move-in
                    snapshot state config sort-state (list :previous-sample nil)))))))
       (cl-weave:expect (builds) :to-equal 0)
       (cl-weave:expect (builds :unnormalized-cpu-p t) :to-equal 1)))))
@@ -274,7 +274,7 @@
   "keeps the drawn order when a kill target is resolved in between"
   (let ((session (%row-clock-session :process-sort-column :runtime-seconds)))
     (%render-table-session session 1000)
-    (ntop.app.presentation::resolve-selected-process-targets
+    (ntop.app.presentation:resolve-selected-process-targets
      (%table-session-state session) (%table-session-config session)
      (ntop.app.application::%composition-current-snapshot
       (%table-session-composition session))
@@ -295,7 +295,7 @@
 (defun %row-kill-pids (session)
   "Return the pids a kill in SESSION would signal now."
   (sort (copy-list
-         (ntop.app.presentation::resolve-selected-process-targets
+         (ntop.app.presentation:resolve-selected-process-targets
           (%table-session-state session) (%table-session-config session)
           (ntop.app.application::%composition-current-snapshot
            (%table-session-composition session))

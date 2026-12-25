@@ -5,7 +5,7 @@
 
 (defun %focus-session-place (session)
   "Return the widget or process panel of SESSION that takes the keys."
-  (or (ntop.app.application::focused-process-panel (%table-session-state session))
+  (or (ntop.app.application:focused-process-panel (%table-session-state session))
       (second (%table-session-focus-id session))))
 
 (defun %focus-after (session &rest keys)
@@ -153,7 +153,7 @@
               do (%table-session-mouse session "left-button-down" x y)
                  (return))
       (cl-weave:expect
-       (ntop.app.presentation::%screen-basic-table-selection
+       (ntop.app.presentation:screen-basic-table-selection
         (%table-session-state session))
        :to-be table)
       (cl-weave:expect (%focus-session-place session) :to-be table)))
@@ -177,12 +177,12 @@
       (setf (%table-session-state session)
             (ntop.app.infrastructure::%startup-app-state config))
       (cl-weave:expect
-       (ntop.app.presentation::%screen-basic-table-selection
+       (ntop.app.presentation:screen-basic-table-selection
         (%table-session-state session))
        :to-be :process)
       (cl-weave:expect (%focus-after session key) :to-be expected)
       (cl-weave:expect
-       (ntop.app.presentation::%screen-basic-table-selection
+       (ntop.app.presentation:screen-basic-table-selection
         (%table-session-state session))
        :to-be expected)))
   (cl-weave:it "steps from the shown table when an arrow is clicked at a battery startup"

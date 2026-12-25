@@ -126,7 +126,7 @@
               (declare (ignore target columns rows reasons series))
               (ntop.app.presentation::%screen-draw-process-rows
                snapshot state draw-config
-               (ntop.app.presentation::%screen-process-sort-state draw-config state)
+               (ntop.app.presentation:screen-process-sort-state draw-config state)
                nil)
               (case (ntop.app.domain:app-state-active-dialog state)
                 (:process-sort (list sort-area))

@@ -59,6 +59,8 @@
    #:application-composition-render
    #:focused-process-panel
    #:focused-table #:process-panel-open-p #:shown-process-display
+   #:process-row-for-selection #:process-row-selection-key
+   #:reconcile-process-row-selection #:table-sort
    #:next-widget-view))
 
 (define-ntop-package #:ntop.app.infrastructure (:documentation "Terminal and sampler lifecycle.")
@@ -81,4 +83,13 @@
                       #:help-state-sectioned-p #:help-state-scroll-offset
                       #:help-state-transition #:help-dialog-width
                       #:resolve-selected-process-targets
+                      #:select-drawn-process-row #:drawn-process-selection-key
+                      #:screen-drawn-process-rows #:screen-process-rows-to-move-in
+                      #:follow-process-row-movement #:screen-process-sort-state
+                      #:screen-process-widget-config #:screen-process-search-layout
+                      #:screen-layout-mode #:screen-layout-placements
+                      #:screen-cpu-list-height #:screen-disk-rows
+                      #:screen-basic-tables #:screen-basic-table-selection #:screen-basic-focus
+                      #:screen-config #:screen-style
+                      #:*screen-selection-active-p* #:*screen-background-only-p*
                       #:draw-application-screen))

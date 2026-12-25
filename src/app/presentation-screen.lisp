@@ -1,6 +1,6 @@
 (in-package #:ntop.app.presentation)
 
-(defun %screen-layout-mode (state config)
+(defun screen-layout-mode (state config)
   (cond
     ((or (ntop.app.domain:app-state-basic-mode-p state)
          (ntop.shared.application:application-config-basic-p config))
@@ -93,12 +93,12 @@
              4
              2))))
 
-(defun %screen-layout-placements (columns rows state mode
+(defun screen-layout-placements (columns rows state mode
                                          &optional snapshot config)
   (let* ((selected (ntop.app.domain:app-state-selected-widget state))
          (table-widget
            (if (eq mode :basic)
-               (%screen-basic-table-selection state)
+               (screen-basic-table-selection state)
                :disks))
          (expanded-widget
            (and (eq mode :expanded)
@@ -154,7 +154,7 @@
      cpu-frames)))
 
 
-(defun %screen-config (config mode)
+(defun screen-config (config mode)
   (let ((copy (ntop.shared.application:copy-application-config config)))
     (setf (ntop.shared.application:application-config-basic-p copy) (eq mode
                                                                         :basic)
@@ -241,11 +241,11 @@
 (progn
   (defun %screen-no-color-p (&optional (value (uiop:getenv "NO_COLOR")))
     (and value (plusp (length value))))
-  (defun %screen-style (theme role &optional (no-color-p (%screen-no-color-p)))
+  (defun screen-style (theme role &optional (no-color-p (%screen-no-color-p)))
     (let ((ntop.ui:*presentation-no-color-p* no-color-p))
       (ntop.ui:presentation-theme-style theme role)))
   (defun %screen-table-style (theme role &optional (no-color-p (%screen-no-color-p)))
-    (%screen-style
+    (screen-style
      theme
      (case role
        (:normal :text)
@@ -270,9 +270,9 @@
 (defun %screen-series (series-by-widget widget)
   (cdr (assoc widget series-by-widget :test #'eq)))
 
-(defun %screen-cpu-list-height (columns rows state mode config)
+(defun screen-cpu-list-height (columns rows state mode config)
   (let ((cpu-frames
-          (nth-value 1 (%screen-layout-placements
+          (nth-value 1 (screen-layout-placements
                         columns rows state mode nil config))))
     (when cpu-frames
       (max 0 (- (ntop.ui:rectangle-height (second cpu-frames)) 2)))))
@@ -317,7 +317,7 @@
                   (ntop.app.domain:collection-snapshot-network-sample snapshot))))
         (and sample (list sample)))))
 
-(defun %screen-disk-rows (series snapshot)
+(defun screen-disk-rows (series snapshot)
   (or series
       (let ((sample
              (and snapshot

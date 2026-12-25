@@ -3,12 +3,12 @@
   (if (application-composition-paused-p composition)
       (application-composition-frozen-previous-process-sample composition)
       (application-composition-previous-process-sample composition)))
-(defun %process-row-for-selection (item)
+(defun process-row-for-selection (item)
   (if (ntop.process.domain:process-tree-entry-p item)
       (ntop.process.domain:process-tree-entry-row item)
       item))
-(defun %process-row-selection-key (item table-config)
-  (let ((row (%process-row-for-selection item)))
+(defun process-row-selection-key (item table-config)
+  (let ((row (process-row-for-selection item)))
     (when row
       (if (ntop.process.presentation:process-table-config-grouped-p
            table-config)
@@ -28,7 +28,7 @@
   (position key
             rows
             :key (lambda (row)
-                   (%process-row-selection-key row table-config))
+                   (process-row-selection-key row table-config))
             :test (function equal)))
 (defun %clamp-process-row-index (index row-count)
   (if (zerop row-count)
@@ -39,7 +39,7 @@
     (if key
         (setf (gethash :process-selected-key states) key)
         (remhash :process-selected-key states))))
-(defun %reconcile-process-row-selection (state rows table-config)
+(defun reconcile-process-row-selection (state rows table-config)
   "Return the table state with the row to select in ROWS. A row that the user chose is
 followed by its key; before that the selection stays on its line."
   (let* ((widget-states
@@ -64,7 +64,7 @@ followed by its key; before that the selection stays on its line."
     (when stored-key
       (%store-process-selection-key
        state
-       (%process-row-selection-key (nth selected-index rows) table-config)))
+       (process-row-selection-key (nth selected-index rows) table-config)))
     table-state))
 (defun %apply-process-row-navigation
     (state action rows table-config viewport-height)
@@ -72,7 +72,7 @@ followed by its key; before that the selection stays on its line."
          (viewport-height (max 1 viewport-height))
          (movement (%table-navigation-delta value viewport-height)))
     (when movement
-      (%reconcile-process-row-selection state rows table-config)
+      (reconcile-process-row-selection state rows table-config)
       (let* ((widget-states
                (ntop.app.domain:app-state-widget-v-states state))
              (table-state
@@ -82,7 +82,7 @@ followed by its key; before that the selection stays on its line."
         (setf (gethash :process widget-states) table-state)
         (%store-process-selection-key
          state
-         (%process-row-selection-key
+         (process-row-selection-key
           (nth (ntop.ui:table-state-selected-index table-state) rows)
           table-config))
         t))))
@@ -97,9 +97,9 @@ followed by its key; before that the selection stays on its line."
       (let* ((config (application-composition-config composition))
              (snapshot (%composition-current-snapshot composition))
              (sort-state
-               (ntop.app.presentation::%screen-process-sort-state
+               (ntop.app.presentation:screen-process-sort-state
                 config state)))
-        (let ((rows (ntop.app.presentation::%screen-process-rows-to-move-in
+        (let ((rows (ntop.app.presentation:screen-process-rows-to-move-in
                      snapshot
                      state
                      config
@@ -107,7 +107,7 @@ followed by its key; before that the selection stays on its line."
                      (list :previous-sample
                            (%composition-previous-process-sample composition)))))
           (multiple-value-bind (table-state table-config)
-              (ntop.app.presentation::%screen-process-widget-config
+              (ntop.app.presentation:screen-process-widget-config
                snapshot state config t sort-state)
             (declare (ignore table-state))
             (when (%apply-process-row-navigation
@@ -116,7 +116,7 @@ followed by its key; before that the selection stays on its line."
                    rows
                    table-config
                    (%table-viewport-height composition state config :process))
-              (ntop.app.presentation::%follow-process-row-movement state rows)
+              (ntop.app.presentation:follow-process-row-movement state rows)
               t)))))))
 
 (defun %confirm-process-kill-dialog (composition dialog sample)

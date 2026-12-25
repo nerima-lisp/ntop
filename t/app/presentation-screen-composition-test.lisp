@@ -118,7 +118,7 @@
                             (not (ntop.app.presentation::%screen-no-color-p ""))
                             (ntop.app.presentation::%screen-no-color-p "1")
                             (and
-                             (null (ntop.app.presentation::%screen-style
+                             (null (ntop.app.presentation:screen-style
                                     :default :border t))
                              (let ((ntop.ui:*presentation-no-color-p* t))
                                (let* ((cpu-colors
@@ -150,7 +150,7 @@
                                   (= (length gpu-colors)
                                      (length default-gpu-colors))
                                   (every #'null gpu-colors)))))
-                            (equal (ntop.app.presentation::%screen-style
+                            (equal (ntop.app.presentation:screen-style
                                     :default :border nil)
                                    (ntop.ui:presentation-theme-style
                                     :default :border)))

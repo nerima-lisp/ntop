@@ -152,7 +152,7 @@
       (cl-weave:expect (%table-session-focus-id session)
                        :to-equal '(:memory :memory))
       (cl-weave:expect
-       (ntop.app.presentation::%screen-basic-table-selection
+       (ntop.app.presentation:screen-basic-table-selection
         (%table-session-state session))
        :to-be :disks)))
   (cl-weave:it "keeps the row of every other table"

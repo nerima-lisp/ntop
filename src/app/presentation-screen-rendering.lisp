@@ -59,7 +59,7 @@
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
        (multiple-value-bind (sort-column sort-order)
-           (ntop.app.application::table-sort
+           (ntop.app.application:table-sort
             (ntop.app.domain:app-state-widget-v-states state) :disk)
          (values (%screen-state-for-widget state :disk-table)
                  (ntop.disk.presentation:make-disk-table-config
@@ -72,7 +72,7 @@
                   :show-scroll-position-p
                   (ntop.shared.application:application-config-show-table-scroll-position-p
                    config))
-                 (%screen-disk-rows (%screen-series series-by-widget :disks)
+                 (screen-disk-rows (%screen-series series-by-widget :disks)
                                     snapshot)))))
     (:disk-io-graph
      (values nil config (%screen-series series-by-widget :disk-io-graph)))
@@ -80,7 +80,7 @@
      (let ((basic-p
              (ntop.shared.application:application-config-basic-p config)))
        (multiple-value-bind (sort-column sort-order)
-           (ntop.app.application::table-sort
+           (ntop.app.application:table-sort
             (ntop.app.domain:app-state-widget-v-states state) :temperature)
          (values (%screen-state-for-widget state :temperature-table)
                  (ntop.temperature.presentation:make-temperature-table-config
@@ -110,7 +110,7 @@
                       (ntop.app.domain:collection-snapshot-battery-sample
                        snapshot)))))
     (:process-table
-     (let* ((sort-state (%screen-process-sort-state config state))
+     (let* ((sort-state (screen-process-sort-state config state))
             (rows
              (%screen-draw-process-rows snapshot
                                         state
@@ -119,11 +119,11 @@
                                         (%screen-series series-by-widget :process)
                                         current-time-unix-seconds)))
        (multiple-value-bind (table-state table-config)
-           (%screen-process-widget-config
+           (screen-process-widget-config
             snapshot state config
             (or (ntop.shared.application:application-config-expanded-p config)
                 (and selected-p
-                     (null (ntop.app.application::focused-process-panel state))))
+                     (null (ntop.app.application:focused-process-panel state))))
             sort-state)
          (values table-state table-config rows))))))
 
@@ -179,7 +179,7 @@ each cell the hint covers."
            (eq widget-selection-id (%screen-widget-base widget)))
          (focused-panel
            (and (eq widget :process-table)
-                (ntop.app.application::focused-process-panel state)))
+                (ntop.app.application:focused-process-panel state)))
          (expanded-p (ntop.shared.application:application-config-expanded-p config))
          (body-selected-p
            (and widget-selected-p (or expanded-p (null focused-panel))))
@@ -196,13 +196,13 @@ each cell the hint covers."
                  config)))
          (body-rectangle
            (if (and (eq widget :process-table)
-                    (ntop.app.application::process-panel-open-p
+                    (ntop.app.application:process-panel-open-p
                      state :process-search))
-               (nth-value 0 (%screen-process-search-layout rectangle config))
+               (nth-value 0 (screen-process-search-layout rectangle config))
                rectangle))
          (sort-layout
            (when (and (eq widget :process-table)
-                      (ntop.app.application::process-panel-open-p
+                      (ntop.app.application:process-panel-open-p
                        state :process-sort))
              (multiple-value-list
               (%screen-process-sort-layout body-rectangle config))))
@@ -298,7 +298,7 @@ each cell the hint covers."
              (old-network-legend-p (first (first frame-rectangles)))
              (t body-rectangle))
            (unless table-p
-             (%screen-style (ntop.shared.application:application-config-theme
+             (screen-style (ntop.shared.application:application-config-theme
                              config)
                             :widget-title)))))
       (setf clickable-areas
@@ -343,7 +343,7 @@ each cell the hint covers."
                                         (subseq text 0 (min (length text)
                                                             (- columns 2)))
                                         :selected)))))
-    (let* ((mode (%screen-layout-mode state config))
+    (let* ((mode (screen-layout-mode state config))
            (*screen-background-only-p*
             (or *screen-background-only-p*
                 (and (%screen-shown-kill-dialog state) t)))
@@ -351,13 +351,13 @@ each cell the hint covers."
             (or *screen-selection-active-p*
                 (eq (ntop.app.domain:app-state-active-dialog state)
                     :process-sort)))
-           (render-config (%screen-config config mode))
+           (render-config (screen-config config mode))
            (*screen-table-theme*
              (ntop.shared.application:application-config-theme render-config))
            (selected-widget
              (%screen-widget-base
               (if (eq mode :basic)
-                  (%screen-basic-focus state)
+                  (screen-basic-focus state)
                   (ntop.app.domain:app-state-selected-widget state))))
            (paused-p (ntop.app.domain:app-state-paused-p state))
            (content-rows (if paused-p (max 0 (1- rows)) rows))
@@ -368,13 +368,13 @@ each cell the hint covers."
              (if (or (eq stored-selection-id selected-widget)
                      (and (eq stored-selection-id :cpu-legend)
                           (eq selected-widget :cpu)
-                          (%screen-cpu-list-height
+                          (screen-cpu-list-height
                            columns content-rows state mode render-config)))
                  stored-selection-id
                  selected-widget))
            (layout-results
              (multiple-value-list
-              (%screen-layout-placements columns
+              (screen-layout-placements columns
                                          content-rows
                                          state
                                          mode
