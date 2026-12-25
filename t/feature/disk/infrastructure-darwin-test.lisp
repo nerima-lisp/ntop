@@ -226,7 +226,7 @@
                         (lambda (reference)
                          (declare (ignore reference))
                          nil)))
-                      (cl-weave:expect (ntop.platform.darwin::%darwin-iokit-device-name 17)
+                      (cl-weave:expect (ntop.platform.darwin:darwin-iokit-device-name 17)
                                        :to-be-null))
                      (cl-weave:with-mocked-functions
                       (((symbol-function 'ntop.platform.darwin::call-with-iokit-services)
@@ -236,7 +236,7 @@
                          (when include-named-p
                           (funcall on-service :named))
                          (funcall on-complete)))
-                       ((symbol-function 'ntop.platform.darwin::%darwin-iokit-device-name)
+                       ((symbol-function 'ntop.platform.darwin:darwin-iokit-device-name)
                         (lambda (service)
                          (when (eq service :named)
                           "disk7")))

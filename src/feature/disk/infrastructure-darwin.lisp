@@ -133,30 +133,14 @@
                    (funcall on-unavailable reason))))))
 
 #+darwin
-(defconstant +iokit-search-parents-recursively+ 3)
-
-#+darwin
 (defun %read-darwin-container-statistics (service)
-  (ntop.platform.darwin:with-owned-cf-reference
-      (key
-       (ntop.platform.darwin::%cf-string-create-with-c-string
-        (sb-sys:int-sap 0) "Statistics" #x08000100)
-       #'ntop.platform.darwin::%cf-release)
-    (ntop.platform.darwin:with-owned-cf-reference
-        (reference
-         (ntop.platform.darwin::%io-registry-entry-search-cf-property
-          service "IOService" key (sb-sys:int-sap 0)
-          +iokit-search-parents-recursively+)
-         #'ntop.platform.darwin::%cf-release)
-      (ntop.platform.darwin:cf-value-to-lisp reference)
-      nil)
-    nil))
+  (ntop.platform.darwin:iokit-parent-property service "Statistics"))
 
 #+darwin
 (defun %read-darwin-container-row (service)
   (handler-case
       (let ((device-name
-             (ntop.platform.darwin::%darwin-iokit-device-name service)))
+             (ntop.platform.darwin:darwin-iokit-device-name service)))
         (and device-name
              (%darwin-container-device-row
               device-name
