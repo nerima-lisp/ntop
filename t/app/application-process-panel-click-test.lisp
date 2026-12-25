@@ -158,22 +158,24 @@
       (cl-weave:expect (index-after-click #'1-) :to-equal 3)
       (cl-weave:expect (index-after-click #'identity) :to-equal border-index)))
   (cl-weave:it-each
-      ((t 20 2 3) (t 21 3 4) (t 22 4 5) (t 23 5 5) (nil 14 4 0))
-      "clicks the border below a cut sort list, basic ~A, ~A rows"
-      (basic-p rows shown index)
+      ((t 20 0 2 3) (t 20 2 2 4) (t 21 0 3 4) (t 22 0 4 5) (t 23 0 5 5)
+       (nil 14 0 4 0))
+      "clicks the border below a cut sort list, basic ~A, ~A rows, ~A moves down"
+      (basic-p rows moves shown index)
     (let* ((config (%wp12b-screen-config))
            (session
              (progn
                (setf (ntop.shared.application:application-config-process-columns
                       config)
                      '(:pid-or-count :name-or-command :cpu :memory :user :state))
-               (%open-panel-session '("s" "Home") :basic-p basic-p :rows rows
-                                                  :config config)))
+               (%open-panel-session
+                (list* "s" "Home" (make-list moves :initial-element "j"))
+                :basic-p basic-p :rows rows :config config)))
            (pane (%table-session-widget-rectangle session :process)))
       (cl-weave:expect
        (length (%table-session-areas-in session :process :sort-choice))
        :to-equal shown)
-      (cl-weave:expect (%panel-session-list-index session) :to-equal 0)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal moves)
       (%table-session-mouse
        session "left-button-down"
        (1+ (ntop.ui:rectangle-x pane))
