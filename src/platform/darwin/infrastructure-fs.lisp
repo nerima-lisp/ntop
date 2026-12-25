@@ -282,7 +282,25 @@
         (funcall on-value used-bytes))))
 
 #+darwin
-(defun %darwin-iokit-device-name (service)
+(defconstant +iokit-search-parents-recursively+ 3)
+
+#+darwin
+(defun iokit-parent-property (service name)
+  "Return the property NAME of SERVICE or of its nearest parent that has it, or NIL."
+  (with-owned-cf-reference
+      (key (%cf-string-create-with-c-string (sb-sys:int-sap 0) name #x08000100)
+           #'%cf-release)
+    (with-owned-cf-reference
+        (reference (%io-registry-entry-search-cf-property
+                    service "IOService" key (sb-sys:int-sap 0)
+                    +iokit-search-parents-recursively+)
+                   #'%cf-release)
+      (cf-value-to-lisp reference)
+      nil)
+    nil))
+
+#+darwin
+(defun darwin-iokit-device-name (service)
   (let ((device-name nil))
     (with-owned-cf-reference
         (key (%cf-string-create-with-c-string
@@ -302,7 +320,7 @@
 
 #+darwin
 (defun %darwin-iokit-device-statistics (service)
-  (let ((device-name (%darwin-iokit-device-name service)))
+  (let ((device-name (darwin-iokit-device-name service)))
     (when device-name
       (let ((properties nil)
             (failure nil))

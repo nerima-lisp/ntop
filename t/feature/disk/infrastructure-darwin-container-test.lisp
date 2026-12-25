@@ -37,7 +37,7 @@
          (push service-class matched-classes)
          (funcall on-service 17)
          (funcall on-complete)))
-      ((symbol-function 'ntop.platform.darwin::%darwin-iokit-device-name)
+      ((symbol-function 'ntop.platform.darwin:darwin-iokit-device-name)
        (lambda (service)
          (declare (ignore service))
          "disk3"))
@@ -131,7 +131,7 @@
          (funcall on-service 1)
          (funcall on-service 3)
          (funcall on-complete)))
-      ((symbol-function 'ntop.platform.darwin::%darwin-iokit-device-name)
+      ((symbol-function 'ntop.platform.darwin:darwin-iokit-device-name)
        (lambda (service)
          (if (= service 1) (error "Unreadable name.") "disk3")))
       ((symbol-function
