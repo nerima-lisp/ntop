@@ -78,6 +78,7 @@
  (:file "t/feature/process/infrastructure-linux-test")
  (:file "t/feature/process/infrastructure-linux-failure-paths-test")
  (:file "t/platform/darwin/infrastructure-libproc-test")
+ (:file "t/platform/darwin/infrastructure-process-priority-test")
  (:file "t/platform/darwin/infrastructure-procargs-test")
  (:file "t/platform/darwin/infrastructure-process-name-cache-test")
  (:file "t/feature/temperature/domain-types-test")
