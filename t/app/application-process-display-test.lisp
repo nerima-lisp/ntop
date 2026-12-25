@@ -54,6 +54,19 @@
       (cl-weave:expect (%display-shows-p session "childa") :to-be t)
       (%table-session-click session :process :select-row 0)
       (cl-weave:expect (%display-shows-p session "childa") :to-be nil)))
+  (cl-weave:it "keeps the closed last branch closed when the space below is clicked"
+    (let ((session (%open-display-session '())))
+      (%display-session-collect
+       session 5d0
+       (list (%display-process 10 1 "alone" :ps-fallback-cpu-percent 50d0)
+             (%display-process 20 1 "closed" :ps-fallback-cpu-percent 10d0)
+             (%display-process 21 20 "inside" :ps-fallback-cpu-percent 5d0)))
+      (%table-session-press session "t" "g" "j" "Space")
+      (cl-weave:expect (%display-shown session "closed" "inside") :to-equal '(t nil))
+      (cl-weave:expect (%table-session-index session :process) :to-equal 1)
+      (%table-session-click session :process :select-last-row 1)
+      (cl-weave:expect (%display-shows-p session "inside") :to-be nil)
+      (cl-weave:expect (%table-session-index session :process) :to-equal 1)))
   (cl-weave:it "targets only the parent of a closed branch"
     (cl-weave:expect
      (%display-session-targets (%open-display-session '("t" "Space")))
