@@ -187,12 +187,13 @@
   (cl-weave:it
     "names a target with its combining characters joined"
     (cl-weave:expect
-      (ntop.process.presentation::%process-termination-message
-       (%f8b-opened-termination-dialog
-        '(123)
-        (map 'string #'code-char '(#x30AB #x3099))
-        (%f8b-process-sample)
-        (ntop.shared.application:make-application-config)))
+      (ntop.ui::%cell-text
+       (ntop.process.presentation::%process-termination-message
+        (%f8b-opened-termination-dialog
+         '(123)
+         (map 'string #'code-char '(#x30AB #x3099))
+         (%f8b-process-sample)
+         (ntop.shared.application:make-application-config))))
       :to-equal
       "Kill process 'ガ' with PID 123? Press ENTER to confirm."))
   (cl-weave:it

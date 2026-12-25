@@ -29,12 +29,12 @@
           (make-string (rectangle-width rectangle) :initial-element #\Space)))
     (loop for y from (rectangle-y rectangle)
           below (+ (rectangle-y rectangle) (rectangle-height rectangle))
-          do (cl-tty-kit:screen-write-string target
-                                             (rectangle-x rectangle)
-                                             y
-                                             blank-row
-                                             :style
-                                             style)))
+          do (write-text target
+                         (rectangle-x rectangle)
+                         y
+                         blank-row
+                         :style
+                         style)))
   target)
 
 (defun draw-pipe-gauge (target rectangle gauge &key (label-limit :none))
@@ -83,7 +83,7 @@
       (let* ((pipe-width (- close-x bar-start))
              (filled-width (floor (* pipe-width (gauge-value-ratio gauge)))))
         (when (plusp filled-width)
-          (cl-tty-kit:screen-write-string
+          (write-text
            target
            bar-start
            y
@@ -98,9 +98,9 @@
                             label-style))))))
 
 (defun %draw-gauge-text (target x y text width style)
-  (let ((visible (chart-clip-text text (max 0 width))))
+  (let ((visible (truncate-table-text text (max 0 width))))
     (when (and (plusp width) (plusp (chart-text-width visible)))
-      (cl-tty-kit:screen-write-string target x y visible :style style))))
+      (write-text target x y visible :style style))))
 
 (defun draw-basic-cpu-gauges (target rectangle gauges)
   (let* ((items (coerce gauges 'list))

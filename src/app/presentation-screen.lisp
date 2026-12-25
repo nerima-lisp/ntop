@@ -198,28 +198,28 @@
            (loop for y from (ntop.ui:rectangle-y rectangle)
                  below (+ (ntop.ui:rectangle-y rectangle)
                           (ntop.ui:rectangle-height rectangle))
-                 do (cl-tty-kit:screen-write-string target left y "│" :style style)
-                    (cl-tty-kit:screen-write-string target right y "│" :style style))))
+                 do (ntop.ui:write-text target left y "│" :style style)
+                    (ntop.ui:write-text target right y "│" :style style))))
         (right-edge-only-p
          (let* ((x (+ (ntop.ui:rectangle-x rectangle)
                       (1- (ntop.ui:rectangle-width rectangle))))
                 (top (ntop.ui:rectangle-y rectangle))
                 (bottom (+ top (1- (ntop.ui:rectangle-height rectangle)))))
-           (cl-tty-kit:screen-write-string target x top "┐" :style style)
+           (ntop.ui:write-text target x top "┐" :style style)
            (loop for y from (1+ top) below bottom
-                 do (cl-tty-kit:screen-write-string target x y "│" :style style))
-           (cl-tty-kit:screen-write-string target x bottom "┘" :style style)))
+                 do (ntop.ui:write-text target x y "│" :style style))
+           (ntop.ui:write-text target x bottom "┘" :style style)))
         (left-edge-only-p
          (let* ((x (ntop.ui:rectangle-x rectangle))
                 (top (ntop.ui:rectangle-y rectangle))
                 (bottom (+ top (1- (ntop.ui:rectangle-height rectangle)))))
-           (cl-tty-kit:screen-write-string target x top "┌" :style style)
+           (ntop.ui:write-text target x top "┌" :style style)
            (loop for y from (1+ top) below bottom
-                 do (cl-tty-kit:screen-write-string target x y "│" :style style))
-           (cl-tty-kit:screen-write-string target x bottom "└" :style style)))
+                 do (ntop.ui:write-text target x y "│" :style style))
+           (ntop.ui:write-text target x bottom "└" :style style)))
         ((and (= (ntop.ui:rectangle-height rectangle) 1)
               (>= (ntop.ui:rectangle-width rectangle) 2))
-         (cl-tty-kit:screen-write-string
+         (ntop.ui:write-text
           target
           (ntop.ui:rectangle-x rectangle)
           (ntop.ui:rectangle-y rectangle)
@@ -260,14 +260,14 @@
    no-color-p))
 
 (defmethod ntop.ui:draw-table-text ((target cl-tty-kit:screen) x y text role)
-  (cl-tty-kit:screen-write-string target
-                                  x
-                                  y
-                                  text
-                                  :style
-                                  (%screen-table-style
-                                   *screen-table-theme*
-                                   role)))
+  (ntop.ui:write-text target
+                      x
+                      y
+                      text
+                      :style
+                      (%screen-table-style
+                       *screen-table-theme*
+                       role)))
 
 (defun %screen-series (series-by-widget widget)
   (cdr (assoc widget series-by-widget :test #'eq)))

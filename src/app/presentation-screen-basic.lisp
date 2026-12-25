@@ -72,7 +72,7 @@
         (loop for (text x offset) in (list (list left-text left-x -1)
                                            (list right-text right-x 1))
               unless (zerop (length text))
-                do (cl-tty-kit:screen-write-string target x y text :style style)
+                do (ntop.ui:write-text target x y text :style style)
                 and collect
                     (ntop.ui:make-clickable-area
                      :rectangle

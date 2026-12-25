@@ -32,7 +32,7 @@
   (let* ((width (ntop.ui:rectangle-width rectangle))
          (visible (subseq title 0 (min width (length title)))))
     (when (plusp width)
-      (cl-tty-kit:screen-write-string
+      (ntop.ui:write-text
        target
        (ntop.ui:rectangle-x rectangle)
        y
@@ -68,7 +68,7 @@
       (let* ((x (+ (ntop.ui:rectangle-x rectangle)
                    (floor (max 0 (- width (length label))) 2)))
              (y (+ (ntop.ui:rectangle-y rectangle) (floor height 2))))
-        (cl-tty-kit:screen-write-string
+        (ntop.ui:write-text
          target
          x
          y

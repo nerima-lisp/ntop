@@ -30,7 +30,6 @@
    #:chart-config-theme-name #:chart-config-legend-position
    #:chart-config-legend-width-ratio #:chart-config-legend-height-ratio
    #:chart-config-dot-marker-p #:*default-chart-config* #:chart-legend-layout
-   #:chart-clip-text
    #:chart-legend-accepts-p #:chart-plot-rectangle
    #:draw-time-chart #:gauge-value #:make-gauge-value #:gauge-value-start-label
    #:gauge-value-inner-label #:gauge-value-ratio #:gauge-value-label-style
@@ -42,9 +41,10 @@
    #:table-column-hidden-p #:table-column-sortable-p #:table-column-value-function
    #:table-column-layout #:table-column-layout-id #:table-column-layout-x
    #:table-column-layout-width #:measure-table-text #:truncate-table-text #:compute-table-layout
-   #:compose-display-text
    #:next-text-cursor #:previous-text-cursor #:previous-word-cursor
-   #:next-word-cursor #:grapheme-cell-text
+   #:next-word-cursor
+   #:write-text #:reserve-clusters #:display-cluster-text #:display-cluster-width
+   #:*glyph-spacer-char*
    #:chart-text-width #:chart-truncate-text #:draw-table-background
    #:cpu-legend-region
    #:cpu-legend-label #:draw-table-text #:table-config #:make-table-config #:table-config-columns

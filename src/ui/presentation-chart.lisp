@@ -109,7 +109,7 @@
   (let ((x (1- (rectangle-x plot))))
     (loop for y from (rectangle-y plot)
           below (+ (rectangle-y plot) (rectangle-height plot))
-          do (cl-tty-kit:screen-write-string target x y "│" :style style))))
+          do (write-text target x y "│" :style style))))
 
 (defun %draw-chart-x-axis (target plot rectangle config style y-axis-p)
   (let* ((axis-y (+ (rectangle-y plot) (rectangle-height plot)))
@@ -119,14 +119,14 @@
          (end-x (+ axis-x (rectangle-width plot))))
     (when (plusp (rectangle-width plot))
       (when (< axis-y labels-y)
-        (cl-tty-kit:screen-write-string
+        (write-text
          target
          (if y-axis-p (1- axis-x) axis-x)
          axis-y
          "└"
          :style style)
         (loop for x from axis-x below end-x
-              do (cl-tty-kit:screen-write-string target x axis-y "─" :style style)))
+              do (write-text target x axis-y "─" :style style)))
       (destructuring-bind (left-label right-label) labels
         (%write-chart-text target
                            (rectangle-x rectangle)
@@ -160,7 +160,7 @@
                                   (aref dots x y)
                                   (%cell-braille-bits dots x y))
                    when (plusp bits)
-                     do (cl-tty-kit:screen-write-string
+                     do (write-text
                          target
                          (+ (rectangle-x plot) x)
                          (+ (rectangle-y plot) y)
@@ -349,10 +349,10 @@
                                 (or (chart-series-style item) style)))))
 
 (defun %write-chart-text (target x y text width alignment style)
-  (let* ((visible (chart-clip-text text width))
+  (let* ((visible (truncate-table-text text width))
          (visible-width (chart-text-width visible))
          (draw-x (if (eq alignment :right)
                      (+ x (max 0 (- width visible-width)))
                      x)))
     (when (and (plusp width) (plusp visible-width))
-      (cl-tty-kit:screen-write-string target draw-x y visible :style style))))
+      (write-text target draw-x y visible :style style))))
