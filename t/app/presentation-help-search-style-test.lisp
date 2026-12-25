@@ -7,12 +7,25 @@
       (line-style bold-p)
     (let ((screen (cl-tty-kit:make-screen 12 1)))
       (ntop.app.presentation::%help-write-line
-       screen 0 0 12 "CPU widget" line-style "cpu" '(:reverse))
+       screen 0 0 12 "CPU widget" line-style '(0 . 3) '(:reverse))
       (let ((matched (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0)))
             (rest (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 5 0))))
         (cl-weave:expect (and (member :reverse matched) t) :to-be t)
         (cl-weave:expect (and (member :bold matched) t) :to-be bold-p)
         (cl-weave:expect (member :reverse rest) :to-equal nil)))))
+
+(cl-weave:describe "Help search match"
+  (cl-weave:it-each
+      (("aaa" (("aaa bbb" (0 . 3)) ("ccc aaa" nil)))
+       ("BBB C" (("aaa bbb" (4 . 7)) ("ccc aaa" (0 . 1))))
+       ("c a" (("aaa bbb" nil) ("ccc aaa" (2 . 5))))
+       ("" (("aaa bbb" nil) ("ccc aaa" nil)))
+       ("x" (("aaa bbb" nil) ("ccc aaa" nil))))
+      "finds the first ~S of a wrapped line as btm does: ~S"
+      (needle expected)
+    (cl-weave:expect
+     (ntop.app.presentation::%help-wrap-match "aaa bbb ccc aaa" needle 7)
+     :to-equal expected)))
 
 (defun %help-search-after (query &rest actions)
   "Return the query and cursor after ACTIONS in a help search for QUERY."

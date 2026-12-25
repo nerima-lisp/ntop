@@ -147,9 +147,12 @@
   (defun %help-line-matches-query-p (line query)
     (search query line :test #'char-equal))
 
+  (defun %help-needle (state)
+    "Return the text that the search of STATE looks for."
+    (string-trim '(#\Space #\Tab #\Newline #\Return) (help-state-query state)))
+
   (defun %help-section-line-records (state)
-    (let ((query (string-trim '(#\Space #\Tab #\Newline #\Return)
-                              (help-state-query state))))
+    (let ((query (%help-needle state)))
       (if (zerop (length query))
           (let ((records nil))
             (dolist (section *help-sections*)
@@ -217,10 +220,26 @@
                              (length text))
                        line-end)))))
 
+  (defun %help-wrap-match (text needle width)
+    "Return the lines of TEXT in WIDTH columns, each with its part of a match.
+As in btm, only the first NEEDLE of TEXT matches, and it may go over several lines.
+The part is its start and end in the line, or NIL."
+    (let* ((match (and (plusp (length needle))
+                       (search needle text :test #'char-equal)))
+           (match-end (and match (+ match (length needle)))))
+      (loop for end = 0 then (+ start (length line))
+            for line in (%help-wrap-line text width)
+            for start = (search line text :start2 end)
+            for from = (and match (max 0 (- match start)))
+            for to = (and match (min (length line) (- match-end start)))
+            collect (list line (and match (< from to) (cons from to))))))
+
   (defun %help-styled-lines (state width)
-    (loop for (text style) in (%help-section-line-records state)
-          append (mapcar (lambda (line) (list line style))
-                         (%help-wrap-line text width))))
+    "Return the text, the style and the matching part of each line of the help."
+    (loop with needle = (%help-needle state)
+          for (text style) in (%help-section-line-records state)
+          append (loop for (line match) in (%help-wrap-match text needle width)
+                       collect (list line style match))))
 
   (defun %help-visible-lines (state &key width)
     (mapcar #'first (%help-styled-lines state width)))
@@ -241,26 +260,26 @@
   (when (plusp (length text))
     (ntop.ui:write-text target x y text :style style)))
 
-(defun %help-write-line (target x y width text style query selected-style)
+(defun %help-write-line (target x y width text style match selected-style)
+  "Write TEXT with SELECTED-STYLE from the start to the end that MATCH holds, if any."
   (when (plusp width)
     (let* ((visible (ntop.ui:truncate-table-text text width))
-           (needle (string-trim '(#\Space #\Tab #\Newline #\Return) query))
-           (match (and (plusp (length needle))
-                       (search needle visible :test #'char-equal)))
-           (prefix (if match (subseq visible 0 match) visible))
+           (match-start (min (length visible) (or (car match) (length visible))))
+           (match-end (min (length visible) (or (cdr match) (length visible))))
+           (prefix (subseq visible 0 match-start))
            (column (+ x (ntop.ui:measure-table-text prefix)))
            (selected-style (if (member :bold style)
                                (adjoin :bold selected-style)
                                selected-style)))
       (%help-write target x y prefix style)
       (when match
-        (let ((hit (subseq visible match (+ match (length needle)))))
+        (let ((hit (subseq visible match-start match-end)))
           (%help-write target column y hit selected-style)
           (incf column (ntop.ui:measure-table-text hit))
           (%help-write target
                        column
                        y
-                       (subseq visible (+ match (length needle)))
+                       (subseq visible match-end)
                        style)))
       (%help-write target
                    (+ x (ntop.ui:measure-table-text visible))
@@ -366,7 +385,7 @@
                                           y
                                           right-title
                                           title-style))
-                           (loop for (text style) in visible-lines
+                           (loop for (text style match) in visible-lines
                                  for row from (1+ y)
                                  do (%help-write-line
                                      target
@@ -377,7 +396,7 @@
                                      (if (eq style :header)
                                          header-style
                                          text-style)
-                                     (help-state-query state)
+                                     match
                                      selected-style))
                            (when (and search-active-p (> height 2))
                              (%help-draw-search-line
