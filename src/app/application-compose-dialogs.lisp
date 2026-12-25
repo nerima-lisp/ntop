@@ -348,7 +348,7 @@ Return nothing when a screen was drawn but never showed the process table."
                    (let ((area (or (%process-dialog-area-at
                                     composition :sort-choice x y)
                                    (%process-dialog-area-at
-                                    composition :last-sort-choice x y))))
+                                    composition :sort-choice-below x y))))
                      (let ((index
                              (and area
                                   (position
