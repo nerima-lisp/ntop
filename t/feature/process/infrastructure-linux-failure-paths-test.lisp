@@ -119,26 +119,28 @@
     "rejects non-list and non-integer signal targets before sending"
     (cl-weave:expect
      (lambda ()
-       (ntop.process.infrastructure::send-process-signal 4242 0))
+       (with-signal-recipients (+missing-pid+)
+         (ntop.process.infrastructure:send-process-signal +missing-pid+ 0)))
      :to-throw
      'error)
     (cl-weave:expect
      (lambda ()
-       (ntop.process.infrastructure::send-process-signal '("invalid") 0))
+       (with-signal-recipients ("invalid")
+         (ntop.process.infrastructure:send-process-signal '("invalid") 0)))
      :to-throw
      'error))
   (cl-weave:it
    "stops at the first failed target and names it"
-   (let ((missing-pid 2147483647)
-         (failure nil))
+   (let ((failure nil))
      (handler-case
-         (ntop.process.infrastructure:send-process-signal
-          (list (sb-posix:getpid) missing-pid (1- missing-pid)) 0)
+         (with-signal-recipients ((sb-posix:getpid) +missing-pid+ (1- +missing-pid+))
+           (ntop.process.infrastructure:send-process-signal
+            (list (sb-posix:getpid) +missing-pid+ (1- +missing-pid+)) 0))
        (ntop.process.application:process-signal-failure (condition)
          (setf failure condition)))
      (cl-weave:expect
       (ntop.process.application:process-signal-failure-pid failure)
-      :to-be missing-pid)
+      :to-be +missing-pid+)
      (cl-weave:expect
       (princ-to-string failure)
       :to-equal "Error code 3 - the target process did not exist.")))
