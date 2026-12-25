@@ -219,7 +219,7 @@
                                         (mapcar #'ntop.ui:clickable-area-rectangle areas)))
                                   (cl-weave:expect (%wp7-click-values areas)
                                                    :to-equal
-                                                   '(:name :pid 0))
+                                                   '(:name :pid 0 0))
                                   (cl-weave:expect
                                    (mapcar
                                     (lambda (area)
@@ -229,11 +229,11 @@
                                             (ntop.ui:rectangle-height area)))
                                     area-rectangles)
                                    :to-equal
-                                   '((5 7 8 1) (13 7 4 1) (5 8 12 1)))
+                                   '((5 7 8 1) (13 7 4 1) (5 8 12 1) (5 9 12 1)))
                                   (cl-weave:expect
                                    (mapcar #'ntop.ui:clickable-area-action areas)
                                    :to-equal
-                                   '(:sort-column :sort-column :select-row))))
+                                   '(:sort-column :sort-column :select-row :select-last-row))))
                    (cl-weave:it
                     "keeps header click identities after a hidden column is skipped"
                     (let* ((target (make-wp7-fake-table-target))

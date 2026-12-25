@@ -112,17 +112,20 @@
           (max (1+ left) (min x (1- right))))
         x)))
 
-(defun %clicked-table-row (composition x y)
-  "Return the row on line Y at X, or beside X when X is a side border."
-  (or (%clicked-table-value composition :select-row x y)
+(defun %clicked-table-row (composition action x y)
+  "Return the row of the ACTION area on line Y at X, or beside X when X is a side border."
+  (or (%clicked-table-value composition action x y)
       (%clicked-table-value
-       composition :select-row
+       composition action
        (%column-inside-frame composition :screen-widget x y) y)))
 
 (defun %focus-clicked-widget (composition state clicked x y)
   (let* ((states (ntop.app.domain:app-state-widget-v-states state))
          (idle-p (null (ntop.app.domain:app-state-active-dialog state)))
-         (row (and idle-p (%clicked-table-row composition x y)))
+         (drawn-row (and idle-p (%clicked-table-row composition :select-row x y)))
+         (row (or drawn-row
+                  (and idle-p
+                       (%clicked-table-row composition :select-last-row x y))))
          (column
            (and idle-p (%clicked-table-value composition :sort-column x y)))
          (battery
@@ -137,8 +140,9 @@
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
     (when (and table (integerp row))
-      (%toggle-clicked-process-branch
-       state (application-composition-config composition) table row)
+      (when drawn-row
+        (%toggle-clicked-process-branch
+         state (application-composition-config composition) table row))
       (%select-table-row state table row))
     (when battery
       (%select-table-row state :battery battery))
