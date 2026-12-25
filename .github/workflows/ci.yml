@@ -55,3 +55,17 @@ jobs:
         run: >-
           nix shell --inputs-from . nixpkgs#sbcl
           --command python3 scripts/darwin-workflow.py test
+
+      - name: Run the e2e suite
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          CL_SOURCE_REGISTRY="$(python3 scripts/darwin-workflow.py resolve --emit-environment-json |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["CL_SOURCE_REGISTRY"])')"
+          export CL_SOURCE_REGISTRY
+          nix shell --inputs-from . nixpkgs#sbcl --command \
+            sbcl --noinform --non-interactive --no-sysinit --no-userinit \
+            --eval '(require :asdf)' \
+            --eval '(asdf:load-asd (truename "ntop.asd"))' \
+            --eval '(asdf:load-system "cl-weave")' \
+            --eval '(asdf:test-system "ntop/e2e")'
