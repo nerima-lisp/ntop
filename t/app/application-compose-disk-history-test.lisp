@@ -126,7 +126,7 @@
                          "/dev/disk4s1 W:   8.0MiB/s")))))
 
 (defun %disk-table-rates (composition snapshot)
-  (loop for row in (ntop.app.presentation::%screen-disk-rows
+  (loop for row in (ntop.app.presentation:screen-disk-rows
                     (ntop.app.application::composition-view-disk-rows
                      (ntop.app.application::%composition-view composition))
                     snapshot)

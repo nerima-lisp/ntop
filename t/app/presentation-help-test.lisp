@@ -159,19 +159,19 @@
        :to-be 0)
       (cl-weave:expect
        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-       :to-equal (ntop.app.presentation::%screen-style :gruvbox :border))
+       :to-equal (ntop.app.presentation:screen-style :gruvbox :border))
       (cl-weave:expect
        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 0))
-       :to-equal (ntop.app.presentation::%screen-style :gruvbox :widget-title))
+       :to-equal (ntop.app.presentation:screen-style :gruvbox :widget-title))
       (cl-weave:expect
        (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 1 1))
-       :to-equal (ntop.app.presentation::%screen-style :gruvbox :table-header))
+       :to-equal (ntop.app.presentation:screen-style :gruvbox :table-header))
       (let* ((row (cl-tty-kit:screen-row-string screen 2))
              (match (search "GPU" row :test #'char-equal)))
         (cl-weave:expect (not (null match)) :to-be t)
         (cl-weave:expect
          (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen match 2))
-         :to-equal (ntop.app.presentation::%screen-style :gruvbox :selected-text))))))
+         :to-equal (ntop.app.presentation:screen-style :gruvbox :selected-text))))))
 
 
 (cl-weave:describe "application help presentation boundary behavior"

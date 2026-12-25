@@ -45,7 +45,7 @@
    (let* ((state (ntop.app.domain:make-app-state :selected-widget :cpu))
           (config (ntop.shared.application:make-application-config))
           (screen-layout
-           (ntop.app.presentation::%screen-layout-placements
+           (ntop.app.presentation:screen-layout-placements
             80 24 state :default))
           (expected
             (quote ((:cpu 0 0 53 6)

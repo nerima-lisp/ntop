@@ -210,7 +210,7 @@
          (ntop.app.application:application-composition-render composition)
          state config snapshot 80 24 nil)))
     (cl-weave:expect
-     (ntop.app.presentation::%screen-layout-mode state config)
+     (ntop.app.presentation:screen-layout-mode state config)
      :to-be :expanded)
     (let* ((areas
              (ntop.app.application::application-composition-clickable-areas

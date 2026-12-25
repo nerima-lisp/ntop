@@ -51,7 +51,7 @@
                          :to-be t)
         (cl-weave:expect
          (cl-tty-kit:cell-style (cl-tty-kit:screen-cell screen 0 0))
-         :to-equal (ntop.app.presentation::%screen-style :default :general-widget)))))
+         :to-equal (ntop.app.presentation:screen-style :default :general-widget)))))
   (cl-weave:it "keeps the search row below a small help frame"
     (let* ((config (ntop.shared.application:make-application-config))
            (composition (ntop.app.application:make-application-composition config))

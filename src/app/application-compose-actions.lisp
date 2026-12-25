@@ -1,8 +1,8 @@
 (in-package #:ntop.app.application)
 
 (declaim (ftype function %blur-process-search-field %store-process-selection-key
-                ntop.app.presentation::%select-drawn-process-row
-                ntop.app.presentation::%drawn-process-selection-key))
+                ntop.app.presentation:select-drawn-process-row
+                ntop.app.presentation:drawn-process-selection-key))
 
 (defparameter *widget-view-cycles*
   '((:memory nil :gpu)
@@ -93,9 +93,9 @@
     (setf (ntop.ui:table-state-selected-index table-state) index
           (gethash key states) table-state)
     (when (eq table :process)
-      (ntop.app.presentation::%select-drawn-process-row state index)
+      (ntop.app.presentation:select-drawn-process-row state index)
       (%store-process-selection-key
-       state (ntop.app.presentation::%drawn-process-selection-key state)))
+       state (ntop.app.presentation:drawn-process-selection-key state)))
     table-state))
 
 (defun %clicked-table-value (composition action x y)
@@ -132,7 +132,7 @@
              ((and (eq clicked :cpu) (integerp row)) :cpu-legend)
              ((and (eq clicked :temperature)
                    (ntop.app.domain:app-state-basic-mode-p state))
-              (ntop.app.presentation::%screen-basic-table-selection state))
+              (ntop.app.presentation:screen-basic-table-selection state))
              (t clicked)))
          (table (widget-table focus states)))
     (setf (gethash :screen-selection-id states) focus)
@@ -161,7 +161,7 @@
 
 (defun %step-basic-table (state config origin offset)
   "Show the table OFFSET places to the right of the table ORIGIN."
-  (let* ((tables (ntop.app.presentation::%screen-basic-tables config))
+  (let* ((tables (ntop.app.presentation:screen-basic-tables config))
          (index (or (position origin tables :test #'eq) 0)))
     (setf (gethash :basic-table-selection
                    (ntop.app.domain:app-state-widget-v-states state))
@@ -216,7 +216,7 @@
             composition state
             (%step-basic-table
              state (application-composition-config composition)
-             (ntop.app.presentation::%screen-basic-table-selection state) arrow)
+             (ntop.app.presentation:screen-basic-table-selection state) arrow)
             x y))
           (clicked
            (%blur-process-panels state)

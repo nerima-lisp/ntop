@@ -2,7 +2,7 @@
 (defun %user-moves-process-selection (state rows config sort-state value)
   (ntop.app.application::%apply-process-row-navigation
    state (ntop.app.domain:make-app-action :kind :navigation :value value) rows
-   (nth-value 1 (ntop.app.presentation::%screen-process-widget-config
+   (nth-value 1 (ntop.app.presentation:screen-process-widget-config
                  nil state config t sort-state))
    10))
 
@@ -134,7 +134,7 @@
                  (ntop.ui:rectangle-height rectangle)))
          (layout (rectangle config)
            (multiple-value-bind (body search)
-               (ntop.app.presentation::%screen-process-search-layout
+               (ntop.app.presentation:screen-process-search-layout
                 rectangle config)
              (list (dimensions body) (dimensions search)))))
       (cl-weave:expect
@@ -238,7 +238,7 @@
       :order :ascending
       :memory-mode :percent))
     (multiple-value-bind (pids name)
-        (ntop.app.presentation::resolve-selected-process-targets
+        (ntop.app.presentation:resolve-selected-process-targets
          state
          config
          snapshot
@@ -360,7 +360,7 @@
          snapshot
          state
          config
-         (ntop.app.presentation::%screen-process-sort-state config state)
+         (ntop.app.presentation:screen-process-sort-state config state)
          nil)
       (declare (ignore raw-rows))
       (cl-weave:expect

@@ -5,7 +5,7 @@
 and the sample of the process table that STATE asks for."
   (multiple-value-bind (rows matching-rows table-config table-state)
       (%screen-process-rows
-       snapshot state config (%screen-process-sort-state config state)
+       snapshot state config (screen-process-sort-state config state)
        (list :previous-sample previous-process-sample))
     (values rows matching-rows table-config
             (ntop.ui:table-state-selected-index table-state)
@@ -25,17 +25,17 @@ and the sample of the process table that STATE asks for."
   "Return the pids and the name of the selected row, and the sample it was read from.
 The row is the one on the screen, whatever changed since the draw. Only a state that was
 never drawn has its rows built here."
-  (let ((drawn (%screen-drawn-process-rows state)))
+  (let ((drawn (screen-drawn-process-rows state)))
     (multiple-value-bind (rows matching-rows table-config selected-index sample)
         (if drawn
             (%drawn-process-targets drawn)
             (%current-process-targets
              state config snapshot previous-process-sample))
       (let ((row (and selected-index
-                      (ntop.app.application::%process-row-for-selection
+                      (ntop.app.application:process-row-for-selection
                        (nth selected-index rows)))))
         (flet ((key-of (row)
-                 (ntop.app.application::%process-row-selection-key row table-config)))
+                 (ntop.app.application:process-row-selection-key row table-config)))
           (values
            (cond
              ((null row) nil)

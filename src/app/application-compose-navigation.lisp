@@ -1,11 +1,11 @@
 (in-package #:ntop.app.application)
 
   (defun %layout-widgets-for-state (state config columns rows)
-    (ntop.app.presentation::%screen-layout-placements
+    (ntop.app.presentation:screen-layout-placements
      columns
      rows
      state
-     (ntop.app.presentation::%screen-layout-mode state config)))
+     (ntop.app.presentation:screen-layout-mode state config)))
 
   (defun %layout-widget-base (widget)
     (case widget ((:cpu :memory :network :disks :temperature :process) widget)
@@ -117,9 +117,9 @@
       state))
 
   (defun %cpu-list-side (state config columns rows)
-    (when (ntop.app.presentation::%screen-cpu-list-height
+    (when (ntop.app.presentation:screen-cpu-list-height
            columns rows state
-           (ntop.app.presentation::%screen-layout-mode state config)
+           (ntop.app.presentation:screen-layout-mode state config)
            config)
       (if (ntop.shared.application:application-config-cpu-left-legend-p config)
           :left
@@ -224,8 +224,8 @@
   (defun %basic-focus-neighbor (state direction)
     "Return the widget above or beside the focus in basic mode, or NIL.
 Left and right of a table are other tables, which %STEP-BASIC-TABLE shows."
-    (let ((table (ntop.app.presentation::%screen-basic-table-selection state)))
-      (case (ntop.app.presentation::%screen-basic-focus state)
+    (let ((table (ntop.app.presentation:screen-basic-table-selection state)))
+      (case (ntop.app.presentation:screen-basic-focus state)
         (:cpu (and (eq direction :down) :memory))
         (:memory (case direction (:up :cpu) (:right :network) (:down table)))
         (:network (case direction (:up :cpu) (:left :memory) (:down table)))
@@ -239,7 +239,7 @@ Left and right of a table are other tables, which %STEP-BASIC-TABLE shows."
           widget))
 
   (defun %move-basic-focus (state config direction)
-    (let* ((focus (ntop.app.presentation::%screen-basic-focus state))
+    (let* ((focus (ntop.app.presentation:screen-basic-focus state))
            (panel (focused-process-panel state))
            (part (and (eq focus :process)
                       (%process-focus-neighbor state direction)))
