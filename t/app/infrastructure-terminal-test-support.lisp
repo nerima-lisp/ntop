@@ -360,7 +360,8 @@ printf "
               (:normal nil)
               (:error nil)
               (:signal
-                (sb-posix:kill app-pid signal)
+                (with-signal-recipients (app-pid)
+                  (sb-posix:kill app-pid signal))
                 (setf output (%terminal-test-read-through-marker
                               (cl-tty-kit:pty-fd pty)
                               output
@@ -368,7 +369,8 @@ printf "
                               deadline)))
               (:resize
                 (cl-tty-kit:pty-resize pty 100 30)
-                (sb-posix:kill app-pid sb-posix:sigwinch)
+                (with-signal-recipients (app-pid)
+                  (sb-posix:kill app-pid sb-posix:sigwinch))
                 (setf output (%terminal-test-read-through-marker
                               (cl-tty-kit:pty-fd pty)
                               output

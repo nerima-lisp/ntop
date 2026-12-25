@@ -119,7 +119,8 @@
                                 (ntop.process.domain:process-record-state
                                  record))))))
            (when pause-pid
-             (sb-posix:kill pause-pid sb-posix:sigstop))
+             (with-signal-recipients (pause-pid)
+               (sb-posix:kill pause-pid sb-posix:sigstop)))
            (loop repeat (if pause-pid 5 1)
                  do (setf sample :unset
                           reason :unset)
@@ -166,7 +167,8 @@
      (%f8a-darwin-stop-child (child)
        (unwind-protect
             (when (sb-ext:process-alive-p child)
-              (sb-posix:kill (sb-ext:process-pid child) sb-posix:sigkill))
+              (with-signal-recipients ((sb-ext:process-pid child))
+                (sb-posix:kill (sb-ext:process-pid child) sb-posix:sigkill)))
          (sb-ext:process-wait child))
        (when (sb-ext:process-alive-p child)
          (error "The child writer remained alive after process-wait."))
@@ -336,7 +338,8 @@
                            (ntop.process.domain:process-record-state before-record))
                     :to-be t)
                    (cl-weave:expect before-write-bytes :to-be-truthy)
-                   (sb-posix:kill pid sb-posix:sigcont)
+                   (with-signal-recipients (pid)
+                     (sb-posix:kill pid sb-posix:sigcont))
                    (sleep 4)
                    (multiple-value-bind (after after-reason)
                        (%f8a-darwin-sample nil :pause-pid pid)

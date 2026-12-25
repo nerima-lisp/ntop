@@ -249,15 +249,22 @@
            (progn
              (cl-weave:expect
               (lambda ()
-                (ntop.process.infrastructure::send-process-signal
-                 (list pid 0)
-                 sb-posix:sigterm))
-              :to-throw 'error)
+                (with-signal-recipients (pid (- +missing-pid+))
+                  (ntop.process.infrastructure:send-process-signal
+                   (list pid (- +missing-pid+))
+                   sb-posix:sigterm)))
+              :to-throw 'simple-error)
              (cl-weave:expect (sb-ext:process-alive-p child) :to-be t)
              (cl-weave:expect
-              (ntop.process.infrastructure::send-process-signal
-               (list pid)
-               sb-posix:sigterm)
+              (lambda ()
+                (with-signal-recipients (0)
+                  (ntop.process.infrastructure:send-process-signal (list 0) 0)))
+              :to-throw 'simple-error)
+             (cl-weave:expect
+              (with-signal-recipients (pid)
+                (ntop.process.infrastructure:send-process-signal
+                 (list pid)
+                 sb-posix:sigterm))
               :to-be
               t)
              (loop repeat 100
@@ -266,7 +273,8 @@
              (cl-weave:expect (sb-ext:process-alive-p child) :to-be nil))
         (when (sb-ext:process-alive-p child)
           (handler-case
-              (sb-posix:kill pid sb-posix:sigkill)
+              (with-signal-recipients (pid)
+                (sb-posix:kill pid sb-posix:sigkill))
             (sb-posix:syscall-error () nil)))
         (sb-ext:process-wait child)))))
 
@@ -274,16 +282,8 @@
 (cl-weave:describe
  "F8a process signal permission handling"
  (cl-weave:it
-  "preserves a live owned child when the send port reports permission denied"
-  (let* ((child (sb-ext:run-program "sleep"
-                                    '("30")
-                                    :search t
-                                    :wait nil
-                                    :input nil
-                                    :output nil
-                                    :error nil))
-         (pid (sb-ext:process-pid child))
-         (signal
+  "keeps the state unsent when the send port reports permission denied"
+  (let* ((signal
            (ntop.process.domain:make-process-signal
             :name "SIGTERM"
             :number sb-posix:sigterm
@@ -293,41 +293,31 @@
             :sampled-at 0.0d0
             :signals (list signal)))
          (state
-           (ntop.process.application::make-process-termination-state
-            :target-pids (list pid)))
-         (selected-state nil)
-         (selection-result nil)
+           (ntop.process.application:make-process-termination-state
+            :target-pids (list 4242)))
+         (sent '())
          (config (ntop.shared.application:make-application-config)))
-    (unwind-protect
-         (progn
-           (multiple-value-setq (selected-state selection-result)
-             (ntop.process.application::select-process-signal
-              state sample "SIGTERM"))
-           (cl-weave:expect selection-result :to-be :selected)
-           (multiple-value-bind (returned-state result)
-               (ntop.process.application::send-process-termination
-                selected-state
-                config
-                (lambda (pids number)
-                  (cl-weave:expect pids :to-equal (list pid))
-                  (cl-weave:expect number :to-be sb-posix:sigterm)
-                  (error "permission denied: EPERM")))
-             (cl-weave:expect returned-state :to-be selected-state)
-             (cl-weave:expect (typep result 'error) :to-be-truthy)
-             (cl-weave:expect
-              (search "permission denied" (princ-to-string result))
-              :to-be-truthy)
-             (cl-weave:expect
-              (ntop.process.application::process-termination-state-send-status
-               selected-state)
-              :to-be
-              :pending)
-             (cl-weave:expect (sb-ext:process-alive-p child) :to-be t)))
-      (when (sb-ext:process-alive-p child)
-        (handler-case
-            (sb-posix:kill pid sb-posix:sigkill)
-          (sb-posix:syscall-error () nil)))
-      (sb-ext:process-wait child)))))
+    (multiple-value-bind (selected-state selection-result)
+        (ntop.process.application:select-process-signal state sample "SIGTERM")
+      (cl-weave:expect selection-result :to-be :selected)
+      (multiple-value-bind (returned-state result)
+          (ntop.process.application:send-process-termination
+           selected-state
+           config
+           (lambda (pids number)
+             (push (list pids number) sent)
+             (error "permission denied: EPERM")))
+        (cl-weave:expect sent :to-equal (list (list '(4242) sb-posix:sigterm)))
+        (cl-weave:expect returned-state :to-be selected-state)
+        (cl-weave:expect (typep result 'error) :to-be-truthy)
+        (cl-weave:expect
+         (search "permission denied" (princ-to-string result))
+         :to-be-truthy)
+        (cl-weave:expect
+         (ntop.process.application:process-termination-state-send-status
+          selected-state)
+         :to-be
+         :pending))))))
 
 (defclass %f8a-process-test-clock ()
   ((outcome :initarg :outcome :reader %f8a-process-test-clock-outcome)))
