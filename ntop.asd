@@ -85,6 +85,7 @@
    (:file "src/feature/process/infrastructure-collector")
    (:file "src/platform/darwin/infrastructure-procargs")
    (:file "src/platform/darwin/infrastructure-libproc")
+   (:file "src/platform/darwin/infrastructure-pid-list")
    (:file "src/feature/process/infrastructure-darwin")
    (:file "src/ui/presentation-layout")
    (:file "src/ui/presentation-table-layout")
