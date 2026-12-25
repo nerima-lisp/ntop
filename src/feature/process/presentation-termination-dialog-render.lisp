@@ -43,11 +43,14 @@
                       (subseq text word-start end))))
 
 (defun %dialog-word-pieces (word width)
+  "Cut WORD into pieces of at most WIDTH cells.
+Only the base is left of a cluster that is wider, and nothing when that is too."
   (loop with rest = word
-        for piece = (ntop.ui:truncate-table-text rest width)
-        until (or (zerop (length rest)) (zerop (length piece)))
-        collect piece
-        do (setf rest (subseq rest (length piece)))))
+        until (or (zerop width) (zerop (length rest)))
+        append (multiple-value-bind (piece end)
+                   (ntop.ui:truncate-table-text rest width :base-p t)
+                 (setf rest (subseq rest end))
+                 (unless (zerop (length piece)) (list piece)))))
 
 (defun %dialog-wrapped-lines (text width)
   "Break TEXT into lines of at most WIDTH cells, dropping the spaces where it breaks."

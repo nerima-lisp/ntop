@@ -259,7 +259,8 @@ another signal together with DIGIT, select that signal instead."
          (name
           (ntop.ui:chart-truncate-text
            (process-termination-dialog-state-process-name state)
-           20)))
+           20
+           :base-p t)))
     (if (> (length pids) 1)
         (format nil
                 "Kill ~D processes with the name '~A'? Press ENTER to confirm."
