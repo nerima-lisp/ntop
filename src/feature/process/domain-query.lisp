@@ -89,7 +89,14 @@
     (when start
       (push (subseq string start) words))
     (format nil "~{~A~^ ~}" (nreverse words))))
+(defun %process-search-string-field-token-p (token)
+  (and (eq :word (%process-search-token-type token))
+       (member (%process-search-field (%process-search-token-value token))
+               '(:pid :state :user)
+               :test #'eq)))
 (defun %scan-process-search (source)
+  "Return the tokens of SOURCE.
+After an unclosed quotation next to a string field, words end only at spaces."
   (when (> (length source) cl-parser-kit:*maximum-tokenizer-source-length*)
     (error 'process-search-query-error
            :start-offset 0
@@ -97,16 +104,24 @@
            :message "Process search query exceeds the parser source limit."))
   (let ((tokens nil)
         (index 0)
-        (length (length source)))
+        (length (length source))
+        (spaces-only-p nil))
     (labels ((emit (type start end &optional value)
                (push (%make-process-search-token source type start end value)
                      tokens))
              (delimiter-p (character)
                (find character '(#\= #\> #\< #\! #\( #\) #\")))
+             (separate-p (end)
+               (or (not spaces-only-p)
+                   (= end length)
+                   (%process-search-whitespace-p (char source end))))
              (not-equal-end (bang)
                (let ((next (position-if-not #'%process-search-whitespace-p source
                                             :start (1+ bang))))
-                 (and next (char= (char source next) #\=) (1+ next)))))
+                 (and next
+                      (char= (char source next) #\=)
+                      (separate-p (1+ next))
+                      (1+ next)))))
       (loop while (< index length)
             for character = (char source index)
             do (cond
@@ -115,23 +130,22 @@
                  ((char= character #\")
                   (let* ((content-start (1+ index))
                          (closing (position #\" source :start content-start))
-                         (end (if closing (1+ closing) length)))
+                         (end (if closing (1+ closing) length))
+                         (field-p (%process-search-string-field-token-p
+                                   (first tokens))))
                     (emit (if closing :quoted :unclosed-quoted) index end
                           (%collapse-process-search-whitespace
                            (subseq source content-start closing)))
-                    (setf index end)))
-                 ((char= character #\()
-                  (emit :left-paren index (1+ index))
-                  (incf index))
-                 ((char= character #\))
-                  (emit :right-paren index (1+ index))
-                  (incf index))
+                    (setf spaces-only-p (and field-p (not closing))
+                          index (if spaces-only-p content-start end))))
                  ((and (char= character #\!) (not-equal-end index))
                   (let ((end (not-equal-end index)))
                     (emit :not-equal index end)
                     (setf index end)))
-                 ((delimiter-p character)
+                 ((and (delimiter-p character) (separate-p (1+ index)))
                   (emit (case character
+                          (#\( :left-paren)
+                          (#\) :right-paren)
                           (#\= :equal)
                           (#\> :greater)
                           (#\< :less)
@@ -143,7 +157,8 @@
                     (loop while (and (< index length)
                                      (not (%process-search-whitespace-p
                                            (char source index)))
-                                     (not (delimiter-p (char source index))))
+                                     (or spaces-only-p
+                                         (not (delimiter-p (char source index)))))
                           do (incf index))
                     (let* ((word (subseq source start index))
                            (type (cond
@@ -399,10 +414,11 @@
         (%signal-process-search-token-error
          state value-token
          "`!` is reserved; use `\"!\"` to match the literal character"))
-      (when (and (not string-comparison-p)
-                 (eq :unclosed-quoted (%process-search-token-type value-token)))
-        (%signal-unclosed-process-search-quotation state value-token))
-      (let* ((value (%process-search-token-value value-token))
+      (let* ((value (if (and (not string-comparison-p)
+                             (eq :unclosed-quoted
+                                 (%process-search-token-type value-token)))
+                        "\""
+                        (%process-search-token-value value-token)))
              (match (%make-process-search-match state field value value-token))
              (node (if (and string-comparison-p
                             (eq :not-equal operator))

@@ -20,6 +20,20 @@
     (cl-weave:expect
      (nth-value 0 (ntop.process.domain::parse-process-search query))
      :to-equal ast))
+  (cl-weave:it-each
+      (("pid \"" (:match :pid "\""))
+       ("pid \"1" (:and (:match :pid "\"") (:match :name "1")))
+       ("user \"(a) b" (:and (:match :user "\"") (:match :name "(a)") (:match :name "b")))
+       ("user = b or state \"a"
+        (:and (:or (:match :user "b") (:match :state "\"")) (:match :name "a")))
+       ("!(pid \"1 )" (:not (:and (:match :pid "\"") (:match :name "1"))))
+       ("pid \" ! a" (:and (:match :pid "\"") (:not (:match :name "a"))))
+       ("pid \"user != a" (:and (:match :pid "\"") (:not (:match :user "a")))))
+      "reads the quotation mark of ~S as the value and the rest as more terms"
+      (query ast)
+    (cl-weave:expect
+     (nth-value 0 (ntop.process.domain::parse-process-search query))
+     :to-equal ast))
   (cl-weave:it "reports a bad expression inside an unclosed quotation at its place"
     (ntop.process.domain:compile-process-search
      "user = \"[a" t nil nil nil
