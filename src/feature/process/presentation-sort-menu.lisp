@@ -128,5 +128,17 @@
                                                              :sort-choice
                                                              :value
                                                              (car choice))
+                                areas))
+                             (when (and choice-list (< (- end start) body-height))
+                               (push
+                                (ntop.ui:make-clickable-area
+                                 :rectangle
+                                 (ntop.ui:make-rectangle
+                                  :x x
+                                  :y (+ y header-height (- end start))
+                                  :width width
+                                  :height (- body-height (- end start)))
+                                 :action :last-sort-choice
+                                 :value (car (first (last choice-list))))
                                 areas))))
                          (nreverse areas)))
