@@ -20,9 +20,17 @@ and the sample of the process table that STATE asks for."
           (%drawn-process-selected-index drawn)
           (%drawn-process-sample drawn)))
 
+(defun %shown-process-name (row table-config)
+  "Return the command of ROW when the table shows commands, or else its name."
+  (if (find :command
+            (ntop.process.presentation:process-table-visible-columns table-config)
+            :key #'ntop.ui:table-column-id)
+      (ntop.process.domain:process-row-command row)
+      (ntop.process.domain:process-row-name row)))
+
 (defun resolve-selected-process-targets
     (state config snapshot previous-process-sample)
-  "Return the pids and the name of the selected row, and the sample it was read from.
+  "Return the pids and the shown name of the selected row, and the sample it was read from.
 The row is the one on the screen, whatever changed since the draw. Only a state that was
 never drawn has its rows built here."
   (let ((drawn (screen-drawn-process-rows state)))
@@ -45,5 +53,5 @@ never drawn has its rows built here."
                     when (equal (key-of candidate) key)
                       collect (ntop.process.domain:process-row-pid candidate)))
              (t (list (ntop.process.domain:process-row-pid row))))
-           (and row (ntop.process.domain:process-row-name row))
+           (and row (%shown-process-name row table-config))
            sample))))))

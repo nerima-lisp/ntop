@@ -27,10 +27,11 @@ when DRAW-P. The usage falls from 90 percent unless it is given."
 (defparameter *kill-target-processes*
   '((10 "alpha" 100) (11 "beta" 110) (12 "beta" 120) (13 "gamma" 130)))
 
-(defun %open-kill-target-session (&key grouped-p sender)
+(defun %open-kill-target-session (&key grouped-p sender command-p columns)
   "Draw four processes, busiest first, with the first selected."
   (let* ((config (ntop.shared.application:make-application-config
-                  :theme :default :process-default-grouped-p grouped-p))
+                  :theme :default :process-default-grouped-p grouped-p
+                  :process-show-command-p command-p :process-columns columns))
          (session (%make-table-session
                    (ntop.app.application:make-application-composition
                     config
@@ -286,3 +287,49 @@ when DRAW-P. The usage falls from 90 percent unless it is given."
     (%kill-target-act session :process-terminate :confirm)
     (cl-weave:expect sent :to-equal '(((12) 15)))
     (cl-weave:expect (%kill-target-dialog session) :to-be nil))))
+
+(defun %kill-target-shows-p (session text)
+  "Return true when a line of the screen of SESSION holds TEXT."
+  (%render-table-session session)
+  (let ((screen (%table-session-screen session)))
+    (loop for row below (cl-tty-kit:screen-height screen)
+            thereis (and (search text (cl-tty-kit:screen-row-string screen row)) t))))
+
+(cl-weave:describe
+ "name in the kill dialog"
+ (cl-weave:it-each
+     ((nil nil nil (10) "Kill process 'alpha' with PID 10?")
+      (t nil nil (10) "Kill process '/bin/alpha' with PID 10?")
+      (nil t nil (11 12) "Kill 2 processes with the name 'beta'?")
+      (t t nil (11 12) "Kill 2 processes with the name '/bin/beta'?")
+      (t nil (:pid-or-count :cpu) (10) "Kill process 'alpha' with PID 10?"))
+     "is the one the table shows, commands ~A, grouped ~A, columns ~A"
+     (command-p grouped-p columns pids message)
+   (let ((session (%open-kill-target-session
+                   :command-p command-p :grouped-p grouped-p :columns columns)))
+     (%table-session-press session #\k)
+     (cl-weave:expect (sort (copy-list (%kill-target-open session)) #'<)
+                      :to-equal pids)
+     (cl-weave:expect (%kill-target-shows-p session message) :to-be t)))
+ (cl-weave:it
+  "follows the switch between names and commands"
+  (let ((session (%open-kill-target-session)))
+    (%table-session-press session #\P)
+    (%kill-target-open session)
+    (cl-weave:expect
+     (%kill-target-shows-p session "Kill process '/bin/alpha' with PID 10?")
+     :to-be t)))
+ (cl-weave:it
+  "is the command in the error too"
+  (let ((session
+          (%open-kill-target-session
+           :command-p t
+           :sender (lambda (pids signal-number)
+                     (declare (ignore signal-number))
+                     (error 'ntop.process.application:process-signal-failure
+                            :pid (first pids) :reason "Error code 3 - gone.")))))
+    (%kill-target-open session)
+    (%kill-target-act session :process-terminate :confirm)
+    (cl-weave:expect
+     (%kill-target-shows-p session "Failed to kill process /bin/alpha (10):")
+     :to-be t))))
