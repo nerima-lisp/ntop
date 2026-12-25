@@ -44,7 +44,7 @@
    #:next-text-cursor #:previous-text-cursor #:previous-word-cursor
    #:next-word-cursor
    #:write-text #:reserve-clusters #:display-cluster-text #:display-cluster-width
-   #:*glyph-spacer-char*
+   #:*glyph-spacer-char* #:skin-tone-p
    #:chart-text-width #:chart-truncate-text #:draw-table-background
    #:cpu-legend-region
    #:cpu-legend-label #:draw-table-text #:table-config #:make-table-config #:table-config-columns

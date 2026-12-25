@@ -94,18 +94,34 @@ must never be compared with a cell of another."
                (%zero-width-mark-p character)
                (%reserved-character-p character)))))
 
+(defun %pictograph-p (character)
+  (sb-unicode:proplist-p character :extended-pictographic))
+
+(defun skin-tone-p (character)
+  "Return true for a skin tone, which a terminal merges into the emoji before it."
+  (char<= (code-char #x1F3FB) character (code-char #x1F3FF)))
+
+(defun %toned-emoji-p (text start end)
+  "Return true when TEXT from START to END is an emoji and a skin tone, nothing more."
+  (and (= 2 (- end start))
+       (skin-tone-p (char text (1+ start)))
+       (%pictograph-p (char text start))))
+
+(defun %written-as-is-p (text start end)
+  "Return true when the cluster of TEXT from START to END needs no other characters."
+  (and (loop for index from start below end
+             always (%ordinary-character-p (char text index)))
+       (not (%toned-emoji-p text start end))))
+
 (defun %emoji-sequence-p (cluster)
   "Return true when CLUSTER is one emoji with its marks, skin tones and joined emoji."
-  (flet ((pictograph-p (character)
-           (sb-unicode:proplist-p character :extended-pictographic)))
-    (and (or (find (char cluster 0) "#*0123456789")
-             (pictograph-p (char cluster 0)))
-         (loop for index from 1 below (length cluster)
-               for character = (char cluster index)
-               always (or (%zero-width-mark-p character)
-                          (pictograph-p character)
-                          (char<= (code-char #x1F3FB) character
-                                  (code-char #x1F3FF)))))))
+  (and (or (find (char cluster 0) "#*0123456789")
+           (%pictograph-p (char cluster 0)))
+       (loop for index from 1 below (length cluster)
+             for character = (char cluster index)
+             always (or (%zero-width-mark-p character)
+                        (%pictograph-p character)
+                        (skin-tone-p character)))))
 
 (defun %cluster-width (cluster)
   "Return the columns of CLUSTER: an emoji sequence is one glyph, letters add up."
@@ -141,6 +157,12 @@ out, and so is a joiner that the length limit separates from its partner."
           (setf (gethash cluster *cluster-characters*)
                 (code-char (+ +first-cluster-code+ index)))))))
 
+(defun %write-base (base width output)
+  "Write BASE to OUTPUT, and blanks up to WIDTH columns."
+  (write-char base output)
+  (loop repeat (- width (cl-tty-kit:char-width base))
+        do (write-char #\Space output)))
+
 (defun %write-cluster (cluster width output)
   "Write to OUTPUT the WIDTH cells of CLUSTER.
 Without a character left to stand for it, only its base is shown."
@@ -150,27 +172,29 @@ Without a character left to stand for it, only its base is shown."
       (character
        (write-char character output)
        (loop repeat (1- width) do (write-char *glyph-spacer-char* output)))
-      (t
-       (let ((shown (if (%reserved-character-p base) (code-char #xFFFD) base)))
-         (write-char shown output)
-         (loop repeat (- width (cl-tty-kit:char-width shown))
-               do (write-char #\Space output)))))))
+      (t (%write-base (if (%reserved-character-p base) (code-char #xFFFD) base)
+                      width output)))))
 
 (defun %cell-text (text)
   "Return TEXT as the characters of its cells.
 A cluster that is no single character becomes a private-use character, followed
 by a spacer for each further column. So does a character that means something
-else in a cell, whoever wrote it."
-  (if (or (%plain-text-p text) (every #'%ordinary-character-p text))
+else in a cell, whoever wrote it. An emoji loses a skin tone that is all it has."
+  (if (or (%plain-text-p text)
+          (every (lambda (character)
+                   (and (%ordinary-character-p character)
+                        (not (skin-tone-p character))))
+                 text))
       text
       (with-output-to-string (output)
         (cl-tty-kit:do-grapheme-boundaries (start end text)
-          (if (loop for index from start below end
-                    always (%ordinary-character-p (char text index)))
+          (if (%written-as-is-p text start end)
               (write-string text output :start start :end end)
               (multiple-value-bind (cluster width) (%cluster-display text start end)
                 (cond
                   ((zerop width))
+                  ((%toned-emoji-p text start end)
+                   (%write-base (char text start) width output))
                   ((and (= (length cluster) 1)
                         (%ordinary-character-p (char cluster 0)))
                    (write-string cluster output))
@@ -203,8 +227,7 @@ composed."
                 do (take end (if (%kana-or-ideograph-p character) 2 1)))
           (cl-tty-kit:do-grapheme-boundaries (start end text)
             (take end
-                  (if (loop for index from start below end
-                            always (%ordinary-character-p (char text index)))
+                  (if (%written-as-is-p text start end)
                       (cl-tty-kit:string-width text :start start :end end)
                       (nth-value 1 (%cluster-display text start end)))))))
     (values visible-end used)))
