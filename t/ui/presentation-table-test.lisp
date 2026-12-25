@@ -4,7 +4,7 @@
 
 (defmethod ntop.ui:draw-table-text ((target wp7-fake-table-target) x y text role)
   (push (list x y text role) (wp7-fake-table-target-calls target)))
-(defmethod ntop.ui::draw-table-background ((target wp7-fake-table-target)
+(defmethod ntop.ui:draw-table-background ((target wp7-fake-table-target)
                                           rectangle
                                           role)
   (push (list (list (ntop.ui:rectangle-x rectangle)
@@ -90,7 +90,7 @@
                     (let ((target
                             (make-wp7-fake-table-target
                              :forward-background-p t)))
-                      (ntop.ui::draw-table-background
+                      (ntop.ui:draw-table-background
                        target
                        (ntop.ui:make-rectangle :x -2 :y -1 :width 4 :height 3)
                        :normal)

@@ -10,6 +10,7 @@
    #:convert-quantity #:scaled-quantity #:make-scaled-quantity #:scaled-quantity-value
    #:scaled-quantity-unit #:scaled-quantity-prefix #:scaled-quantity-symbol #:scale-quantity
    ;; WP2: retained time-series history.
+   #:make-history-sample
    #:history-sample #:history-sample-sampled-at #:history-sample-value #:history-store
    #:make-history-store #:history-store-series-count #:history-store-capacity
    #:history-store-retention-seconds #:history-store-sample-interval-seconds

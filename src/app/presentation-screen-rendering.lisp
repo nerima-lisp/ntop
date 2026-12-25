@@ -7,7 +7,7 @@
                   (cdr (assoc :running-time-label-timers series-by-widget)))))
     (if width
         (let ((copy
-                (ntop.shared.application::copy-application-config config)))
+                (ntop.shared.application:copy-application-config config)))
           (setf
            (ntop.shared.application:application-config-time-window-seconds copy)
            width
@@ -259,7 +259,7 @@ each cell the hint covers."
                    (plusp (ntop.ui:rectangle-height widget-rectangle)))
           (setf clickable-areas
                 (if (and (eq widget :cpu) cpu-frame-rectangles)
-                    (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+                    (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
                       (ntop.ui:draw-widget widget
                                            target
                                            widget-rectangle

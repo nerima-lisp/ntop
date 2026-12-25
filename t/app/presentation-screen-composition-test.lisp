@@ -120,7 +120,7 @@
                             (and
                              (null (ntop.app.presentation::%screen-style
                                     :default :border t))
-                             (let ((ntop.ui::*presentation-no-color-p* t))
+                             (let ((ntop.ui:*presentation-no-color-p* t))
                                (let* ((cpu-colors
                                         (ntop.ui:presentation-theme-style
                                          :default :cpu-colors))
@@ -128,12 +128,12 @@
                                         (ntop.ui:presentation-theme-style
                                          :default :gpu-colors))
                                       (default-cpu-colors
-                                        (let ((ntop.ui::*presentation-no-color-p*
+                                        (let ((ntop.ui:*presentation-no-color-p*
                                                nil))
                                           (ntop.ui:presentation-theme-style
                                            :default :cpu-colors)))
                                       (default-gpu-colors
-                                        (let ((ntop.ui::*presentation-no-color-p*
+                                        (let ((ntop.ui:*presentation-no-color-p*
                                                nil))
                                           (ntop.ui:presentation-theme-style
                                            :default :gpu-colors))))

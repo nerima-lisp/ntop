@@ -240,6 +240,6 @@
           (min (+ top (ntop.ui:rectangle-height rectangle))
                (cl-tty-kit:screen-height target)))
          (visible-width (max 0 (min width (- right x))))
-         (visible (ntop.ui::chart-clip-text text visible-width)))
+         (visible (ntop.ui:chart-clip-text text visible-width)))
     (when (and (plusp (length visible)) (< y bottom))
       (cl-tty-kit:screen-write-string target x y visible :style style))))

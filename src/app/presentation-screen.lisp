@@ -155,7 +155,7 @@
 
 
 (defun %screen-config (config mode)
-  (let ((copy (ntop.shared.application::copy-application-config config)))
+  (let ((copy (ntop.shared.application:copy-application-config config)))
     (setf (ntop.shared.application:application-config-basic-p copy) (eq mode
                                                                         :basic)
           (ntop.shared.application:application-config-expanded-p copy) (eq mode
@@ -242,7 +242,7 @@
   (defun %screen-no-color-p (&optional (value (uiop:getenv "NO_COLOR")))
     (and value (plusp (length value))))
   (defun %screen-style (theme role &optional (no-color-p (%screen-no-color-p)))
-    (let ((ntop.ui::*presentation-no-color-p* no-color-p))
+    (let ((ntop.ui:*presentation-no-color-p* no-color-p))
       (ntop.ui:presentation-theme-style theme role)))
   (defun %screen-table-style (theme role &optional (no-color-p (%screen-no-color-p)))
     (%screen-style

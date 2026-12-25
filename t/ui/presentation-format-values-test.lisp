@@ -148,7 +148,7 @@
                     (celsius unit expected-value expected-unit)
                     (progn
                       (cl-weave:expect
-                       (ntop.ui::format-temperature-value celsius unit)
+                       (ntop.ui:format-temperature-value celsius unit)
                        :to-be
                        expected-value)
                       (cl-weave:expect (ntop.ui::format-temperature-unit unit)
