@@ -206,6 +206,8 @@ Only the text that is written takes up clusters, so cut it to its width first."
   (check-type text string)
   (cl-tty-kit:screen-write-string screen x y (%cell-text text) :style style))
 
+(deftype %text-index () `(integer 0 ,array-dimension-limit))
+
 (defun %visible-end (text width)
   "Return the end of the longest start of TEXT within WIDTH columns, and its columns.
 WIDTH is NIL for all of TEXT. Nothing after the first text that does not fit is
@@ -213,9 +215,9 @@ composed."
   (let ((limit (or width (1- array-dimension-limit)))
         (used 0)
         (visible-end 0))
-    (declare (type (integer 0 #.array-dimension-limit) limit used visible-end))
+    (declare (type %text-index limit used visible-end))
     (flet ((take (end columns)
-             (declare (type (integer 0 #.array-dimension-limit) end columns))
+             (declare (type %text-index end columns))
              (when (> (+ used columns) limit)
                (return-from %visible-end (values visible-end used)))
              (incf used columns)
@@ -223,7 +225,7 @@ composed."
       (declare (inline take))
       (if (%separate-characters-p text)
           (loop for character across (the string text)
-                for end of-type (integer 1 #.array-dimension-limit) from 1
+                for end of-type %text-index from 1
                 do (take end (if (%kana-or-ideograph-p character) 2 1)))
           (cl-tty-kit:do-grapheme-boundaries (start end text)
             (take end
