@@ -5,55 +5,56 @@ The default screen includes CPU, memory, network, disk, temperature, and process
 In the default layout, the memory widget shows GPU utilization and memory without switching views. The values appear in its legend, or in its title when the legend is too small or turned off with ~--memory-legend=none~. Values that cannot be read or do not fit are omitted, and =--disable-gpu= hides them all.
 
 * Keyboard controls
-| Context                                   | Keys                                   | Action                                                                                                                                       |
-|-------------------------------------------+----------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------|
-| Normal, sort list, help, or kill dialog   | =q=, =Q=, =Shift+Q=                    | Quit                                                                                                                                         |
-| Any screen                                | =Ctrl+C=                               | Quit, including while search is open                                                                                                         |
-| Normal screen or sort list                | =?=                                    | Open help                                                                                                                                    |
-| Normal screen or sort list                | =f=                                    | Freeze or resume collection                                                                                                                  |
-| Any screen                                | =Ctrl+R=                               | Reset collected data                                                                                                                         |
-| Normal screen or sort list                | =e=                                    | Expand or restore the selected widget                                                                                                        |
-| Normal screen                             | =v=                                    | Cycle the selected widget's view where available                                                                                             |
-| Normal screen or sort list                | =Ctrl+Left=, =Shift+Left=, =H=, =A=    | Select the widget to the left                                                                                                                |
-| Normal screen or sort list                | =Ctrl+Right=, =Shift+Right=, =L=, =D=  | Select the widget to the right                                                                                                               |
-| Normal screen or sort list                | =Ctrl+Up=, =Shift+Up=, =K=, =W=        | Select the widget above                                                                                                                      |
-| Normal screen or sort list                | =Ctrl+Down=, =Shift+Down=, =J=, =S=    | Select the widget below                                                                                                                      |
-| Tables, help, sort list, and kill dialog  | =Up=, =k=; =Down=, =j=                 | Move one row                                                                                                                                 |
-| Tables, help, sort list, and kill dialog  | =Home=, =gg=; =End=, =G=               | Move to the first or last row                                                                                                                |
-| Tables, help, sort list, and kill dialog  | =PageUp=, =PageDown=                   | Move one page                                                                                                                                |
-| Tables, help, sort list; search unfocused | =Ctrl+U=, =Ctrl+D=                     | Move half a page up or down                                                                                                                  |
-| Process or help search field              | =Left=, =Alt+h=                        | Move the query cursor one character left                                                                                                     |
-| Process or help search field              | =Right=, =Alt+l=                       | Move the query cursor one character right                                                                                                    |
-| Process table or sort list                | =/=, =Ctrl+F=                          | Open process search                                                                                                                          |
-| Help                                      | =/=, =Ctrl+F=                          | Search help                                                                                                                                  |
-| Process search                            | =F1=, =Alt+c=, =Alt+C=                 | Toggle case sensitivity                                                                                                                      |
-| Process search                            | =F2=, =Alt+w=, =Alt+W=                 | Toggle full-field matching                                                                                                                   |
-| Process search                            | =F3=, =Alt+r=, =Alt+R=                 | Toggle regular-expression matching                                                                                                           |
-| Process or help search                    | =Ctrl+A=, =Ctrl+E=                     | Move the query cursor to the start or end                                                                                                    |
-| Process search                            | =Ctrl+U=                               | Clear the query                                                                                                                              |
-| Process search                            | =Ctrl+W=                               | Delete the previous word                                                                                                                     |
-| Process search                            | =Backspace=, =Ctrl+H=                  | Delete the previous character                                                                                                                |
-| Process or help search                    | =Delete=                               | Delete the next character                                                                                                                    |
-| Help search                               | =Ctrl+U=                               | Clear the query                                                                                                                              |
-| Help search                               | =Ctrl+W=                               | Delete the previous word                                                                                                                     |
-| Help search                               | =Backspace=, =Ctrl+H=                  | Delete the previous character                                                                                                                |
-| Search, help search, sort, or kill dialog | =Enter=                                | Submit a search, apply sorting, or confirm the selected kill action                                                                          |
-| Dialog or expanded widget                 | =Escape=                               | Close the dialog or restore an expanded widget                                                                                               |
-| Process table                             | =Tab=                                  | Toggle the process table tab                                                                                                                 |
-| Process table                             | =c=, =m=, =p=, =n=, =C=, =M=           | Sort by CPU, memory, PID when ungrouped or process count when grouped, name, GPU use, or GPU memory (GPU keys when GPU support is available) |
-| Process table                             | =P=, =%=, =z=                          | Toggle command display, memory values or percentages, or Linux kernel-thread visibility                                                      |
-| Memory in basic mode                      | =%=                                    | Toggle memory amounts or percentages                                                                                                         |
-| Process table                             | =s=, =F6=; =I=; =t=, =F5=              | Open sort choices, reverse sort order, or toggle process-tree mode                                                                           |
-| Process sort list                         | =I=; =F6=                              | Reverse sort order; close the list                                                                                                           |
-| Process table                             | =Delete=, =dd=, =F9=                   | Open the process kill dialog; =dd= is a key sequence                                                                                         |
-| Kill dialog                               | =0= through =9=                        | Select the signal with that number, or cancel with =0=                                                                                       |
-| Kill dialog without signal choices        | =Left=, =h=; =Right=, =l=              | Choose Yes or No                                                                                                                             |
-| Battery                                   | =Left=, =Alt+h=; =Right=, =Alt+l=      | Show the previous or next battery when there is more than one; clicking a battery name also shows it                                         |
-| Process tree                              | =Space=, =+=, =-=                      | Toggle the selected branch                                                                                                                   |
-| Disk table                                | =d=, =m=, =u=, =n=, =t=, =p=, =r=, =w= | Sort by Disk, Mount, Used, Free, Total, Used%, read rate, or write rate, respectively                                                        |
-| Temperature table                         | =s=, =t=                               | Sort by name or value                                                                                                                        |
-| Graphs                                    | =+=, =-=, ~=~                          | Zoom in, zoom out, or reset zoom                                                                                                             |
-| Help                                      | =1= through =9=                        | Jump to a numbered section when present                                                                                                      |
+| Context                                   | Keys                                   | Action                                                                                                                      |
+|-------------------------------------------+----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------|
+| Normal, sort list, help, or kill dialog   | =q=, =Q=, =Shift+Q=                    | Quit                                                                                                                        |
+| Any screen                                | =Ctrl+C=                               | Quit, including while search is open                                                                                        |
+| Normal screen or sort list                | =?=                                    | Open help                                                                                                                   |
+| Normal screen or sort list                | =f=                                    | Freeze or resume collection                                                                                                 |
+| Any screen                                | =Ctrl+R=                               | Reset collected data                                                                                                        |
+| Normal screen or sort list                | =e=                                    | Expand or restore the selected widget                                                                                       |
+| Normal screen                             | =v=                                    | Cycle the selected widget's view where available                                                                            |
+| Normal screen or sort list                | =Ctrl+Left=, =Shift+Left=, =H=, =A=    | Select the widget to the left                                                                                               |
+| Normal screen or sort list                | =Ctrl+Right=, =Shift+Right=, =L=, =D=  | Select the widget to the right                                                                                              |
+| Normal screen or sort list                | =Ctrl+Up=, =Shift+Up=, =K=, =W=        | Select the widget above                                                                                                     |
+| Normal screen or sort list                | =Ctrl+Down=, =Shift+Down=, =J=, =S=    | Select the widget below                                                                                                     |
+| Tables, help, sort list, and kill dialog  | =Up=, =k=; =Down=, =j=                 | Move one row                                                                                                                |
+| Tables, help, sort list, and kill dialog  | =Home=, =gg=; =End=, =G=               | Move to the first or last row                                                                                               |
+| Tables, help, sort list, and kill dialog  | =PageUp=, =PageDown=                   | Move one page                                                                                                               |
+| Tables, help, sort list; search unfocused | =Ctrl+U=, =Ctrl+D=                     | Move half a page up or down                                                                                                 |
+| Process or help search field              | =Left=, =Alt+h=                        | Move the query cursor one character left                                                                                    |
+| Process or help search field              | =Right=, =Alt+l=                       | Move the query cursor one character right                                                                                   |
+| Process table or sort list                | =/=, =Ctrl+F=                          | Open process search                                                                                                         |
+| Help                                      | =/=, =Ctrl+F=                          | Search help                                                                                                                 |
+| Process search                            | =F1=, =Alt+c=, =Alt+C=                 | Toggle case sensitivity                                                                                                     |
+| Process search                            | =F2=, =Alt+w=, =Alt+W=                 | Toggle full-field matching                                                                                                  |
+| Process search                            | =F3=, =Alt+r=, =Alt+R=                 | Toggle regular-expression matching                                                                                          |
+| Process or help search                    | =Ctrl+A=, =Ctrl+E=                     | Move the query cursor to the start or end                                                                                   |
+| Process search                            | =Ctrl+U=                               | Clear the query                                                                                                             |
+| Process search                            | =Ctrl+W=                               | Delete the previous word                                                                                                    |
+| Process search                            | =Backspace=, =Ctrl+H=                  | Delete the previous character                                                                                               |
+| Process or help search                    | =Delete=                               | Delete the next character                                                                                                   |
+| Help search                               | =Ctrl+U=                               | Clear the query                                                                                                             |
+| Help search                               | =Ctrl+W=                               | Delete the previous word                                                                                                    |
+| Help search                               | =Backspace=, =Ctrl+H=                  | Delete the previous character                                                                                               |
+| Search, help search, sort, or kill dialog | =Enter=                                | Submit a search, apply sorting, or confirm the selected kill action                                                         |
+| Dialog or expanded widget                 | =Escape=                               | Close the dialog or restore an expanded widget                                                                              |
+| Process table                             | =Tab=                                  | Toggle the process table tab                                                                                                |
+| Process table                             | =c=, =m=, =p=, =n=                     | Sort by CPU, memory, PID when ungrouped or process count when grouped, or name                                              |
+| Process table                             | =P=, =%=, =z=                          | Toggle command display, memory values or percentages, or Linux kernel-thread visibility                                     |
+| Memory in basic mode                      | =%=                                    | Toggle memory amounts or percentages                                                                                        |
+| Process table                             | =s=, =F6=; =I=; =t=, =F5=              | Open sort choices, reverse sort order, or toggle process-tree mode                                                          |
+| Process sort list                         | =I=; =F6=                              | Reverse sort order; close the list                                                                                          |
+| Process table                             | =Delete=, =dd=, =F9=                   | Open the process kill dialog; =dd= is a key sequence                                                                        |
+| Kill dialog                               | =0= through =9=                        | Select the signal with that number, or Cancel with =0=; a second digit typed within one second completes a two-digit number |
+| Kill dialog without signal choices        | =Left=, =h=; =Right=, =l=              | Choose Yes or No                                                                                                            |
+| Battery                                   | =Left=, =Alt+h=; =Right=, =Alt+l=      | Show the previous or next battery when there is more than one; clicking a battery name also shows it                        |
+| Process tree                              | =Space=, =+=, =-=                      | Toggle the selected branch                                                                                                  |
+| Process tree                              | =Left=, =Alt+h=; =Right=, =Alt+l=      | Collapse or expand the selected branch                                                                                      |
+| Disk table                                | =d=, =m=, =u=, =n=, =t=, =p=, =r=, =w= | Sort by Disk, Mount, Used, Free, Total, Used%, read rate, or write rate, respectively                                       |
+| Temperature table                         | =s=, =t=                               | Sort by name or value                                                                                                       |
+| Graphs                                    | =+=, =-=, ~=~                          | Zoom in, zoom out, or reset zoom                                                                                            |
+| Help                                      | =1= through =9=                        | Jump to a numbered section when present                                                                                     |
 
 =Ctrl= and =Shift= with an arrow key also move the focus out of the process search field; letters are typed into the query. The process search field and the sort list count as widgets below and to the left of the process table while they are open. =Ctrl+R= also resumes frozen collection, clears the process search query, and closes help and the kill dialog.
 
@@ -64,7 +65,7 @@ When you select widgets to the left or right, the CPU graph and the CPU list are
 The sort keys for the process, disk, and temperature tables, like a click on a column header, reverse the order when that column is already the sort column. ntop does not save the sort order.
 
 * Mouse controls
-Click a widget to focus it. In the process, disk, and temperature tables and the CPU list, clicking a row also selects it. In the process, disk, and temperature tables, clicking a column header sorts by that column. In the process sort list, click a choice to select it, then press =Enter= to apply it. Clicking another widget leaves the process search field and the sort list open; click the field or the list to use it again. In the kill dialog, click a choice to select it, then press =Enter= to confirm.
+Click a widget to focus it. In the process, disk, and temperature tables and the CPU list, clicking a row also selects it. In the process tree, clicking the selected row again collapses or expands its branch. In the process, disk, and temperature tables, clicking a column header sorts by that column. In the process sort list, click a choice to select it, then press =Enter= to apply it. Clicking another widget leaves the process search field and the sort list open; click the field or the list to use it again. In the kill dialog, click a choice to select it, then press =Enter= to confirm.
 
 The wheel acts on the focused widget, wherever the pointer is. On the CPU, memory, network, and GPU graphs, scroll up or down to zoom in or out. In tables and the CPU list, the wheel moves the selected row; in help, it scrolls; in the sort list and the kill dialog, it moves through the choices. Right and middle clicks, pointer movement, dragging, and release events have no action. =--disable-click= ignores clicks and the wheel; =--disable-keys= disables keyboard controls.
 
@@ -82,24 +83,26 @@ state=running OR user=alice
 time < 2m
 #+end_src
 
+On Linux, process states are single letters, so use =state=R= instead of =state=running=.
+
 Text fields accept ~=~ or ~!=~ followed by a value. Text matches are substrings by default; ~!=~ negates the match. Numeric fields require a comparison operator: ~=~, ~!=~, =<=, =>=, ~<=~, or ~>=~. Byte fields accept decimal or binary units such as =MB= or =MiB=. The =time= field accepts durations such as =2m=, =90s=, or =1h30m=. Units are case-sensitive: =m= is minutes and =M= is months.
 
-| Search field                   | Names                                                 |
-|--------------------------------+-------------------------------------------------------|
-| Process ID                     | =pid=                                                 |
-| CPU percentage                 | =cpu=, =cpu%=                                         |
-| Memory bytes                   | =memb=                                                |
-| Memory percentage              | =mem=, =mem%=                                         |
-| Read and write rates           | =read=, =r/s=, =rps=; =write=, =w/s=, =wps=           |
-| Total read and write           | =tread=, =t.read=; =twrite=, =t.write=                |
-| Text fields                    | =state=, =user=                                       |
-| Time, nice value, and priority | =time=, =nice=, =priority=                            |
-| GPU use and memory             | =gpu%=, =gmem=, =gmem%= when GPU support is available |
+| Search field                   | Names                                                                                             |
+|--------------------------------+---------------------------------------------------------------------------------------------------|
+| Process ID                     | =pid=                                                                                             |
+| CPU percentage                 | =cpu=, =cpu%=                                                                                     |
+| Memory bytes                   | =memb=                                                                                            |
+| Memory percentage              | =mem=, =mem%=                                                                                     |
+| Read and write rates           | =read=, =r/s=, =rps=; =write=, =w/s=, =wps=                                                       |
+| Total read and write           | =tread=, =t.read=; =twrite=, =t.write=                                                            |
+| Text fields                    | =state=, =user=                                                                                   |
+| Time, nice value, and priority | =time=, =nice=, =priority=                                                                        |
+| GPU use and memory             | =gpu%=, =gmem=, =gmem%= (accepted, but match no process because ntop has no per-process GPU data) |
 
 Search is case-insensitive by default. =F1= toggles case sensitivity, =F2= toggles full-field matching, and =F3= toggles regular-expression matching. The corresponding startup flags are =--case-sensitive=, =--whole-word=, and =--regex=. =--whole-word= requires an expression to match the entire field value; it does not match a word boundary inside a longer value.
 
 * Basic mode
-Run =ntop --basic= or =ntop -b= to use basic mode. It shows CPU, memory, network, and one table: processes, disks, temperatures, or, with =--battery=, the battery. From a table, the keys that select the widget to the left or right switch the table, and the key that selects the widget above moves to the memory section. The CPU section is above memory, and the network section is to its right. Clicking a table name next to an arrow also switches the table. In the memory section, =%= switches between amounts and percentages. In basic mode, the memory widget does not show GPU values, and =--expanded= has no effect. Network rates, such as =6.2M/s=, are in bits per second, or in bytes per second with =--network-use-bytes=.
+Run =ntop --basic= or =ntop -b= to use basic mode. It shows CPU, memory, network, and one table: processes, disks, temperatures, or, with =--battery=, the battery. From a table, the keys that select the widget to the left or right switch the table, and the key that selects the widget above moves to the memory section. The CPU section is above memory, and the network section is to its right. Clicking a table name next to an arrow also switches the table. In the memory section, =%= switches between amounts and percentages. In basic mode, the memory widget does not show GPU values, and =--expanded= has no effect. Network rates are in bits per second, or in bytes per second with =--network-use-bytes=. The screen does not show whether a rate is in bits or bytes: both end in =/s=, as in =6.2M/s=.
 
 * Graph history
 On the CPU, memory, network, or GPU graph, or in the CPU list, press =[= to move back one visible time window and =]= to move forward one window. These keys are ntop additions. Press =G= on one of these graphs to return to current data; in tables, including the CPU list, and in help, =G= moves to the last row.
