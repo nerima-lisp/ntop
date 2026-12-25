@@ -118,10 +118,10 @@
                          "▲"))
         header)))
 
-(defun table-click-area (x y width value action)
-  (when (plusp width)
+(defun table-click-area (x y width value action &optional (height 1))
+  (when (and (plusp width) (plusp height))
     (make-clickable-area :rectangle
-                         (make-rectangle :x x :y y :width width :height 1)
+                         (make-rectangle :x x :y y :width width :height height)
                          :action
                          action
                          :value
@@ -225,7 +225,19 @@
                                          (rectangle-width body)
                                          row-index
                                          :select-row)
-                       areas))))
+                       areas)))
+      (let* ((drawn-height (- end-index start-index))
+             (blank-area
+               (and rows
+                    (table-config-selectable-p config)
+                    (table-click-area (rectangle-x body)
+                                      (+ (rectangle-y body) drawn-height)
+                                      (rectangle-width body)
+                                      (1- (length rows))
+                                      :select-last-row
+                                      (- (rectangle-height body) drawn-height)))))
+        (when blank-area
+          (push blank-area areas))))
     areas))
 
 (defun draw-table (target rectangle state config rows)

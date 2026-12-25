@@ -116,10 +116,11 @@
       (%table-session-click session widget :select-row 1)
       (cl-weave:expect (%table-session-index session widget) :to-equal 1)))
   (cl-weave:it-each
-      ((:disks) (:process))
-      "focuses ~A and keeps its row when the space below the rows is clicked"
-      (widget)
-    (let ((session (%open-table-session widget :count 3)))
+      ((:disks nil) (:temperature nil) (:process nil)
+       (:disks t) (:temperature t) (:process t))
+      "focuses ~A and selects its last row when the space below is clicked, basic ~A"
+      (widget basic-p)
+    (let ((session (%open-table-session widget :count 3 :basic-p basic-p)))
       (%table-session-press session "j")
       (%table-session-focus session :memory)
       (let* ((rows (mapcar #'ntop.ui:clickable-area-rectangle
@@ -135,7 +136,36 @@
                               (1+ (ntop.ui:rectangle-x (first rows))) y))
       (cl-weave:expect (%table-session-focus-id session)
                        :to-equal (list widget widget))
-      (cl-weave:expect (%table-session-index session widget) :to-equal 1)))
+      (cl-weave:expect (%table-session-index session widget) :to-equal 2)))
+  (cl-weave:it-each
+      ((:disks :disks 2) (:temperature :temperature 2) (:cpu-legend :cpu 4)
+       (:process :process 2))
+      "selects the last row of ~A anywhere below its rows"
+      (widget selected-widget last-index)
+    (dolist (side '(:left-border :middle :last-line))
+      (let* ((session (%open-table-session :memory :count 3))
+             (area (ntop.ui:clickable-area-rectangle
+                    (first (%table-session-areas-in
+                            session widget :select-last-row))))
+             (left (ntop.ui:rectangle-x area))
+             (top (ntop.ui:rectangle-y area)))
+        (%table-session-mouse
+         session "left-button-down"
+         (if (and (eq side :left-border) (not (eq widget :cpu-legend)))
+             (1- left)
+             left)
+         (if (eq side :last-line)
+             (+ top (ntop.ui:rectangle-height area) -1)
+             top))
+        (cl-weave:expect (%table-session-focus-id session)
+                         :to-equal (list selected-widget widget))
+        (cl-weave:expect (%table-session-index session widget)
+                         :to-equal last-index))))
+  (cl-weave:it "selects nothing below the header of an empty table"
+    (let ((session (%open-table-session :process :count 0)))
+      (cl-weave:expect
+       (%table-session-areas-in session :process :select-last-row)
+       :to-equal nil)))
   (cl-weave:it-each
       ((:disks) (:temperature) (:process))
       "selects the clicked row of ~A in basic mode"
