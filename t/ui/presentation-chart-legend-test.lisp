@@ -212,13 +212,13 @@
                                  :to-equal
                                  3)
                                 (cl-weave:expect
-                                 (ntop.ui:chart-clip-text "A東B" 3)
+                                 (ntop.ui:truncate-table-text "A東B" 3)
                                  :to-equal
                                  "A東"))
                    (cl-weave:it "rejects negative text widths"
                                 (cl-weave:expect
                                  (%chart-test-signals-error-p
                                   (lambda ()
-                                    (ntop.ui:chart-clip-text "x" -1)))
+                                    (ntop.ui:truncate-table-text "x" -1)))
                                  :to-be
                                  t)))

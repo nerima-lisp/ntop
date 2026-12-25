@@ -164,28 +164,6 @@
                              (- bottom height))))
         (make-rectangle :x legend-x :y legend-y :width width :height height)))))
 
-(defun chart-text-width (text)
-  (loop for character across text
-        sum (cl-tty-kit:char-width character)))
-
-(defun chart-clip-text (text width)
-  (check-type width (integer 0 *))
-  (with-output-to-string (output)
-    (loop with used = 0
-          for character across text
-          for character-width = (cl-tty-kit:char-width character)
-          while (<= (+ used character-width) width)
-          do (write-char character output)
-             (incf used character-width))))
-
-(defun chart-truncate-text (text width)
-  (check-type width (integer 0 *))
-  (if (<= (chart-text-width text) width)
-      text
-      (concatenate 'string
-                   (chart-clip-text text (max 0 (1- width)))
-                   (if (plusp width) "…" ""))))
-
 (defun chart-series-maximum-value (series)
   (loop for item in series
         append (coerce (ntop.ui:chart-series-samples item) 'list) into samples

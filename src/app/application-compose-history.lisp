@@ -31,6 +31,7 @@
   screen
   terminal-renderer
   terminal-flags
+  cluster-generation
   screen-columns
   screen-rows
   clickable-areas

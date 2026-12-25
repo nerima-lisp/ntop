@@ -11,8 +11,7 @@
 (defun %process-search-cluster-width (query start end)
   (if (= 1 (- end start))
       (cl-tty-kit:char-width (char query start))
-      (ntop.ui:chart-text-width
-       (ntop.ui:grapheme-cell-text (subseq query start end)))))
+      (ntop.ui:chart-text-width (subseq query start end))))
 
 (defun %process-search-columns (query)
   "Return the index and the column of each cluster of QUERY and of its end.
@@ -101,24 +100,24 @@ leaves it, or when it moves to the left onto the first cluster."
          (available-width (max 0 (- width 2 (length prefix)))))
     (when
       (plusp (length prefix))
-      (cl-tty-kit:screen-write-string target
-                                      x
-                                      y
-                                      prefix
-                                      :style
-                                      (ntop.ui:presentation-theme-style
-                                        theme
-                                        (if (process-search-field-state-focused-p
-                                             state) :table-header
-                                          :text))))
+      (ntop.ui:write-text target
+                          x
+                          y
+                          prefix
+                          :style
+                          (ntop.ui:presentation-theme-style
+                            theme
+                            (if (process-search-field-state-focused-p
+                                 state) :table-header
+                              :text))))
     (multiple-value-bind
       (start end used)
       (%process-search-view state query available-width)
       (loop for (index next) on (cl-tty-kit:grapheme-boundaries
                                  query :start start :end end)
             while next
-            for text = (ntop.ui:grapheme-cell-text (subseq query index next))
-            do (cl-tty-kit:screen-write-string
+            for text = (subseq query index next)
+            do (ntop.ui:write-text
                 target query-x y text
                 :style (%process-search-query-style state theme index))
                (incf query-x (ntop.ui:chart-text-width text)))
@@ -126,14 +125,14 @@ leaves it, or when it moves to the left onto the first cluster."
         (and (process-search-field-state-focused-p state)
              (= cursor (length query))
              (< used available-width))
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        " "
-                                        :style
-                                        (ntop.ui:presentation-theme-style
-                                          theme
-                                          :selected-text))))))
+        (ntop.ui:write-text target
+                            query-x
+                            y
+                            " "
+                            :style
+                            (ntop.ui:presentation-theme-style
+                              theme
+                              :selected-text))))))
 
 (defun %process-search-write-options (target x y width state theme)
   (loop
@@ -171,21 +170,21 @@ leaves it, or when it moves to the left onto the first cluster."
     do
     (when
       (plusp visible-width)
-      (cl-tty-kit:screen-write-string target draw-x y visible :style style)
+      (ntop.ui:write-text target draw-x y visible :style style)
       (incf draw-x visible-width)
       (decf remaining-width visible-width))
     when
     (and (< index (1- (length *process-search-option-labels*)))
          (>= remaining-width 2))
     do
-    (cl-tty-kit:screen-write-string target
-                                    draw-x
-                                    y
-                                    "  "
-                                    :style
-                                    (ntop.ui:presentation-theme-style
-                                      theme
-                                      :text))
+    (ntop.ui:write-text target
+                        draw-x
+                        y
+                        "  "
+                        :style
+                        (ntop.ui:presentation-theme-style
+                          theme
+                          :text))
     (incf draw-x 2)
     (decf remaining-width 2)))
 
@@ -201,14 +200,14 @@ leaves it, or when it moves to the left onto the first cluster."
           (and message (ntop.ui:truncate-table-text message width))))
     (when
       (and visible (plusp (ntop.ui:measure-table-text visible)))
-      (cl-tty-kit:screen-write-string target
-                                      x
-                                      y
-                                      visible
-                                      :style
-                                      (ntop.ui:presentation-theme-style
-                                        theme
-                                        :invalid-query)))))
+      (ntop.ui:write-text target
+                          x
+                          y
+                          visible
+                          :style
+                          (ntop.ui:presentation-theme-style
+                            theme
+                            :invalid-query)))))
 
 (defun %draw-process-search-box (target rectangle style)
   (let ((x (ntop.ui:rectangle-x rectangle))
@@ -219,9 +218,9 @@ leaves it, or when it moves to the left onto the first cluster."
                                 :border :single
                                 :style style)
     (when (>= width 16)
-      (cl-tty-kit:screen-write-string target (+ x (- width 15)) y
-                                      " Esc to close "
-                                      :style style))))
+      (ntop.ui:write-text target (+ x (- width 15)) y
+                          " Esc to close "
+                          :style style))))
 
 (defun %draw-process-search-field (target rectangle state config)
   (let* ((theme (ntop.shared.application:application-config-theme config))
@@ -247,8 +246,8 @@ leaves it, or when it moves to the left onto the first cluster."
           (when focused-p
             (dolist (edge (list x (+ x width -1)))
               (dotimes (row height)
-                (cl-tty-kit:screen-write-string target edge (+ y row) "│"
-                                                :style border-style))))
+                (ntop.ui:write-text target edge (+ y row) "│"
+                                    :style border-style))))
           (%draw-process-search-box target rectangle border-style))
       (loop for write in (list
                           (lambda (row)

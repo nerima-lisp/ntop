@@ -220,7 +220,7 @@
 
 (defun %help-write (target x y text style)
   (when (plusp (length text))
-    (cl-tty-kit:screen-write-string target x y text :style style)))
+    (ntop.ui:write-text target x y text :style style)))
 
 (defun %help-write-line (target x y width text style query selected-style)
   (when (plusp width)
@@ -262,11 +262,10 @@
          (clipped-p nil))
     (flet ((put (text style)
              (loop for grapheme in (cl-tty-kit:string-graphemes text)
-                   for cells = (ntop.ui:grapheme-cell-text grapheme)
-                   for next = (+ column (ntop.ui:chart-text-width cells))
+                   for next = (+ column (ntop.ui:chart-text-width grapheme))
                    do (setf clipped-p (or clipped-p (> next limit)))
                    until clipped-p
-                   do (%help-write target column y cells style)
+                   do (%help-write target column y grapheme style)
                       (setf column next))))
       (put "Search: " title-style)
       (put (subseq query 0 cursor) text-style)

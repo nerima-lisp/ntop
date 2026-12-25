@@ -113,13 +113,13 @@
   (let* ((width (ntop.ui:rectangle-width rectangle))
          (visible (subseq " Disk I/O " 0 (min width (length " Disk I/O ")))))
     (when (and (plusp width) (plusp (length visible)))
-      (cl-tty-kit:screen-write-string target
-                                      (ntop.ui:rectangle-x rectangle)
-                                      (ntop.ui:rectangle-y rectangle)
-                                      visible
-                                      :style
-                                      (ntop.ui:presentation-theme-style theme
-                                                                        :widget-title)))))
+      (ntop.ui:write-text target
+                          (ntop.ui:rectangle-x rectangle)
+                          (ntop.ui:rectangle-y rectangle)
+                          visible
+                          :style
+                          (ntop.ui:presentation-theme-style theme
+                                                            :widget-title)))))
 
 (ntop.ui:define-widget :disk-io-graph
                        (target rectangle state config series)
