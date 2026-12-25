@@ -138,7 +138,7 @@
                                   :y (+ y header-height (- end start))
                                   :width width
                                   :height (- body-height (- end start)))
-                                 :action :last-sort-choice
+                                 :action :sort-choice-below
                                  :value (car (first (last choice-list))))
                                 areas))))
                          (nreverse areas)))

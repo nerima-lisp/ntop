@@ -349,6 +349,28 @@ is not an input, so a movement walks the rows the user sees."
                 when bytes
                   sum bytes)))
     (and (plusp total) total)))
+(defun %screen-basic-sort-border-areas (menu-rectangle menu-areas config)
+  "Return the area of the border below the basic sort list, where btm selects a choice."
+  (let ((choices
+          (mapcar #'car
+                  (ntop.process.presentation:process-table-sort-options config)))
+        (first-shown
+          (find :sort-choice menu-areas :key #'ntop.ui:clickable-area-action))
+        (height (ntop.ui:rectangle-height menu-rectangle)))
+    (when first-shown
+      (let ((start (position (ntop.ui:clickable-area-value first-shown) choices
+                             :test #'eq)))
+        (list
+         (ntop.ui:make-clickable-area
+          :rectangle
+          (ntop.ui:make-rectangle
+           :x (ntop.ui:rectangle-x menu-rectangle)
+           :y (+ (ntop.ui:rectangle-y menu-rectangle) height)
+           :width (ntop.ui:rectangle-width menu-rectangle)
+           :height 1)
+          :action :sort-choice-below
+          :value (nth (min (+ start height) (1- (length choices))) choices)))))))
+
 (defun %screen-draw-process-sort-panel (target state config snapshot rectangle)
   (multiple-value-bind (table-rectangle menu-rectangle table-pane menu-pane)
       (%screen-process-sort-layout rectangle config)
@@ -361,19 +383,25 @@ is not an input, so a movement walks the rows the user sees."
                  :process-sort))
          (screen-process-sort-state config state))
       (declare (ignore table-state))
-      (let ((stored-state
-              (gethash :process-sort
-                       (ntop.app.domain:app-state-widget-v-states state))))
+      (let* ((stored-state
+               (gethash :process-sort
+                        (ntop.app.domain:app-state-widget-v-states state)))
+             (menu-areas
+               (ntop.ui:draw-widget
+                :process-sort-menu target menu-rectangle
+                (if (typep stored-state 'ntop.ui:table-state)
+                    stored-state
+                    (ntop.process.presentation:make-process-sort-menu-state
+                     process-config))
+                process-config nil)))
         (cons
          (ntop.ui:make-clickable-area
           :rectangle menu-pane :action :process-panel :value :process-sort)
-         (ntop.ui:draw-widget
-          :process-sort-menu target menu-rectangle
-          (if (typep stored-state 'ntop.ui:table-state)
-              stored-state
-              (ntop.process.presentation:make-process-sort-menu-state
-               process-config))
-          process-config nil))))))
+         (if (ntop.shared.application:application-config-basic-p config)
+             (append menu-areas
+                     (%screen-basic-sort-border-areas
+                      menu-rectangle menu-areas process-config))
+             menu-areas))))))
 
 (defun %screen-draw-process-search-panel (target state config rectangle)
   (cons
