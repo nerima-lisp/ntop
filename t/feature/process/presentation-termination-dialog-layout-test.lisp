@@ -143,4 +143,18 @@
       (code)
     (cl-weave:expect
      (%dialog-message-lines (format nil "x~Ay 93103" (code-char code)) 98)
-     :to-equal '("Kill process 'xy 93103' with PID 2886? Press ENTER to confirm."))))
+     :to-equal '("Kill process 'xy 93103' with PID 2886? Press ENTER to confirm.")))
+  (cl-weave:it "shows the letter of a name whose first letter carries marks past the line"
+    (let ((name (format nil "a~ArvF"
+                        (make-string 80 :initial-element (code-char #x93E)))))
+      (cl-weave:expect
+       (%dialog-message-lines name 78)
+       :to-equal '("Kill process 'a…' with PID 2886? Press ENTER to confirm."))
+      (cl-weave:expect
+       (ntop.process.presentation::%dialog-wrapped-lines
+        (format nil "Failed to kill process ~A (2886):" name) 78)
+       :to-equal '("Failed to kill process arvF (2886):"))))
+  (cl-weave:it "leaves out only the letters that are wider than the line"
+    (cl-weave:expect
+     (ntop.process.presentation::%dialog-wrapped-lines "a界b" 1)
+     :to-equal '("a" "b"))))

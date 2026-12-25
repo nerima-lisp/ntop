@@ -112,6 +112,24 @@
                                       (code-char (1+ (char-code character))))
                collect (funcall (symbol-function reader) candidate))
          :to-equal expected))))
+  (cl-weave:it-each (((#x61 #x93E #x93E #x93E #x62) 3 "…" "a…")
+                     ((#x200B #x61 #x93E #x93E #x93E #x62) 3 nil "a…")
+                     ((#x61 #x93E #x93E #x93E #x62) 1 "…" "…")
+                     ((#x3055 #x309A #x61) 2 "…" "…")
+                     ((#x62 #x61 #x93E #x93E #x93E) 3 "b…" "b…"))
+      "shows the base of a first cluster of ~S that does not fit width ~D on request"
+      (codes width whole base)
+    (let ((text (map 'string #'code-char codes)))
+      (cl-weave:expect (ntop.ui:chart-truncate-text text width)
+                       :to-equal (or whole (format nil "~C…" (char text 0))))
+      (cl-weave:expect (ntop.ui:chart-truncate-text text width :base-p t)
+                       :to-equal base)))
+  (cl-weave:it "continues after the whole cluster when only its base is shown"
+    (cl-weave:expect
+     (multiple-value-list
+      (ntop.ui:truncate-table-text
+       (map 'string #'code-char '(#x61 #x93E #x93E #x93E #x62)) 2 :base-p t))
+     :to-equal '("a" 4)))
   (cl-weave:it "takes a shortcut only for characters that stand alone"
     (cl-weave:expect
      (loop for code from 0 to #xFFFF
