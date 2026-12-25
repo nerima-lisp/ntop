@@ -23,7 +23,7 @@
                         (lambda (reference)
                          (declare (ignore reference))
                          (incf release-count))))
-                      (cl-weave:expect (ntop.platform.darwin::%darwin-iokit-device-name 17)
+                      (cl-weave:expect (ntop.platform.darwin:darwin-iokit-device-name 17)
                                        :to-equal
                                        "disk9"))
                      (cl-weave:expect release-count :to-be 2)))
@@ -52,7 +52,7 @@
                          nil)))
                       (cl-weave:expect
                        (lambda ()
-                        (ntop.platform.darwin::%darwin-iokit-device-name 17))
+                        (ntop.platform.darwin:darwin-iokit-device-name 17))
                        :to-throw
                        'error))))
                    (cl-weave:it-run-if (member :darwin *features*)
@@ -68,7 +68,7 @@
                                                         statistics) 5678)
                                          (cl-weave:with-mocked-functions
                                           (((symbol-function
-                                             'ntop.platform.darwin::%darwin-iokit-device-name)
+                                             'ntop.platform.darwin:darwin-iokit-device-name)
                                             (lambda (service)
                                               (declare (ignore service))
                                               "disk9"))
@@ -125,7 +125,7 @@
                                                           dictionary) 2))))))
                                            (cl-weave:with-mocked-functions
                                             (((symbol-function
-                                               'ntop.platform.darwin::%darwin-iokit-device-name)
+                                               'ntop.platform.darwin:darwin-iokit-device-name)
                                               (lambda (service)
                                                 (declare (ignore service))
                                                 "disk9"))

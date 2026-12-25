@@ -19,7 +19,7 @@
    ;; F5, infrastructure-fs.lisp: filesystem and block-storage bindings.
    #:decode-darwin-statfs-buffer #:decode-darwin-volume-space-used
    #:read-darwin-file-system-stats #:read-darwin-volume-space-used
-   #:read-darwin-block-storage-stats
+   #:read-darwin-block-storage-stats #:darwin-iokit-device-name #:iokit-parent-property
    ;; F6, infrastructure-iohid.lisp: IOHID bindings.
    #:load-darwin-iohid-api
    ;; F7, infrastructure-power.lisp: power bindings.
