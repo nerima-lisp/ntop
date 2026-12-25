@@ -17,6 +17,64 @@
           copy)
         config)))
 
+(defun %screen-disk-inputs (series-by-widget snapshot state config selected-p)
+  (multiple-value-bind (sort-column sort-order)
+      (ntop.app.application:table-sort
+       (ntop.app.domain:app-state-widget-v-states state) :disk)
+    (values (%screen-state-for-widget state :disk-table)
+            (ntop.disk.presentation:make-disk-table-config
+             :sort-column sort-column
+             :sort-order sort-order
+             :title (unless (ntop.shared.application:application-config-basic-p config)
+                      " Disks ")
+             :show-header-p t
+             :empty-message "No data"
+             :focused-p selected-p
+             :show-scroll-position-p
+             (ntop.shared.application:application-config-show-table-scroll-position-p
+              config))
+            (screen-disk-rows (%screen-series series-by-widget :disks) snapshot))))
+
+(defun %screen-temperature-inputs (snapshot state config selected-p)
+  (multiple-value-bind (sort-column sort-order)
+      (ntop.app.application:table-sort
+       (ntop.app.domain:app-state-widget-v-states state) :temperature)
+    (values (%screen-state-for-widget state :temperature-table)
+            (ntop.temperature.presentation:make-temperature-table-config
+             :sort-column sort-column
+             :sort-order sort-order
+             :temperature-unit
+             (ntop.shared.application:application-config-temperature-unit config)
+             :title (unless (ntop.shared.application:application-config-basic-p config)
+                      " Temperatures ")
+             :show-header-p t
+             :empty-message "No data"
+             :show-scroll-position-p
+             (ntop.shared.application:application-config-show-table-scroll-position-p
+              config)
+             :focused-p selected-p)
+            (and snapshot
+                 (ntop.app.domain:collection-snapshot-temperature-sample snapshot)))))
+
+(defun %screen-process-inputs (series-by-widget snapshot state config
+                               current-time-unix-seconds selected-p)
+  (let* ((sort-state (screen-process-sort-state config state))
+         (rows
+           (%screen-draw-process-rows snapshot
+                                      state
+                                      config
+                                      sort-state
+                                      (%screen-series series-by-widget :process)
+                                      current-time-unix-seconds)))
+    (multiple-value-bind (table-state table-config)
+        (screen-process-widget-config
+         snapshot state config
+         (or (ntop.shared.application:application-config-expanded-p config)
+             (and selected-p
+                  (null (ntop.app.application:focused-process-panel state))))
+         sort-state)
+      (values table-state table-config rows))))
+
 (defun %screen-widget-inputs (widget series-by-widget
                                      snapshot
                                      state
@@ -56,48 +114,11 @@
              (%screen-network-series (%screen-series series-by-widget :network)
                                      snapshot)))
     (:disk
-     (let ((basic-p
-             (ntop.shared.application:application-config-basic-p config)))
-       (multiple-value-bind (sort-column sort-order)
-           (ntop.app.application:table-sort
-            (ntop.app.domain:app-state-widget-v-states state) :disk)
-         (values (%screen-state-for-widget state :disk-table)
-                 (ntop.disk.presentation:make-disk-table-config
-                  :sort-column sort-column
-                  :sort-order sort-order
-                  :title (unless basic-p " Disks ")
-                  :show-header-p t
-                  :empty-message "No data"
-                  :focused-p selected-p
-                  :show-scroll-position-p
-                  (ntop.shared.application:application-config-show-table-scroll-position-p
-                   config))
-                 (screen-disk-rows (%screen-series series-by-widget :disks)
-                                    snapshot)))))
+     (%screen-disk-inputs series-by-widget snapshot state config selected-p))
     (:disk-io-graph
      (values nil config (%screen-series series-by-widget :disk-io-graph)))
     (:temperature
-     (let ((basic-p
-             (ntop.shared.application:application-config-basic-p config)))
-       (multiple-value-bind (sort-column sort-order)
-           (ntop.app.application:table-sort
-            (ntop.app.domain:app-state-widget-v-states state) :temperature)
-         (values (%screen-state-for-widget state :temperature-table)
-                 (ntop.temperature.presentation:make-temperature-table-config
-                  :sort-column sort-column
-                  :sort-order sort-order
-                  :temperature-unit
-                  (ntop.shared.application:application-config-temperature-unit config)
-                  :title (unless basic-p " Temperatures ")
-                  :show-header-p t
-                  :empty-message "No data"
-                  :show-scroll-position-p
-                  (ntop.shared.application:application-config-show-table-scroll-position-p
-                   config)
-                  :focused-p selected-p)
-                 (and snapshot
-                      (ntop.app.domain:collection-snapshot-temperature-sample
-                       snapshot))))))
+     (%screen-temperature-inputs snapshot state config selected-p))
     (:temperature-graph
      (values nil config
              (or (%screen-series series-by-widget :temperature-graph)
@@ -110,22 +131,8 @@
                       (ntop.app.domain:collection-snapshot-battery-sample
                        snapshot)))))
     (:process-table
-     (let* ((sort-state (screen-process-sort-state config state))
-            (rows
-             (%screen-draw-process-rows snapshot
-                                        state
-                                        config
-                                        sort-state
-                                        (%screen-series series-by-widget :process)
-                                        current-time-unix-seconds)))
-       (multiple-value-bind (table-state table-config)
-           (screen-process-widget-config
-            snapshot state config
-            (or (ntop.shared.application:application-config-expanded-p config)
-                (and selected-p
-                     (null (ntop.app.application:focused-process-panel state))))
-            sort-state)
-         (values table-state table-config rows))))))
+     (%screen-process-inputs series-by-widget snapshot state config
+                             current-time-unix-seconds selected-p))))
 
 (defun %screen-old-network-legend-frames (rectangle selected-p)
   (let* ((height (ntop.ui:rectangle-height rectangle))
