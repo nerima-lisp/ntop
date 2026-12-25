@@ -52,7 +52,7 @@
            (screen (cl-tty-kit:make-screen 7 7))
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 7 :height 6))
            (areas
-             (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+             (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
                (ntop.cpu.presentation::%draw-cpu-legend
                 screen rectangle (ntop.ui:make-table-state) sample config "default"))))
       (cl-weave:expect
@@ -76,7 +76,7 @@
            (screen (cl-tty-kit:make-screen 64 16))
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 64 :height 16))
            (areas
-             (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+             (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
                (ntop.cpu.presentation::%draw-cpu-legend
                 screen rectangle (ntop.ui:make-table-state) nil config "default"))))
       (ntop.app.presentation::%screen-draw-frame screen rectangle config nil)
@@ -89,7 +89,7 @@
         (cl-weave:expect (not (null (search "AVG" output))) :to-be t)
         (cl-weave:expect (not (null (search "No data" output))) :to-be t)
         (cl-weave:expect
-         (getf (second (ntop.cpu.presentation::%cpu-legend-rows nil config 7))
+         (getf (second (ntop.cpu.presentation:cpu-legend-rows nil config 7))
                :usage)
          :to-equal
          "No data")
@@ -103,7 +103,7 @@
          (list 0 1)))
       (let ((sample (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0)))
         (cl-weave:expect
-         (getf (second (ntop.cpu.presentation::%cpu-legend-rows sample config 7))
+         (getf (second (ntop.cpu.presentation:cpu-legend-rows sample config 7))
                :usage)
          :to-equal
          "N/A")

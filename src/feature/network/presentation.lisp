@@ -204,7 +204,7 @@
         (format nil
                 "~A Packets: ~Apkt/s Avg: ~A"
                 main
-                (ntop.ui::format-aligned
+                (ntop.ui:format-aligned
                  (if packet-rate
                      (format nil "~D" packet-rate)
                      "N/A")
@@ -222,14 +222,14 @@
     (format nil
             "~A: ~A All: ~A"
             direction
-            (ntop.ui::format-aligned
+            (ntop.ui:format-aligned
              (if rate
                  (ntop.ui:format-network-rate rate prefix-system unit)
                  "N/A")
              10
              :left)
             (if pad-total-p
-                (ntop.ui::format-aligned total-text 8 :left)
+                (ntop.ui:format-aligned total-text 8 :left)
                 total-text))))
 
 (defun %network-average-packet-size-text (quantity config)

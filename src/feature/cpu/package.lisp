@@ -24,4 +24,4 @@
 (define-ntop-package #:ntop.cpu.presentation (:documentation "CPU graphs and gauges.")
   (:export
    ;; F1: feature presentation.
-   ))
+   #:cpu-legend-rows #:*cpu-legend-external-frame-p*))

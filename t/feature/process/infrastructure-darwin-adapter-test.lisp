@@ -24,7 +24,7 @@
         (result :unset)
         (unavailable :unset))
    (cl-weave:with-mocked-functions
-    (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+    (((symbol-function 'ntop.platform.darwin:read-darwin-process-rows)
       (lambda (on-value on-unavailable &key include-threads-p name-cache)
         (declare (ignore on-unavailable))
         (cl-weave:expect
@@ -69,7 +69,7 @@
  (let ((uid (sb-posix:getuid))
        (commands nil))
    (cl-weave:with-mocked-functions
-    (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+    (((symbol-function 'ntop.platform.darwin:read-darwin-process-rows)
       (lambda (on-value on-unavailable &key include-threads-p name-cache)
         (declare (ignore on-unavailable include-threads-p name-cache))
         (funcall on-value
@@ -104,7 +104,7 @@
        (lookups nil)
        (names nil))
    (cl-weave:with-mocked-functions
-    (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+    (((symbol-function 'ntop.platform.darwin:read-darwin-process-rows)
       (lambda (on-value on-unavailable &key include-threads-p name-cache)
         (declare (ignore on-unavailable include-threads-p name-cache))
         (funcall on-value rows)))

@@ -1,7 +1,7 @@
 (define-ntop-package #:ntop.app.domain (:documentation "Application state and parity data.")
   (:export
  ;; WP0-4: application state and actions.
- #:app-state #:make-app-state #:app-state-selected-widget #:app-state-expanded-p
+ #:app-state #:make-app-state #:copy-app-state #:app-state-selected-widget #:app-state-expanded-p
  #:app-state-basic-mode-p #:app-state-paused-p #:app-state-zoom-seconds
  #:app-state-scroll-offset #:app-state-active-dialog #:app-state-widget-v-states
  #:input-context #:make-input-context #:input-context-selected-widget

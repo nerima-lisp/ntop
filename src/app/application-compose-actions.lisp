@@ -25,7 +25,7 @@
     copy))
 
 (defun %copy-application-state (state)
-  (let ((copy (ntop.app.domain::copy-app-state state)))
+  (let ((copy (ntop.app.domain:copy-app-state state)))
     (setf (ntop.app.domain:app-state-widget-v-states copy)
           (%copy-widget-view-states
            (ntop.app.domain:app-state-widget-v-states state)))

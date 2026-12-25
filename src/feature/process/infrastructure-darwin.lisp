@@ -116,7 +116,7 @@
      :ps-fallback-cpu-percent (getf process-ps-values :cpu))))
 
   (defun read-darwin-process-data (collector on-value on-unavailable)
-  (ntop.platform.darwin::read-darwin-process-rows
+  (ntop.platform.darwin:read-darwin-process-rows
    (lambda (rows)
      (multiple-value-bind (cpu-values cpu-failure)
          (%darwin-ps-cpu-values rows)
