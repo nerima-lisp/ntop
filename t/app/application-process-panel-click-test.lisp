@@ -139,14 +139,14 @@
         (cl-weave:expect
          (ntop.app.domain:app-state-active-dialog (%table-session-state session))
          :to-be :process-sort))))
-  (cl-weave:it-each ((nil) (t))
+  (cl-weave:it-each ((nil 2) (t 3))
       "selects the last sort choice when the space below is clicked, basic ~A"
-      (basic-p)
+      (basic-p border-index)
     (flet ((index-after-click (below-top)
              (let* ((session (%open-panel-session '("s") :basic-p basic-p))
                     (area (ntop.ui:clickable-area-rectangle
                            (first (%table-session-areas-in
-                                   session :process :last-sort-choice)))))
+                                   session :process :sort-choice-below)))))
                (%table-session-mouse
                 session "left-button-down"
                 (ntop.ui:rectangle-x area)
@@ -156,7 +156,30 @@
                (%panel-session-list-index session))))
       (cl-weave:expect (index-after-click (constantly 0)) :to-equal 3)
       (cl-weave:expect (index-after-click #'1-) :to-equal 3)
-      (cl-weave:expect (index-after-click #'identity) :to-equal 2)))
+      (cl-weave:expect (index-after-click #'identity) :to-equal border-index)))
+  (cl-weave:it-each
+      ((t 20 2 3) (t 21 3 4) (t 22 4 5) (t 23 5 5) (nil 14 4 0))
+      "clicks the border below a cut sort list, basic ~A, ~A rows"
+      (basic-p rows shown index)
+    (let* ((config (%wp12b-screen-config))
+           (session
+             (progn
+               (setf (ntop.shared.application:application-config-process-columns
+                      config)
+                     '(:pid-or-count :name-or-command :cpu :memory :user :state))
+               (%open-panel-session '("s" "Home") :basic-p basic-p :rows rows
+                                                  :config config)))
+           (pane (%table-session-widget-rectangle session :process)))
+      (cl-weave:expect
+       (length (%table-session-areas-in session :process :sort-choice))
+       :to-equal shown)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal 0)
+      (%table-session-mouse
+       session "left-button-down"
+       (1+ (ntop.ui:rectangle-x pane))
+       (+ (ntop.ui:rectangle-y pane) (ntop.ui:rectangle-height pane) -1))
+      (cl-weave:expect (%panel-session-list-open-p session) :to-be t)
+      (cl-weave:expect (%panel-session-list-index session) :to-equal index)))
   (cl-weave:it-each
       (("/") ("s"))
       "closes the panel opened by ~A with Escape only from Processes"
