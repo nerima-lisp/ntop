@@ -9,59 +9,47 @@
      process-search-field-state-regex-p)))
 
 (defun %process-search-visible-range (query cursor width)
+  "Return the start and end of the clusters of QUERY that are visible in WIDTH columns
+around CURSOR, and how many columns they take.
+Only clusters near CURSOR are measured, however long QUERY is."
   (let* ((length (length query))
          (cursor (min length (max 0 cursor)))
-         (offsets (make-array (1+ length) :initial-element 0)))
-    (loop
-      for
-      index
-      below
-      length
-      do
-      (setf
-        (aref offsets (1+ index))
-        (+ (aref offsets index) (cl-tty-kit:char-width (char query index)))))
-    (let* ((cursor-cell (aref offsets cursor))
-           (start
-            (loop
-              for
-              index
-              from
-              0
-              to
-              cursor
-              when
-              (<= (- cursor-cell (aref offsets index)) (max 0 (1- width)))
-              return
-              index))
-           (visible-width
-            (if (and (< cursor length) (plusp width)) width
+         (visible-width
+          (if (and (< cursor length) (plusp width)) width
               (max 0 (1- width))))
-           (end start)
-           (used 0))
-      (loop
-        while
-        (< end length)
-        for
-        character
-        =
-        (char query end)
-        for
-        character-width
-        =
-        (cl-tty-kit:char-width character)
-        while
-        (<= (+ used character-width) visible-width)
-        do
-        (incf used character-width)
-        (incf end))
-      (values start end used))))
+         (before nil)
+         (after nil)
+         (start length)
+         (used 0))
+    (flet ((columns (bounds)
+             (ntop.ui:chart-text-width (subseq query (car bounds) (cdr bounds)))))
+      (cl-tty-kit:do-grapheme-boundaries (from to query)
+        (if (<= to cursor)
+            (push (cons from to) before)
+            (push (cons from to) after)))
+      (setf after (nreverse after))
+      (when after
+        (setf start (car (first after))))
+      (loop with room = (max 0 (1- width))
+            while before
+            do (decf room (columns (first before)))
+            while (>= room 0)
+            do (push (pop before) after)
+               (setf start (car (first after))))
+      (loop with end = start
+            for bounds in after
+            for columns = (columns bounds)
+            while (<= (+ used columns) visible-width)
+            do (incf used columns)
+               (setf end (cdr bounds))
+            finally (return (values start end used))))))
 
-(defun %process-search-query-style (state theme index)
+(defun %process-search-query-style (state theme start end)
+  "Return the style of the cluster from START to END, which may hold the cursor."
   (ntop.ui:presentation-theme-style
    theme
    (if (and (process-search-field-state-focused-p state)
-            (= index (process-search-field-state-cursor-index state)))
+            (<= start (process-search-field-state-cursor-index state) (1- end)))
        :selected-text
        :text)))
 
@@ -77,58 +65,37 @@
          (available-width (max 0 (- width 2 (length prefix)))))
     (when
       (plusp (length prefix))
-      (cl-tty-kit:screen-write-string target
-                                      x
-                                      y
-                                      prefix
-                                      :style
-                                      (ntop.ui:presentation-theme-style
-                                        theme
-                                        (if (process-search-field-state-focused-p
-                                             state) :table-header
-                                          :text))))
+      (ntop.ui:write-text target
+                          x
+                          y
+                          prefix
+                          :style
+                          (ntop.ui:presentation-theme-style
+                            theme
+                            (if (process-search-field-state-focused-p
+                                 state) :table-header
+                              :text))))
     (multiple-value-bind
       (start end used)
       (%process-search-visible-range query cursor available-width)
-      (loop
-        for
-        index
-        from
-        start
-        below
-        end
-        for
-        character
-        =
-        (char query index)
-        for
-        character-width
-        =
-        (cl-tty-kit:char-width character)
-        for
-        style
-        =
-        (%process-search-query-style state theme index)
-        do
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        (string character)
-                                        :style
-                                        style)
-        (incf query-x character-width))
+      (cl-tty-kit:do-grapheme-boundaries (from to query :start start :end end)
+        (let ((cluster (subseq query from to)))
+          (ntop.ui:write-text
+           target query-x y cluster
+           :style (%process-search-query-style state theme from to))
+          (incf query-x (ntop.ui:chart-text-width cluster))))
       (when
         (and (process-search-field-state-focused-p state)
              (= cursor (length query))
              (< used available-width))
-        (cl-tty-kit:screen-write-string target
-                                        query-x
-                                        y
-                                        " "
-                                        :style
-                                        (ntop.ui:presentation-theme-style
-                                          theme
-                                          :selected-text))))))
+        (ntop.ui:write-text target
+                            query-x
+                            y
+                            " "
+                            :style
+                            (ntop.ui:presentation-theme-style
+                              theme
+                              :selected-text))))))
 
 (defun %process-search-write-options (target x y width state theme)
   (loop
@@ -166,21 +133,21 @@
     do
     (when
       (plusp visible-width)
-      (cl-tty-kit:screen-write-string target draw-x y visible :style style)
+      (ntop.ui:write-text target draw-x y visible :style style)
       (incf draw-x visible-width)
       (decf remaining-width visible-width))
     when
     (and (< index (1- (length *process-search-option-labels*)))
          (>= remaining-width 2))
     do
-    (cl-tty-kit:screen-write-string target
-                                    draw-x
-                                    y
-                                    "  "
-                                    :style
-                                    (ntop.ui:presentation-theme-style
-                                      theme
-                                      :text))
+    (ntop.ui:write-text target
+                        draw-x
+                        y
+                        "  "
+                        :style
+                        (ntop.ui:presentation-theme-style
+                          theme
+                          :text))
     (incf draw-x 2)
     (decf remaining-width 2)))
 
@@ -196,14 +163,14 @@
           (and message (ntop.ui:truncate-table-text message width))))
     (when
       (and visible (plusp (ntop.ui:measure-table-text visible)))
-      (cl-tty-kit:screen-write-string target
-                                      x
-                                      y
-                                      visible
-                                      :style
-                                      (ntop.ui:presentation-theme-style
-                                        theme
-                                        :invalid-query)))))
+      (ntop.ui:write-text target
+                          x
+                          y
+                          visible
+                          :style
+                          (ntop.ui:presentation-theme-style
+                            theme
+                            :invalid-query)))))
 
 (defun %draw-process-search-box (target rectangle style)
   (let ((x (ntop.ui:rectangle-x rectangle))
@@ -214,9 +181,9 @@
                                 :border :single
                                 :style style)
     (when (>= width 16)
-      (cl-tty-kit:screen-write-string target (+ x (- width 15)) y
-                                      " Esc to close "
-                                      :style style))))
+      (ntop.ui:write-text target (+ x (- width 15)) y
+                          " Esc to close "
+                          :style style))))
 
 (defun %draw-process-search-field (target rectangle state config)
   (let* ((theme (ntop.shared.application:application-config-theme config))
@@ -242,8 +209,8 @@
           (when focused-p
             (dolist (edge (list x (+ x width -1)))
               (dotimes (row height)
-                (cl-tty-kit:screen-write-string target edge (+ y row) "│"
-                                                :style border-style))))
+                (ntop.ui:write-text target edge (+ y row) "│"
+                                    :style border-style))))
           (%draw-process-search-box target rectangle border-style))
       (loop for write in (list
                           (lambda (row)

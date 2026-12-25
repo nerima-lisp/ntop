@@ -1,0 +1,229 @@
+(in-package #:ntop.ui)
+
+(defconstant +first-cluster-code+ #x100000)
+(defconstant +cluster-capacity+ (- #x10FFFE +first-cluster-code+))
+(defconstant +cluster-length-limit+ 32
+  "How many characters of one cluster are kept, so hostile text cannot grow a cell.")
+
+(defparameter *glyph-spacer-char* (code-char #xFFFF)
+  "The noncharacter in every column of a glyph after its first.")
+
+(defvar *cluster-characters* (make-hash-table :test #'equal)
+  "The private-use character that stands for each cluster of this generation.")
+
+(defvar *clusters* (make-array 0 :adjustable t :fill-pointer 0)
+  "The (TEXT . WIDTH) of each cluster, in the order of their characters.")
+
+(defvar *cluster-generation* 0)
+
+(defun reserve-clusters (count)
+  "Make room for COUNT more clusters, or half of all, and return the generation.
+A new generation gives the characters new meanings, so a cell of one generation
+must never be compared with a cell of another."
+  (check-type count (integer 0 *))
+  (when (< (- +cluster-capacity+ (length *clusters*))
+           (min count (floor +cluster-capacity+ 2)))
+    (setf (fill-pointer *clusters*) 0)
+    (clrhash *cluster-characters*)
+    (incf *cluster-generation*))
+  *cluster-generation*)
+
+(declaim (inline %display-cluster display-cluster-text display-cluster-width))
+(defun %display-cluster (character)
+  (let ((index (- (char-code character) +first-cluster-code+)))
+    (and (<= 0 index)
+         (< index (length *clusters*))
+         (aref *clusters* index))))
+
+(defun display-cluster-text (character)
+  "Return the text a terminal needs for the CHARACTER of a cell, or NIL when it is itself."
+  (car (%display-cluster character)))
+
+(defun display-cluster-width (character)
+  "Return how many columns the cluster of CHARACTER covers, or NIL without one."
+  (cdr (%display-cluster character)))
+
+(declaim (inline %plain-character-p))
+(defun %plain-character-p (character)
+  "Return true for a character of the blocks without marks and control characters."
+  (let ((code (char-code character)))
+    (or (<= #x20 code #x7E) (<= #xA0 code #x2FF) (<= #x2100 code #x2BFF))))
+
+(defmacro %every-character-p ((character text) form)
+  "Return true when FORM holds for each CHARACTER of TEXT, fast for the usual strings."
+  (flet ((every-form (type)
+           `(loop for ,character across (the ,type ,text) always ,form)))
+    `(typecase ,text
+       ((simple-array character (*)) ,(every-form '(simple-array character (*))))
+       (simple-base-string ,(every-form 'simple-base-string))
+       (t ,(every-form 'string)))))
+
+(defun %plain-text-p (text)
+  (%every-character-p (character text) (%plain-character-p character)))
+
+(defun %one-column-text-p (text)
+  "Return true when each character of TEXT takes one column."
+  (%every-character-p (character text)
+    (let ((code (char-code character)))
+      (or (<= #x20 code #x7E) (<= #xA0 code #x2FF)))))
+
+(defun %control-character-p (character)
+  (let ((code (char-code character)))
+    (or (< code #x20) (<= #x7F code #x9F))))
+
+(defun %zero-width-mark-p (character)
+  (and (>= (char-code character) #x300)
+       (zerop (cl-tty-kit:char-width character))))
+
+(defun %reserved-character-p (character)
+  "Return true for a character with a meaning of its own in a cell."
+  (or (char= character *glyph-spacer-char*)
+      (< -1 (- (char-code character) +first-cluster-code+) +cluster-capacity+)))
+
+(defun %ordinary-character-p (character)
+  "Return true when CHARACTER can go into a cell as it is."
+  (or (%plain-character-p character)
+      (not (or (%control-character-p character)
+               (%zero-width-mark-p character)
+               (%reserved-character-p character)))))
+
+(defun %emoji-sequence-p (cluster)
+  "Return true when CLUSTER is one emoji with its marks, skin tones and joined emoji."
+  (flet ((pictograph-p (character)
+           (sb-unicode:proplist-p character :extended-pictographic)))
+    (and (or (find (char cluster 0) "#*0123456789")
+             (pictograph-p (char cluster 0)))
+         (loop for index from 1 below (length cluster)
+               for character = (char cluster index)
+               always (or (%zero-width-mark-p character)
+                          (pictograph-p character)
+                          (char<= (code-char #x1F3FB) character
+                                  (code-char #x1F3FF)))))))
+
+(defun %cluster-width (cluster)
+  "Return the columns of CLUSTER: an emoji sequence is one glyph, letters add up."
+  (cond
+    ((not (%emoji-sequence-p cluster)) (cl-tty-kit:string-width cluster))
+    ((find (code-char #xFE0F) cluster) 2)
+    (t (cl-tty-kit:grapheme-width cluster))))
+
+(defun %cluster-display (text start end)
+  "Return what a terminal gets for the cluster of TEXT from START to END, and its columns.
+Unicode has a single character for some clusters. Marks without a base are left
+out, and so is a joiner that the length limit separates from its partner."
+  (let ((start (or (position-if-not #'%zero-width-mark-p text :start start :end end)
+                   end)))
+    (if (or (= start end) (%control-character-p (char text start)))
+        (values "" 0)
+        (let* ((limit (+ start +cluster-length-limit+))
+               (kept (if (> end limit)
+                         (string-right-trim (list (code-char #x200D))
+                                            (subseq text start limit))
+                         (subseq text start end)))
+               (cluster (if (= (length kept) 1)
+                            kept
+                            (sb-unicode:normalize-string kept :nfc))))
+          (values cluster (%cluster-width cluster))))))
+
+(defun %intern-cluster (cluster width)
+  "Return the character that stands for CLUSTER, or NIL when none is left."
+  (or (gethash cluster *cluster-characters*)
+      (let ((index (length *clusters*)))
+        (when (< index +cluster-capacity+)
+          (vector-push-extend (cons cluster width) *clusters*)
+          (setf (gethash cluster *cluster-characters*)
+                (code-char (+ +first-cluster-code+ index)))))))
+
+(defun %write-cluster (cluster width output)
+  "Write to OUTPUT the WIDTH cells of CLUSTER.
+Without a character left to stand for it, only its base is shown."
+  (let ((character (%intern-cluster cluster width))
+        (base (char cluster 0)))
+    (cond
+      (character
+       (write-char character output)
+       (loop repeat (1- width) do (write-char *glyph-spacer-char* output)))
+      (t
+       (let ((shown (if (%reserved-character-p base) (code-char #xFFFD) base)))
+         (write-char shown output)
+         (loop repeat (- width (cl-tty-kit:char-width shown))
+               do (write-char #\Space output)))))))
+
+(defun %cell-text (text)
+  "Return TEXT as the characters of its cells.
+A cluster that is no single character becomes a private-use character, followed
+by a spacer for each further column. So does a character that means something
+else in a cell, whoever wrote it."
+  (if (or (%plain-text-p text) (every #'%ordinary-character-p text))
+      text
+      (with-output-to-string (output)
+        (cl-tty-kit:do-grapheme-boundaries (start end text)
+          (if (loop for index from start below end
+                    always (%ordinary-character-p (char text index)))
+              (write-string text output :start start :end end)
+              (multiple-value-bind (cluster width) (%cluster-display text start end)
+                (cond
+                  ((zerop width))
+                  ((and (= (length cluster) 1)
+                        (%ordinary-character-p (char cluster 0)))
+                   (write-string cluster output))
+                  (t (%write-cluster cluster width output)))))))))
+
+(defun write-text (screen x y text &key style)
+  "Write TEXT into the cells of SCREEN from X, Y. All text must reach a screen here.
+Only the text that is written takes up clusters, so cut it to its width first."
+  (check-type text string)
+  (cl-tty-kit:screen-write-string screen x y (%cell-text text) :style style))
+
+(defun %visible-end (text width)
+  "Return the end of the longest start of TEXT within WIDTH columns, and its columns.
+WIDTH is NIL for all of TEXT. Nothing after the first text that does not fit is
+composed."
+  (when (%one-column-text-p text)
+    (let ((end (if width (min width (length text)) (length text))))
+      (return-from %visible-end (values end end))))
+  (let ((used 0)
+        (visible-end 0))
+    (declare (type fixnum used visible-end))
+    (flet ((take (end columns)
+             (declare (type fixnum end columns))
+             (when (and width (> (+ used columns) width))
+               (return-from %visible-end (values visible-end used)))
+             (incf used columns)
+             (setf visible-end end)))
+      (declare (inline take))
+      (cl-tty-kit:do-grapheme-boundaries (start end text)
+        (take end
+              (if (loop for index from start below end
+                        always (%ordinary-character-p (char text index)))
+                  (cl-tty-kit:string-width text :start start :end end)
+                  (nth-value 1 (%cluster-display text start end))))))
+    (values visible-end used)))
+
+(defun chart-text-width (text)
+  "Return how many columns WRITE-TEXT fills with TEXT."
+  (nth-value 1 (%visible-end text nil)))
+
+(defun truncate-table-text (text width)
+  "Return the start of TEXT that fits WIDTH columns, without cutting a cluster."
+  (check-type text string)
+  (check-type width (integer 0 *))
+  (subseq text 0 (%visible-end text width)))
+
+(defun chart-truncate-text (text width)
+  "Return TEXT, or as much of it as fits WIDTH columns with an ellipsis."
+  (check-type width (integer 0 *))
+  (cond
+    ((= (%visible-end text width) (length text)) text)
+    ((zerop width) "")
+    (t (concatenate 'string (truncate-table-text text (1- width)) "…"))))
+
+(defun measure-table-text (text)
+  "Return the length of TEXT in UTF-8, which btm takes for the width of a column."
+  (check-type text string)
+  (let ((size 0))
+    (declare (type fixnum size))
+    (%every-character-p (character text)
+      (let ((code (char-code character)))
+        (incf size (cond ((< code #x80) 1) ((< code #x800) 2) ((< code #x10000) 3) (t 4)))))
+    size))

@@ -101,7 +101,7 @@
          (visible (subseq title 0 (min width (length title)))))
     (when (and (plusp width)
                (plusp (ntop.ui:rectangle-height rectangle)))
-      (cl-tty-kit:screen-write-string
+      (ntop.ui:write-text
        target
        (ntop.ui:rectangle-x rectangle)
        (ntop.ui:rectangle-y rectangle)

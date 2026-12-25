@@ -205,7 +205,7 @@
 
 (defun %help-write (target x y text style)
   (when (plusp (length text))
-    (cl-tty-kit:screen-write-string target x y text :style style)))
+    (ntop.ui:write-text target x y text :style style)))
 
 (defun %help-write-line (target x y width text style query selected-style)
   (when (plusp width)
@@ -245,7 +245,7 @@
            (visible (ntop.ui:truncate-table-text
                      query
                      (max 0 (- width prefix-width 1))))
-           (query-width (ntop.ui:measure-table-text visible))
+           (query-width (ntop.ui:chart-text-width visible))
            (cursor-x (+ x prefix-width query-width)))
       (%help-write target x y (subseq prefix 0 prefix-width) title-style)
       (%help-write target (+ x prefix-width) y visible text-style)

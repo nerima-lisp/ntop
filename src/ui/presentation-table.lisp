@@ -101,24 +101,11 @@
 (defun table-cell-within-width (text width &optional (pad-p t))
   (check-type text string)
   (check-type width (integer 0 *))
-  (let* ((text-width
-          (loop for character across text
-                sum (cl-tty-kit:char-width character)))
-         (truncated
-          (if (<= text-width width)
-              text
-              (if (zerop width)
-                  ""
-                  (concatenate 'string
-                               (truncate-table-text text (1- width))
-                               "…"))))
-         (visible-width
-          (loop for character across truncated
-                sum (cl-tty-kit:char-width character)))
-         (padding (- width visible-width)))
+  (let* ((visible (chart-truncate-text text width))
+         (padding (- width (chart-text-width visible))))
     (if (and pad-p (plusp padding))
-        (concatenate 'string truncated (make-string padding :initial-element #\Space))
-        truncated)))
+        (concatenate 'string visible (make-string padding :initial-element #\Space))
+        visible)))
 
 (defun table-header-text (column config)
   (let ((header (table-column-header column)))

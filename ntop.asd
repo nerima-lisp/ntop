@@ -67,6 +67,7 @@
    (:file "src/ui/presentation-format-time")
    (:file "src/ui/presentation-theme")
    (:file "src/shared/domain-history")
+   (:file "src/ui/presentation-text")
    (:file "src/ui/presentation-chart-model")
    (:file "src/ui/presentation-chart")
    (:file "src/ui/presentation-gauge")

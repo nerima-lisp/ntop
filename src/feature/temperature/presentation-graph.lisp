@@ -87,15 +87,15 @@
          (height (ntop.ui:rectangle-height rectangle))
          (title " Temperature "))
     (when (and (plusp width) (plusp height))
-      (cl-tty-kit:screen-write-string target
-                                      (ntop.ui:rectangle-x rectangle)
-                                      (ntop.ui:rectangle-y rectangle)
-                                      (subseq title
-                                              0
-                                              (min width (length title)))
-                                      :style
-                                      (ntop.ui:presentation-theme-style theme
-                                                                        :widget-title)))))
+      (ntop.ui:write-text target
+                          (ntop.ui:rectangle-x rectangle)
+                          (ntop.ui:rectangle-y rectangle)
+                          (subseq title
+                                  0
+                                  (min width (length title)))
+                          :style
+                          (ntop.ui:presentation-theme-style theme
+                                                            :widget-title)))))
 
 (ntop.ui:define-widget :temperature-graph
                        (target rectangle state config series)

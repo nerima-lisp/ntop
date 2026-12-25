@@ -96,7 +96,7 @@ processes, the dialog signals only the processes that still run when it is confi
                  (copy-list target-pids))
                :target-identities target-identities
                :process-name
-               (ntop.ui:compose-display-text (or process-name "process"))
+               (or process-name "process")
                :mode
                mode
                :selection-state

@@ -154,7 +154,7 @@ each cell the hint covers."
          (y (ntop.ui:rectangle-y rectangle)))
     (when (plusp (ntop.ui:rectangle-height rectangle))
       (dotimes (offset length)
-        (cl-tty-kit:screen-write-string
+        (ntop.ui:write-text
          target (+ x offset) y
          (string (char hint (+ start offset)))
          :style (or style

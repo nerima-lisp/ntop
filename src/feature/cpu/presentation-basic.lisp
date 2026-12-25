@@ -40,16 +40,16 @@
          (width (ntop.ui:rectangle-width rectangle))
          (height (ntop.ui:rectangle-height rectangle)))
     (when (and (plusp width) (plusp height))
-      (cl-tty-kit:screen-write-string target
-                                      (+ (ntop.ui:rectangle-x rectangle)
-                                         (floor (max 0 (- width (length label)))
-                                                2))
-                                      (+ (ntop.ui:rectangle-y rectangle)
-                                         (floor height 2))
-                                      (subseq label 0 (min width (length label)))
-                                      :style
-                                      (ntop.ui:presentation-theme-style theme
-                                                                        :widget-title)))))
+      (ntop.ui:write-text target
+                          (+ (ntop.ui:rectangle-x rectangle)
+                             (floor (max 0 (- width (length label)))
+                                    2))
+                          (+ (ntop.ui:rectangle-y rectangle)
+                             (floor height 2))
+                          (subseq label 0 (min width (length label)))
+                          :style
+                          (ntop.ui:presentation-theme-style theme
+                                                            :widget-title)))))
 
 (defun %draw-cpu-basic (target rectangle sample config theme)
   (let* ((cores (%cpu-basic-gauges sample theme))

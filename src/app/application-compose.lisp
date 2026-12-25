@@ -205,12 +205,16 @@
        :style (ntop.app.presentation::%screen-style theme :general-widget))
       (ntop.ui:draw-widget :help screen rectangle help-state config nil))))
   (defun %new-composition-screen (composition columns rows)
-    (unless
-        (and (eql columns (application-composition-screen-columns composition))
-             (eql rows (application-composition-screen-rows composition)))
-      (setf (application-composition-terminal-renderer composition) nil
-            (application-composition-screen-columns composition) columns
-            (application-composition-screen-rows composition) rows))
+    (let ((generation (ntop.ui:reserve-clusters (* 2 columns rows))))
+      (unless
+          (and (eql columns (application-composition-screen-columns composition))
+               (eql rows (application-composition-screen-rows composition))
+               (eql generation
+                    (application-composition-cluster-generation composition)))
+        (setf (application-composition-terminal-renderer composition) nil
+              (application-composition-cluster-generation composition) generation
+              (application-composition-screen-columns composition) columns
+              (application-composition-screen-rows composition) rows)))
     (let ((screen (cl-tty-kit:make-screen columns rows)))
       (setf (application-composition-screen composition) screen)
       screen))

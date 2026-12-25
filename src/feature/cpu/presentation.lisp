@@ -35,12 +35,12 @@
             (otherwise
              (ntop.ui:presentation-theme-style (%cpu-legend-target-theme target)
                                                :text)))))
-    (cl-tty-kit:screen-write-string (%cpu-legend-target-target target)
-                                    x
-                                    y
-                                    text
-                                    :style
-                                    style)))
+    (ntop.ui:write-text (%cpu-legend-target-target target)
+                        x
+                        y
+                        text
+                        :style
+                        style)))
 (defmethod ntop.ui::draw-table-background
            ((target %cpu-legend-target) rectangle role)
   (ntop.ui::draw-table-background (%cpu-legend-target-target target)
@@ -354,15 +354,15 @@ The message has no rows, so it leaves the selection in STATE alone."
   (let ((width (ntop.ui:rectangle-width rectangle))
         (height (ntop.ui:rectangle-height rectangle)))
     (when (and (plusp width) (plusp height))
-      (cl-tty-kit:screen-write-string target
-                                      (ntop.ui:rectangle-x rectangle)
-                                      (ntop.ui:rectangle-y rectangle)
-                                      (ntop.ui:truncate-table-text
-                                       (%cpu-title sample)
-                                       width)
-                                      :style
-                                      (ntop.ui:presentation-theme-style theme
-                                                                        :widget-title)))))
+      (ntop.ui:write-text target
+                          (ntop.ui:rectangle-x rectangle)
+                          (ntop.ui:rectangle-y rectangle)
+                          (ntop.ui:truncate-table-text
+                           (%cpu-title sample)
+                           width)
+                          :style
+                          (ntop.ui:presentation-theme-style theme
+                                                            :widget-title)))))
 
 
 (defun %draw-cpu-chart (target rectangle state sample config rows series theme)
