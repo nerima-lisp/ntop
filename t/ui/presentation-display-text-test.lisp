@@ -74,6 +74,44 @@
       (cl-weave:expect (ntop.ui:chart-truncate-text text 4)
                        :to-equal (format nil "~A…" (subseq text 0 3)))
       (cl-weave:expect (ntop.ui:chart-truncate-text text 5) :to-equal text)))
+  (cl-weave:it "checks a whole string in a loop of its own for each usual type"
+    (flet ((every-form (type)
+             `(loop ntop.ui::for character ntop.ui::across (the ,type text)
+                    ntop.ui::always (upper-case-p character))))
+      (cl-weave:expect
+       (macroexpand-1 '(ntop.ui::%every-character-p (character text)
+                        (upper-case-p character)))
+       :to-equal
+       `(typecase text
+          ((simple-array character (*)) ,(every-form '(simple-array character (*))))
+          (simple-base-string ,(every-form 'simple-base-string))
+          (t ,(every-form 'string))))))
+  (cl-weave:it-each
+      ((ntop.ui::%kana-or-ideograph-p
+        (#x3040 #x3041 #x3096 #x3099 #x30A0 #x30FF #x4DFF #x4E00 #x9FFF #xA000)
+        (#x3041 #x3096 #x30A0 #x30FF #x4E00 #x9FFF))
+       (ntop.ui::%plain-character-p
+        (#x1F #x20 #x7E #x7F #x9F #xA0 #x2FF #x300 #x20FF #x2100 #x2BFF #x2C00
+         #x3099 #x4E00)
+        (#x20 #x7E #xA0 #x2FF #x2100 #x2BFF #x4E00)))
+      "accepts with ~S, of ~S, only ~S"
+      (predicate codes accepted)
+    (cl-weave:expect
+     (remove-if-not (lambda (code)
+                      (funcall (symbol-function predicate) (code-char code)))
+                    codes)
+     :to-equal accepted))
+  (cl-weave:it-each ((ntop.ui:display-cluster-text (nil "さ゚" nil))
+                     (ntop.ui:display-cluster-width (nil 2 nil)))
+      "finds with ~S the cluster of a character in use only: ~S"
+      (reader expected)
+    (%with-fresh-clusters ()
+      (let ((character (char (ntop.ui::%cell-text "さ゚") 0)))
+        (cl-weave:expect
+         (loop for candidate in (list #\a character
+                                      (code-char (1+ (char-code character))))
+               collect (funcall (symbol-function reader) candidate))
+         :to-equal expected))))
   (cl-weave:it "takes a shortcut only for characters that stand alone"
     (cl-weave:expect
      (loop for code from 0 to #xFFFF
