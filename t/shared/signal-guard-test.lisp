@@ -45,6 +45,17 @@
          (list (sb-posix:getpid) +missing-pid+) 0)))
      :to-be +missing-pid+)))
  (cl-weave:it
+  "covers every file of the product that calls kill directly"
+  (cl-weave:expect
+   (loop for file in (uiop:directory-files
+                      (asdf:system-relative-pathname "ntop" "src/") "**/*.lisp")
+         for text = (string-downcase (uiop:read-file-string file))
+         when (some (lambda (call) (search call text))
+                    '("(sb-posix:kill" "(sb-posix::kill" "killpg"
+                      "sb-ext:process-kill" "\"kill\"" "\"pkill\""))
+           collect (file-namestring file))
+   :to-equal '("infrastructure-collector.lisp")))
+ (cl-weave:it
   "lets a signal reach a named recipient"
   (with-signal-recipients (+missing-pid+)
     (cl-weave:expect
