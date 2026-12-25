@@ -101,11 +101,22 @@ must never be compared with a cell of another."
   "Return true for a skin tone, which a terminal merges into the emoji before it."
   (char<= (code-char #x1F3FB) character (code-char #x1F3FF)))
 
+(defun %takes-skin-tone-p (character)
+  (sb-unicode:proplist-p character :emoji-modifier-base))
+
 (defun %toned-emoji-p (text start end)
-  "Return true when TEXT from START to END is an emoji and a skin tone, nothing more."
+  "Return true when TEXT from START to END is an emoji and its skin tone, nothing more."
   (and (= 2 (- end start))
        (skin-tone-p (char text (1+ start)))
-       (%pictograph-p (char text start))))
+       (%takes-skin-tone-p (char text start))))
+
+(defun %separate-skin-tone-p (cluster index)
+  "Return true for a skin tone at INDEX that the character before it does not take."
+  (and (plusp index)
+       (skin-tone-p (char cluster index))
+       (let ((previous (char cluster (1- index))))
+         (not (or (%takes-skin-tone-p previous)
+                  (char= previous (code-char #x200D)))))))
 
 (defun %written-as-is-p (text start end)
   "Return true when the cluster of TEXT from START to END needs no other characters."
@@ -123,12 +134,23 @@ must never be compared with a cell of another."
                         (%pictograph-p character)
                         (skin-tone-p character)))))
 
+(defun %emoji-sequence-width (cluster)
+  "Return the columns of CLUSTER: one glyph, and each skin tone that is not part of it."
+  (loop for character across cluster
+        for index from 0
+        for width = (cl-tty-kit:char-width character)
+        if (%separate-skin-tone-p cluster index)
+          sum width into separate
+        else
+          maximize width into glyph
+        finally (return (+ separate
+                           (if (find (code-char #xFE0F) cluster) 2 glyph)))))
+
 (defun %cluster-width (cluster)
   "Return the columns of CLUSTER: an emoji sequence is one glyph, letters add up."
-  (cond
-    ((not (%emoji-sequence-p cluster)) (cl-tty-kit:string-width cluster))
-    ((find (code-char #xFE0F) cluster) 2)
-    (t (cl-tty-kit:grapheme-width cluster))))
+  (if (%emoji-sequence-p cluster)
+      (%emoji-sequence-width cluster)
+      (cl-tty-kit:string-width cluster)))
 
 (defun %cluster-display (text start end)
   "Return what a terminal gets for the cluster of TEXT from START to END, and its columns.

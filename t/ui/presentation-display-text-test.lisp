@@ -33,6 +33,9 @@
         ((#x1F600 #x3099 #x94D #x924) :spacer :spacer))
        ((#x1F44D #x1F3FD #x62) (#x1F44D #x62))
        ((#x261D #x1F3FD #x62) (#x261D #x20 #x62))
+       ((#x1F600 #x1F3FD #x62) (#x1F600 #x1F3FD #x62))
+       ((#x1F600 #x1F3FD #x302 #x62)
+        ((#x1F600 #x1F3FD #x302) :spacer :spacer :spacer #x62))
        ((#x10FFFD #x61) ((#x10FFFD) #x61))
        ((#x100000 #x302) ((#x100000 #x302)))
        ((#xFFFF #x61) ((#xFFFF) #x61))
@@ -51,6 +54,25 @@
                       :spacer)
                      (t (char-code character))))
      :to-equal expected))
+  (cl-weave:it-each
+      (((#x1F44D #x1F3FD) 2) ((#x261D #x1F3FD) 2)
+       ((#x1F600 #x1F3FD) 4) ((#x2764 #x1F3FD) 3)
+       ((#x1F44D #x1F3FD #x302) 2) ((#x1F600 #x1F3FD #x302) 4)
+       ((#x1F600 #x302 #x1F3FD) 4) ((#x1F600 #x1F3FD #xFE0F) 4)
+       ((#x1F44D #xFE0F #x1F3FD) 4) ((#x1F600 #x200D #x1F3FD) 2)
+       ((#x1F469 #x1F3FD #x200D #x1F4BB) 2)
+       ((#x1F600 #x1F3FD #x200D #x1F4BB) 4))
+      "puts a letter after ~S as many columns on as btm does: ~D"
+      (codes columns)
+    (let ((text (map 'string #'code-char codes))
+          (screen (cl-tty-kit:make-screen 8 1)))
+      (ntop.ui:write-text screen 0 0 (format nil "~Ab" text))
+      (cl-weave:expect
+       (loop for x below 8
+             when (char= #\b (cl-tty-kit:cell-char (cl-tty-kit:screen-cell screen x 0)))
+               collect x)
+       :to-equal (list columns))
+      (cl-weave:expect (ntop.ui:chart-text-width text) :to-be columns)))
   (cl-weave:it-each (((#x304B #x3099) 6) ((#x61 #x200B #x62) 5) ((#xE9 #x1F600) 6))
       "measures ~S by its UTF-8 length before any composition"
       (codes length)
@@ -74,18 +96,20 @@
       (cl-weave:expect (ntop.ui:chart-truncate-text text 4)
                        :to-equal (format nil "~A…" (subseq text 0 3)))
       (cl-weave:expect (ntop.ui:chart-truncate-text text 5) :to-equal text)))
-  (cl-weave:it "checks a whole string in a loop of its own for each usual type"
-    (flet ((every-form (type)
-             `(loop ntop.ui::for character ntop.ui::across (the ,type text)
-                    ntop.ui::always (upper-case-p character))))
-      (cl-weave:expect
-       (macroexpand-1 '(ntop.ui::%every-character-p (character text)
-                        (upper-case-p character)))
-       :to-equal
-       `(typecase text
-          ((simple-array character (*)) ,(every-form '(simple-array character (*))))
-          (simple-base-string ,(every-form 'simple-base-string))
-          (t ,(every-form 'string))))))
+  (cl-weave:it "checks every character of each kind of string"
+    (let ((upper-case-p
+            (compile nil '(lambda (text)
+                           (ntop.ui::%every-character-p (character text)
+                             (upper-case-p character))))))
+      (flet ((answers (letters)
+               (mapcar upper-case-p
+                       (list (coerce letters '(simple-array character (*)))
+                             (coerce letters 'simple-base-string)
+                             (make-array (length letters)
+                                         :element-type 'character :adjustable t
+                                         :initial-contents letters)))))
+        (cl-weave:expect (mapcar #'answers '("" "AB" "aB" "Ab"))
+                         :to-equal '((t t t) (t t t) (nil nil nil) (nil nil nil))))))
   (cl-weave:it-each
       ((ntop.ui::%kana-or-ideograph-p
         (#x3040 #x3041 #x3096 #x3099 #x30A0 #x30FF #x4DFF #x4E00 #x9FFF #xA000)
