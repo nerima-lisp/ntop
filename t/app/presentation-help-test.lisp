@@ -238,6 +238,32 @@
           (cl-weave:expect
            (ntop.app.presentation::help-state-scroll-offset next)
            :to-equal last-offset)))))
+  ;; BTM 0.15.0: src/canvas/dialogs/help_dialog.rs, Painter::draw_help_dialog.
+  (cl-weave:it-each
+      ((25 ("e") 25 "2 - CPU widget")
+       (25 ("e" :delete-backward) 25 "Right, l                Move right within widget")
+       (:end ("S" "o" "r" "t") 4
+        "n                       Sort by process name, press again to reverse")
+       (:end ("Sort" :clear) 4 "4 - Process search widget")
+       (25 ("zzz") 0 nil)
+       (25 ("zzz" :clear) 0
+        "Scroll to browse or press the number key to go to the corresponding help menu section:")
+       (:end (:cursor-start) :end nil))
+      "scrolls help from ~A only as far up as the search ~S needs"
+      (start edits expected-offset expected-line)
+    (let ((state (ntop.app.presentation::make-help-state
+                  :search-active-p t :scroll-offset start)))
+      (dolist (edit edits)
+        (setf state (ntop.app.presentation::help-state-transition
+                     state (%wp12b-app-action :search edit)
+                     :page-size 24 :line-width 93)))
+      (let ((offset (ntop.app.presentation::help-state-scroll-offset state)))
+        (cl-weave:expect offset :to-equal expected-offset)
+        (cl-weave:expect
+         (and (integerp offset)
+              (nth offset (ntop.app.presentation::%help-visible-lines
+                           state :width 93)))
+         :to-equal expected-line))))
    (cl-weave:it "applies navigation actions at their scroll boundaries"
     (flet ((move (state kind value page-size)
              (ntop.app.presentation::help-state-transition
