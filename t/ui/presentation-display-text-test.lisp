@@ -72,6 +72,18 @@
       (cl-weave:expect (ntop.ui:chart-truncate-text text 4)
                        :to-equal (format nil "~A…" (subseq text 0 3)))
       (cl-weave:expect (ntop.ui:chart-truncate-text text 5) :to-equal text)))
+  (cl-weave:it "takes a shortcut only for characters that stand alone"
+    (cl-weave:expect
+     (loop for code from 0 to #xFFFF
+           for character = (code-char code)
+           for width = (cl-tty-kit:char-width character)
+           when (or (and (ntop.ui::%plain-character-p character) (zerop width))
+                    (and (ntop.ui::%separate-characters-p (string character))
+                         (or (/= width (ntop.ui:chart-text-width (string character)))
+                             (/= 2 (length (cl-tty-kit:string-graphemes
+                                            (format nil "~C~C" character character)))))))
+             collect code)
+     :to-equal '()))
   (cl-weave:it "counts the columns that it writes, for any text"
     (let ((random (sb-ext:seed-random-state 7))
           (codes #(#x61 #x9 #x301 #x302 #x3055 #x309A #x94D #x924 #x200B #x200D #x1F600
