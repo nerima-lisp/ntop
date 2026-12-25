@@ -42,13 +42,30 @@
             (:right (values query next))
             (otherwise (values query cursor)))))))
 
+(defun %help-last-offset (state lines page-size)
+  "Return the offset that shows the end of LINES in PAGE-SIZE rows."
+  (max 0 (- (length lines) page-size
+            (if (help-state-search-active-p state) 1 0))))
+
+(defun %help-scroll-offset-after-query (state query page-size line-width)
+  "Return the offset of STATE, moved up to the last page of the lines matching QUERY."
+  (flet ((last-offset (query)
+           (let ((searched (copy-help-state state)))
+             (setf (help-state-query searched) query)
+             (%help-last-offset searched
+                                (%help-visible-lines searched :width line-width)
+                                page-size))))
+    (let ((offset (help-state-scroll-offset state))
+          (current-last-offset (last-offset (help-state-query state))))
+      (min (if (eq offset :end) current-last-offset (max 0 offset))
+           current-last-offset
+           (last-offset query)))))
+
 (defun %help-scroll-offset-after-action
     (state offset value page-size line-width)
   (let* ((section-number (%help-action-section-number value))
          (lines (%help-visible-lines state :width line-width))
-         (last-offset (max 0
-              (- (length lines) page-size
-                 (if (help-state-search-active-p state) 1 0))))
+         (last-offset (%help-last-offset state lines page-size))
          (offset (if (eq offset :end) last-offset (max 0 offset)))
          (half-page (max 1 (floor page-size 2))))
     (if section-number
@@ -93,7 +110,9 @@
        (multiple-value-bind (next-query next-cursor)
            (%help-query-after-action query cursor-index value)
          (unless (string= query next-query)
-           (setf scroll-offset 0))
+           (setf scroll-offset
+                 (%help-scroll-offset-after-query
+                  state next-query page-size line-width)))
          (setf query next-query
                cursor-index next-cursor)))
       ((eq kind :navigation)
