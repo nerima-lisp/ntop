@@ -314,96 +314,89 @@ each cell the hint covers."
                (%screen-widget-areas widget rectangle cpu-frame-rectangles
                                      sort-layout))))))
 
+(defun %screen-draw-freeze-indicator (target columns height)
+  (when (and (plusp height) (> columns 2))
+    (let ((text "Frozen, press 'f' to unfreeze"))
+      (ntop.ui:draw-table-text target 1 (1- height)
+                               (subseq text 0 (min (length text) (- columns 2)))
+                               :selected))))
+
+(defun %screen-draw-placements (target placements cpu-frames mode state config
+                                series-by-widget snapshot unavailability-reasons
+                                current-time-unix-seconds selection-id)
+  (loop for (layout-widget . rectangle) in placements
+        for widget = (%screen-layout-widget layout-widget state)
+        when (and widget
+                  (or (not (eq mode :default))
+                      (%screen-widget-fits-p rectangle)))
+          nconc (%screen-draw-widget target
+                                     widget
+                                     rectangle
+                                     (eq (%screen-widget-base layout-widget) selection-id)
+                                     state
+                                     config
+                                     series-by-widget
+                                     snapshot
+                                     unavailability-reasons
+                                     (and (eq layout-widget :cpu) cpu-frames)
+                                     current-time-unix-seconds
+                                     selection-id)))
+
 (defun draw-application-screen
   (target state config snapshot columns rows unavailability-reasons
    &optional series-by-widget current-time-unix-seconds)
-  (flet ((draw-freeze-indicator (height)
-           (when (and (plusp height) (> columns 2))
-             (let ((text "Frozen, press 'f' to unfreeze"))
-               (ntop.ui:draw-table-text target
-                                        1
-                                        (1- height)
-                                        (subseq text 0 (min (length text)
-                                                            (- columns 2)))
-                                        :selected)))))
-    (let* ((mode (screen-layout-mode state config))
-           (*screen-background-only-p*
-            (or *screen-background-only-p*
-                (and (%screen-shown-kill-dialog state) t)))
-           (*screen-selection-active-p*
-            (or *screen-selection-active-p*
-                (eq (ntop.app.domain:app-state-active-dialog state)
-                    :process-sort)))
-           (render-config (screen-config config mode))
-           (*screen-table-theme*
-             (ntop.shared.application:application-config-theme render-config))
-           (selected-widget
-             (%screen-widget-base
-              (if (eq mode :basic)
-                  (screen-basic-focus state)
-                  (ntop.app.domain:app-state-selected-widget state))))
-           (paused-p (ntop.app.domain:app-state-paused-p state))
-           (content-rows (if paused-p (max 0 (1- rows)) rows))
-           (stored-selection-id
-             (gethash :screen-selection-id
-                      (ntop.app.domain:app-state-widget-v-states state)))
-           (selection-id
-             (if (or (eq stored-selection-id selected-widget)
-                     (and (eq stored-selection-id :cpu-legend)
-                          (eq selected-widget :cpu)
-                          (screen-cpu-list-height
-                           columns content-rows state mode render-config)))
-                 stored-selection-id
-                 selected-widget))
-           (layout-results
-             (multiple-value-list
-              (screen-layout-placements columns
-                                         content-rows
-                                         state
-                                         mode
-                                         snapshot
-                                         render-config)))
-           (placements (first layout-results))
-           (cpu-frames (second layout-results))
-           (clickable-areas nil))
-      (when (and (eq stored-selection-id :cpu-legend)
-                 (eq selection-id :cpu))
-        (setf (gethash :screen-selection-id
-                       (ntop.app.domain:app-state-widget-v-states state))
-              :cpu))
-      (dolist (placement placements)
-        (let* ((layout-widget (car placement))
-               (rectangle (cdr placement))
-               (widget (%screen-layout-widget layout-widget state)))
-          (when (and widget
-                     (or (not (eq mode :default))
-                         (%screen-widget-fits-p rectangle)))
-            (setf clickable-areas
-                  (nconc clickable-areas
-                         (%screen-draw-widget target
-                                              widget
-                                              rectangle
-                                              (eq (%screen-widget-base layout-widget)
-                                                  selection-id)
-                                              state
-                                              render-config
-                                              series-by-widget
-                                              snapshot
-                                              unavailability-reasons
-                                              (and (eq layout-widget :cpu)
-                                                   cpu-frames)
-                                              current-time-unix-seconds
-                                              selection-id))))))
-      (setf clickable-areas
-            (nconc clickable-areas
-                   (%screen-draw-active-process-modal target
-                                                      state
-                                                      render-config
-                                                      snapshot
-                                                      columns
-                                                      content-rows)))
+  (let* ((mode (screen-layout-mode state config))
+         (*screen-background-only-p*
+          (or *screen-background-only-p*
+              (and (%screen-shown-kill-dialog state) t)))
+         (*screen-selection-active-p*
+          (or *screen-selection-active-p*
+              (eq (ntop.app.domain:app-state-active-dialog state)
+                  :process-sort)))
+         (render-config (screen-config config mode))
+         (*screen-table-theme*
+           (ntop.shared.application:application-config-theme render-config))
+         (selected-widget
+           (%screen-widget-base
+            (if (eq mode :basic)
+                (screen-basic-focus state)
+                (ntop.app.domain:app-state-selected-widget state))))
+         (paused-p (ntop.app.domain:app-state-paused-p state))
+         (content-rows (if paused-p (max 0 (1- rows)) rows))
+         (stored-selection-id
+           (gethash :screen-selection-id
+                    (ntop.app.domain:app-state-widget-v-states state)))
+         (selection-id
+           (if (or (eq stored-selection-id selected-widget)
+                   (and (eq stored-selection-id :cpu-legend)
+                        (eq selected-widget :cpu)
+                        (screen-cpu-list-height
+                         columns content-rows state mode render-config)))
+               stored-selection-id
+               selected-widget))
+         (layout-results
+           (multiple-value-list
+            (screen-layout-placements columns
+                                      content-rows
+                                      state
+                                      mode
+                                      snapshot
+                                      render-config)))
+         (placements (first layout-results))
+         (cpu-frames (second layout-results)))
+    (when (and (eq stored-selection-id :cpu-legend)
+               (eq selection-id :cpu))
+      (setf (gethash :screen-selection-id
+                     (ntop.app.domain:app-state-widget-v-states state))
+            :cpu))
+    (prog1
+        (nconc (%screen-draw-placements target placements cpu-frames mode state
+                                        render-config series-by-widget snapshot
+                                        unavailability-reasons current-time-unix-seconds
+                                        selection-id)
+               (%screen-draw-active-process-modal target state render-config snapshot
+                                                  columns content-rows))
       (when (and paused-p
                  (not (member (ntop.app.domain:app-state-active-dialog state)
                               '(:process-kill :help :help-search) :test #'eq)))
-        (draw-freeze-indicator rows))
-      clickable-areas)))
+        (%screen-draw-freeze-indicator target columns rows)))))
