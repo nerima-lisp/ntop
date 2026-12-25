@@ -22,34 +22,33 @@
                (list :process-search :help-search)
                :test (function eq)))))))
 
-(progn
-  (defun %dispatch-input (raw-event state keymap-state config now on-action)
-    (let ((result nil)
-          (context (%input-context-for-state state config)))
-      (ntop.ui:translate-input
-       raw-event
-       context
-       (lambda (meaning)
-         (dispatch-application-input
-          keymap-state
-          meaning
-          context
-          (lambda (action)
-            (when (eq (ntop.app.domain:app-action-kind action) :quit)
-              (setf result :quit))
-            (when on-action
-              (funcall on-action state action)))
-          (lambda (unhandled)
-            (declare (ignore unhandled)))
-          :now
-          (funcall now)
-          :disable-keys-p
-          (ntop.shared.application:application-config-disable-keys-p config)
-          :disable-click-p
-          (ntop.shared.application:application-config-disable-click-p config)))
-       (lambda (unhandled)
-         (declare (ignore unhandled))))
-      result)))
+(defun %dispatch-input (raw-event state keymap-state config now on-action)
+  (let ((result nil)
+        (context (%input-context-for-state state config)))
+    (ntop.ui:translate-input
+     raw-event
+     context
+     (lambda (meaning)
+       (dispatch-application-input
+        keymap-state
+        meaning
+        context
+        (lambda (action)
+          (when (eq (ntop.app.domain:app-action-kind action) :quit)
+            (setf result :quit))
+          (when on-action
+            (funcall on-action state action)))
+        (lambda (unhandled)
+          (declare (ignore unhandled)))
+        :now
+        (funcall now)
+        :disable-keys-p
+        (ntop.shared.application:application-config-disable-keys-p config)
+        :disable-click-p
+        (ntop.shared.application:application-config-disable-click-p config)))
+     (lambda (unhandled)
+       (declare (ignore unhandled))))
+    result))
 
 (defun %apply-snapshot (snapshot histories on-snapshot)
   (map nil
