@@ -59,6 +59,18 @@
   (when on-snapshot
     (funcall on-snapshot snapshot)))
 
+(defun %collected-snapshot (event)
+  "Return the snapshot in EVENT and the reasons some readings are unavailable."
+  (cond
+    ((and (consp event) (eq (car event) :failure))
+     (error (cdr event)))
+    ((application-collection-result-p event)
+     (values (application-collection-result-snapshot event)
+             (application-collection-result-unavailability-reasons event)))
+    ((ntop.app.domain:collection-snapshot-p event)
+     (values event nil))
+    (t (error "Unexpected collection event ~S." event))))
+
 (defun %render (render state config snapshot columns rows
                 unavailability-reasons)
   (when (equal (uiop:getenv "NTOP_N6_TEST_EXCEPTION")
@@ -135,23 +147,14 @@
                           (setf result :collection-closed
                                 running-p nil))
                         (return))
-                       ((and (consp event) (eq (car event) :failure))
-                        (error (cdr event)))
-                       ((application-collection-result-p event)
-                        (let ((received-snapshot
-                                (application-collection-result-snapshot event)))
-                          (%apply-snapshot received-snapshot histories on-snapshot)
+                       (t
+                        (multiple-value-bind (received-snapshot reasons)
+                            (%collected-snapshot event)
+                          (%apply-snapshot received-snapshot histories
+                                           on-snapshot)
                           (setf snapshot received-snapshot
-                                unavailability-reasons
-                                (application-collection-result-unavailability-reasons
-                                 event)
-                                redraw-p t)))
-                       ((ntop.app.domain:collection-snapshot-p event)
-                        (%apply-snapshot event histories on-snapshot)
-                        (setf snapshot event
-                              unavailability-reasons nil
-                              redraw-p t))
-                       (t (error "Unexpected collection event ~S." event))))))
+                                unavailability-reasons reasons
+                                redraw-p t)))))))
                (when redraw-p
                  (%render render state config snapshot columns rows
                           unavailability-reasons)
