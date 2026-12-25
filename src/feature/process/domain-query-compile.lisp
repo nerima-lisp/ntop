@@ -8,6 +8,7 @@
     (:user (or (process-row-user-name row) "N/A"))
     (otherwise "")))
 (defun %process-search-row-numeric-value (field row)
+  "Return the FIELD of ROW to compare. As in btm, a missing GPU value counts as zero."
   (case field
     (:cpu-percent (process-row-cpu-percent row))
     (:memory-percent (process-row-memory-percent row))
@@ -19,9 +20,9 @@
     (:elapsed-seconds (process-row-elapsed-seconds row))
     (:nice (process-row-nice row))
     (:priority (process-row-priority row))
-    (:gpu-percent (process-row-gpu-usage-percent row))
-    (:gpu-memory-bytes (process-row-gpu-memory-bytes row))
-    (:gpu-memory-percent (process-row-gpu-memory-percent row))
+    (:gpu-percent (or (process-row-gpu-usage-percent row) 0))
+    (:gpu-memory-bytes (or (process-row-gpu-memory-bytes row) 0))
+    (:gpu-memory-percent (or (process-row-gpu-memory-percent row) 0))
     (otherwise nil)))
 (defun %process-search-compare-numbers (field operator actual expected)
   "Compare ACTUAL with EXPECTED. As in btm, no operator matches :NAN."

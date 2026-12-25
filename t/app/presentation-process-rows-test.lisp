@@ -87,6 +87,43 @@
       (ntop.process.domain:process-tree-entry-row entry))
      :to-equal 2))))
 
+(defun %gpu-search-rows (query &rest display-args)
+  "Arrange three processes without GPU data as the process table does for QUERY."
+  (let* ((rows (loop for (pid ppid name) in '((1 0 "parent") (2 1 "worker")
+                                              (3 1 "worker"))
+                     collect (ntop.process.domain:make-process-row
+                              :pid pid :ppid ppid :name name :command name :count 1)))
+         (predicate (second (process-query-test-result query))))
+    (mapcar
+     (lambda (entry)
+       (if (ntop.process.domain:process-tree-entry-p entry)
+           (ntop.process.domain:process-tree-entry-row entry)
+           entry))
+     (ntop.app.presentation::%screen-arrange-process-rows
+      rows (remove-if-not predicate rows) predicate
+      (apply #'ntop.process.domain:make-process-display display-args)
+      (wp4-sort-state :key :pid)))))
+
+(cl-weave:describe
+ "process search without GPU data"
+ (cl-weave:it-each
+  (("gpu% < 4.2" () 3) ("gmem < 100 kb" () 3) ("gmem% < 4.2" () 3)
+   ("gpu% < 4.2" (:grouped-p t) 2) ("gmem < 100 kb" (:grouped-p t) 2)
+   ("gmem% < 4.2" (:grouped-p t) 2) ("!(gpu% > 0)" (:grouped-p t) 2)
+   ("gpu% < 4.2" (:tree-p t) 3) ("gpu% > 0" () 0)
+   ("gpu% > 0" (:grouped-p t) 0) ("gpu% > 0" (:tree-p t) 0))
+  "query ~S with display ~S keeps ~D rows and leaves their GPU values missing"
+  (query display-args expected-count)
+  (let ((rows (apply #'%gpu-search-rows query display-args)))
+    (cl-weave:expect (length rows) :to-equal expected-count)
+    (cl-weave:expect
+     (every (lambda (row)
+              (not (or (ntop.process.domain:process-row-gpu-usage-percent row)
+                       (ntop.process.domain:process-row-gpu-memory-bytes row)
+                       (ntop.process.domain:process-row-gpu-memory-percent row))))
+            rows)
+     :to-be t))))
+
 (defun %row-reuse-session (&rest config-args)
   (%open-table-session
    :process
