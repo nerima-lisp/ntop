@@ -29,16 +29,18 @@
           collect (floor (+ used (* count space) 1/2))
           sum size into used)))
 
+(defun %dialog-drawn-text (text)
+  "Return TEXT without its control characters, which btm does not draw."
+  (remove :cc text :key #'sb-unicode:general-category))
+
 (defun %dialog-words (text)
-  (loop with start = 0
-        while start
-        for end = (position-if (lambda (character)
-                                 (member character '(#\Space #\Tab #\Newline #\Return)))
-                               text :start start)
-        for word = (subseq text start end)
-        unless (zerop (length word))
-          collect word
-        do (setf start (and end (1+ end)))))
+  "Return each word of TEXT as a pair of the spaces before it and the word."
+  (loop for start = 0 then end
+        for word-start = (position #\Space text :start start :test #'char/=)
+        while word-start
+        for end = (or (position #\Space text :start word-start) (length text))
+        collect (cons (subseq text start word-start)
+                      (subseq text word-start end))))
 
 (defun %dialog-word-pieces (word width)
   (loop with rest = word
@@ -48,16 +50,18 @@
         do (setf rest (subseq rest (length piece)))))
 
 (defun %dialog-wrapped-lines (text width)
-  "Break TEXT at spaces into lines of at most WIDTH cells."
+  "Break TEXT into lines of at most WIDTH cells, dropping the spaces where it breaks."
   (let ((lines nil)
         (line nil))
-    (dolist (word (%dialog-words text))
-      (dolist (piece (%dialog-word-pieces word width))
-        (let ((joined (if line (format nil "~A ~A" line piece) piece)))
-          (cond
-            ((<= (ntop.ui:chart-text-width joined) width) (setf line joined))
-            (t (push line lines)
-               (setf line piece))))))
+    (loop for (spaces . word) in (%dialog-words (%dialog-drawn-text text))
+          do (loop for piece in (%dialog-word-pieces word width)
+                   for gap = spaces then ""
+                   for joined = (if line (concatenate 'string line gap piece) piece)
+                   do (cond
+                        ((<= (ntop.ui:chart-text-width joined) width)
+                         (setf line joined))
+                        (t (push line lines)
+                           (setf line piece)))))
     (when line (push line lines))
     (nreverse lines)))
 

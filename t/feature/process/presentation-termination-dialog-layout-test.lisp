@@ -29,6 +29,15 @@
     (%f8b-draw-termination-dialog target columns rows dialog config sample)
     (%f8b-kill-lines target)))
 
+(defun %dialog-message-lines (command width)
+  "Return the lines of the question about the process 2886 shown as COMMAND."
+  (ntop.process.presentation::%dialog-wrapped-lines
+   (ntop.process.presentation::%process-termination-message
+    (%f8b-opened-termination-dialog
+     '(2886) command (%f8b-process-sample)
+     (ntop.shared.application:make-application-config)))
+   width))
+
 (cl-weave:describe "Kill dialog layout"
   ;; Rows computed by ratatui-core 0.1.2 for the constraints in
   ;; btm 0.15.0 src/canvas/dialogs/process_kill_dialog.rs:
@@ -114,4 +123,24 @@
        "│   13: PIPE     │"
        "│   14: ALRM     │"
        "│   15: TERM    ▼│"
-       "└────────────────┘"))))
+       "└────────────────┘")))
+  ;; Lines that btm 0.15.0 drew for processes started with these commands.
+  (cl-weave:it-each
+      (("x   y 93102" 42 ("Kill process 'x   y 93102' with PID 2886?"
+                          "Press ENTER to confirm."))
+       ("  lead 93105" 42 ("Kill process '  lead 93105' with PID 2886?"
+                           "Press ENTER to confirm."))
+       ("aaaa  bbbb  cccc   d 93108" 42
+        ("Kill process 'aaaa  bbbb  cccc   …' with"
+         "PID 2886? Press ENTER to confirm."))
+       ("aaaa bbbb cccc dddd eeee 93106" 98
+        ("Kill process 'aaaa bbbb cccc dddd…' with PID 2886? Press ENTER to confirm.")))
+      "keeps the spaces of the command ~S in ~D cells"
+      (command width lines)
+    (cl-weave:expect (%dialog-message-lines command width) :to-equal lines))
+  (cl-weave:it-each ((9) (10) (27))
+      "leaves out the control character ~D of a command"
+      (code)
+    (cl-weave:expect
+     (%dialog-message-lines (format nil "x~Ay 93103" (code-char code)) 98)
+     :to-equal '("Kill process 'xy 93103' with PID 2886? Press ENTER to confirm."))))
