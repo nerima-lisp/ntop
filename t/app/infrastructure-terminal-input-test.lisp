@@ -196,7 +196,9 @@
            :to-be nil)))
       (sb-posix:close input)))
 
-  (cl-weave:it "asks the terminal to bracket pastes and stops asking on exit"
+  (cl-weave:it-each ((2004 #\h #\l) (7 #\l #\h))
+      "gives the terminal mode ~D the state ~C for the session and ~C on exit"
+      (mode during after)
     (let ((pty (cl-tty-kit:make-pty :program (%cat-program)))
           (output (make-string-output-stream)))
       (unwind-protect
@@ -207,9 +209,8 @@
               :fd (cl-tty-kit:pty-fd pty))
              (let ((text (get-output-stream-string output)))
                (cl-weave:expect
-                (and (search (format nil "~C[?2004h" #\Escape) text) t)
-                :to-be t)
-               (cl-weave:expect
-                (and (search (format nil "~C[?2004l" #\Escape) text) t)
+                (< -1
+                   (or (search (format nil "~C[?~D~C" #\Escape mode during) text) -1)
+                   (or (search (format nil "~C[?~D~C" #\Escape mode after) text) -1))
                 :to-be t)))
         (cl-tty-kit:close-pty pty)))))

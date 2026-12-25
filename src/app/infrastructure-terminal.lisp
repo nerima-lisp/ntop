@@ -156,7 +156,9 @@ A shell replaces them while the process is suspended."
                                        :bracketed-paste
                                        t
                                        :mouse
-                                       :normal)
+                                       :normal
+                                       :disable-line-wrap
+                                       t)
                        (let ((*standard-output* session-output))
                          (%call-with-terminal-event-poller function signals fd)))
                     (%restore-terminal-settings fd original-termios))
