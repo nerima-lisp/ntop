@@ -113,21 +113,13 @@
                  ((%process-search-whitespace-p character)
                   (incf index))
                  ((char= character #\")
-                  (let ((start index)
-                        (content-start (1+ index)))
-                    (setf index content-start)
-                    (loop while (and (< index length)
-                                     (not (char= (char source index) #\")))
-                          do (incf index))
-                    (unless (< index length)
-                      (error 'process-search-query-error
-                             :start-offset start
-                             :end-offset length
-                             :message "Missing closing quotation"))
-                    (emit :quoted start (1+ index)
+                  (let* ((content-start (1+ index))
+                         (closing (position #\" source :start content-start))
+                         (end (if closing (1+ closing) length)))
+                    (emit (if closing :quoted :unclosed-quoted) index end
                           (%collapse-process-search-whitespace
-                           (subseq source content-start index)))
-                    (incf index)))
+                           (subseq source content-start closing)))
+                    (setf index end)))
                  ((char= character #\()
                   (emit :left-paren index (1+ index))
                   (incf index))
@@ -181,12 +173,14 @@
 (defun %record-process-search-span (state node token)
   (let* ((start (cl-parser-kit:token-start token))
          (end (cl-parser-kit:token-end token))
-         (quoted-p (eq :quoted (cl-parser-kit:token-type token))))
+         (type (cl-parser-kit:token-type token)))
     (setf (gethash node (process-search-parser-state-spans state))
           (list start
                 end
-                (if quoted-p (1+ start) start)
-                (if quoted-p (1- end) end)))
+                (if (member type '(:quoted :unclosed-quoted) :test #'eq)
+                    (1+ start)
+                    start)
+                (if (eq :quoted type) (1- end) end)))
     node))
 (defun %process-search-token-index-at (tokens offset)
   (or (loop for index from 0 below (length tokens)
@@ -215,6 +209,8 @@
         (%signal-process-search-error length length message))))
 (defun %signal-invalid-process-search-query (state token)
   (%signal-process-search-token-error state token "Invalid query"))
+(defun %signal-unclosed-process-search-quotation (state token)
+  (%signal-process-search-token-error state token "Missing closing quotation"))
 (defun %require-process-search-operand (state token)
   "Signal an error unless TOKEN can start the operand after AND or OR."
   (case (%process-search-token-type token)
@@ -358,6 +354,8 @@
                    '(:true)
                    (%make-process-search-match state :name text token))
                (1+ position)))
+      (:unclosed-quoted
+       (%signal-unclosed-process-search-quotation state token))
       ((:equal :not-equal :less :greater)
        (values (%make-process-search-match state :name text token)
                (1+ position)))
@@ -401,6 +399,9 @@
         (%signal-process-search-token-error
          state value-token
          "`!` is reserved; use `\"!\"` to match the literal character"))
+      (when (and (not string-comparison-p)
+                 (eq :unclosed-quoted (%process-search-token-type value-token)))
+        (%signal-unclosed-process-search-quotation state value-token))
       (let* ((value (%process-search-token-value value-token))
              (match (%make-process-search-match state field value value-token))
              (node (if (and string-comparison-p

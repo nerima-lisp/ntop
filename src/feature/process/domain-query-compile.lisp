@@ -24,6 +24,9 @@
     (:gpu-memory-percent (process-row-gpu-memory-percent row))
     (otherwise nil)))
 (defun %process-search-compare-numbers (field operator actual expected)
+  "Compare ACTUAL with EXPECTED. As in btm, no operator matches :NAN."
+  (when (eq expected :nan)
+    (return-from %process-search-compare-numbers nil))
   (let* ((actual (coerce actual 'double-float))
          (expected (coerce expected 'double-float))
          (exact-equality-p (eq field :elapsed-seconds)))
