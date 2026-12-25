@@ -100,6 +100,17 @@ its new partner."
                   diff)
               flags))))
 
+(defun %write-wide-cluster (cluster width output)
+  "Write CLUSTER and leave the cursor WIDTH columns on, however many the terminal counts.
+The blanks under it cover the columns that a terminal with a lower count leaves."
+  (let ((restore (cl-tty-kit:ansi-restore-cursor)))
+    (write-string (cl-tty-kit:ansi-save-cursor) output)
+    (loop repeat width do (write-char #\Space output))
+    (write-string restore output)
+    (write-string cluster output)
+    (write-string restore output)
+    (format output "~C[~DC" #\Escape width)))
+
 (defun %write-terminal-diff (diff output)
   "Write DIFF to OUTPUT so that every screen cell covers its own terminal column.
 The character of a cluster becomes the text of the cluster.
@@ -116,8 +127,11 @@ cursor moves."
               (write-char character output)
               (setf covered 0))
              (cluster
-              (write-string cluster output)
-              (setf covered (1- (ntop.ui:display-cluster-width character))))
+              (let ((width (ntop.ui:display-cluster-width character)))
+                (if (> width 1)
+                    (%write-wide-cluster cluster width output)
+                    (write-string cluster output))
+                (setf covered (1- width))))
              ((char= character ntop.ui:*glyph-spacer-char*)
               (if (plusp covered)
                   (decf covered)

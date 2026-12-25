@@ -33,6 +33,18 @@ Return the terminal output of each frame and the final composed screen."
                                   (cl-tty-kit:screen-write-string screen 0 0 shown))))
                 '((12 1) (12 1))))))
 
+(defun %printed-text (output)
+  "Return OUTPUT without its escape sequences."
+  (with-output-to-string (printed)
+    (loop with index = 0
+          while (< index (length output))
+          do (cond
+               ((char/= (char output index) #\Escape)
+                (write-char (char output index) printed)
+                (incf index))
+               ((find (char output (1+ index)) "78") (incf index 2))
+               (t (setf index (1+ (position-if #'alpha-char-p output :start index))))))))
+
 (cl-weave:describe "terminal output"
   (cl-weave:it-each
       (("日c" nil "日c") ("日本語 c" nil "日本語 c") ("a日 b" nil "a日 b")
@@ -61,7 +73,7 @@ Return the terminal output of each frame and the final composed screen."
     (let* ((text (map 'string #'code-char codes))
            (output (%terminal-output (ntop.ui::%cell-text text) previous))
            (changed (if previous (string-right-trim "z" text) text)))
-      (cl-weave:expect (and (search changed output) t) :to-be t)
+      (cl-weave:expect (and (search changed (%printed-text output)) t) :to-be t)
       (cl-weave:expect (find ntop.ui:*glyph-spacer-char* output) :to-be nil)))
   (cl-weave:it "blanks a cluster whose right half another widget covers"
     (cl-weave:expect
@@ -224,27 +236,33 @@ Two flag letters in a row become one wide glyph."
 (defun %terminal-replay (outputs columns rows)
   "Return the cells a COLUMNS by ROWS terminal shows after OUTPUTS."
   (let ((grid (make-array (list rows columns) :initial-element '(#\Space "")))
-        (x 0) (y 0) (style ""))
+        (x 0) (y 0) (style "") (saved nil))
     (dolist (output outputs grid)
       (loop with index = 0
             while (< index (length output))
             for character = (char output index)
             do (case character
                  (#\Escape
-                  (let* ((end (position-if #'alpha-char-p output :start index))
-                         (parameters (subseq output (+ index 2) end)))
-                    (ecase (char output end)
-                      (#\H (destructuring-bind (&optional (row 1) (column 1))
-                               (mapcar #'parse-integer
-                                       (remove "" (uiop:split-string
-                                                   parameters :separator ";")
-                                               :test #'string=))
-                             (setf y (1- row) x (1- column))))
-                      (#\C (incf x (parse-integer parameters)))
-                      (#\J (dotimes (row rows) (%terminal-erase grid row 0)))
-                      (#\K (%terminal-erase grid y x))
-                      (#\m (setf style (if (string= parameters "0") "" parameters))))
-                    (setf index end)))
+                  (case (char output (1+ index))
+                    (#\7 (setf saved (list x y style))
+                     (incf index))
+                    (#\8 (setf (values x y style) (values-list saved))
+                     (incf index))
+                    (t
+                     (let* ((end (position-if #'alpha-char-p output :start index))
+                            (parameters (subseq output (+ index 2) end)))
+                       (ecase (char output end)
+                         (#\H (destructuring-bind (&optional (row 1) (column 1))
+                                  (mapcar #'parse-integer
+                                          (remove "" (uiop:split-string
+                                                      parameters :separator ";")
+                                                  :test #'string=))
+                                (setf y (1- row) x (1- column))))
+                         (#\C (incf x (parse-integer parameters)))
+                         (#\J (dotimes (row rows) (%terminal-erase grid row 0)))
+                         (#\K (%terminal-erase grid y x))
+                         (#\m (setf style (if (string= parameters "0") "" parameters))))
+                       (setf index end)))))
                  (#\Return (setf x 0))
                  (#\Newline (incf y))
                  (t (setf x (%terminal-put grid y x character style))))
@@ -366,6 +384,33 @@ The texts use the characters of MORE-CODES beside the usual ones and pass COMPOS
                         (draw (concatenate 'string nine "xy")))
                   20 2))
          :to-be 3))))
+  (cl-weave:it-each ((1 1) (1 2) (1 3) (1 4) (8 1) (8 2) (8 3) (8 4))
+      "keeps the columns around a cluster at ~D that the terminal counts as ~D"
+      (start counted)
+    (let ((cluster (map 'string #'code-char '(#x1F44D #xFE0F #x1F3FD))))
+      (destructuring-bind (before after)
+          (%composition-test-frames
+           (list (lambda (screen) (cl-tty-kit:screen-fill screen #\-))
+                 (lambda (screen)
+                   (cl-tty-kit:screen-fill screen #\+)
+                   (ntop.ui:write-text screen start 0 cluster)))
+           '((12 2) (12 2)))
+        (let* ((at (search cluster after))
+               (drawn (concatenate 'string (subseq after 0 at)
+                                   (make-string counted :initial-element #\?)
+                                   (subseq after (+ at (length cluster)))))
+               (grid (%terminal-replay (list before drawn) 12 2)))
+          (cl-weave:expect
+           (loop for y below 2
+                 collect (map 'string #'first
+                              (loop for x below 12 collect (aref grid y x))))
+           :to-equal
+           (list (concatenate 'string
+                              (make-string start :initial-element #\+)
+                              (make-string counted :initial-element #\?)
+                              (make-string (- 4 counted) :initial-element #\Space)
+                              (make-string (- 8 start) :initial-element #\+))
+                 (make-string 12 :initial-element #\+)))))))
   (cl-weave:it "blanks a wide character whose right half another widget covers"
     (flet ((draw (border)
              (lambda (screen)

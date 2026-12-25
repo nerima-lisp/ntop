@@ -45,7 +45,7 @@
   "Return true when the terminal output of the last of FRAMES has TEXT in it."
   (let ((outputs (%composition-test-frames
                   frames (mapcar (constantly (list columns rows)) frames))))
-    (and (search text (first (last outputs))) t)))
+    (and (search text (%printed-text (first (last outputs)))) t)))
 
 (cl-weave:describe "Outside text on the terminal"
   (cl-weave:it "shows a private-use character in the search field as itself"
