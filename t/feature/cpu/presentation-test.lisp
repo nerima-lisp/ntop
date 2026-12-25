@@ -109,7 +109,7 @@
                       (:cpu 1 4 "1" "69%" "N/A")))
         (destructuring-bind (kind index width label usage frequency) case
           (let* ((rows
-                   (ntop.cpu.presentation::%cpu-legend-rows
+                   (ntop.cpu.presentation:cpu-legend-rows
                     sample config width))
                  (row (%f1-cpu-row rows kind index)))
             (cl-weave:expect (getf row :label) :to-equal label)
@@ -123,7 +123,7 @@
              (ntop.shared.application:make-application-config
               :hide-average-cpu-p t))
            (rows
-             (ntop.cpu.presentation::%cpu-legend-rows
+             (ntop.cpu.presentation:cpu-legend-rows
               (getf series :sample) config 5)))
       (cl-weave:expect (mapcar (lambda (row) (getf row :label)) rows)
                        :to-equal '("All" "CPU0" "CPU1" "CPU2" "CPU3"))
@@ -181,7 +181,7 @@
                    (ntop.shared.application:make-application-config
                     :expanded-p expanded-p))
                  (rows
-                   (ntop.cpu.presentation::%cpu-legend-rows sample config 5)))
+                   (ntop.cpu.presentation:cpu-legend-rows sample config 5)))
             (multiple-value-bind (columns visible-rows)
                 (ntop.cpu.presentation::%cpu-legend-view sample config width)
               (cl-weave:expect (mapcar #'ntop.ui:table-column-id columns)
@@ -212,7 +212,7 @@
            (sample (getf series :sample))
            (config (ntop.shared.application:make-application-config))
            (rows
-             (ntop.cpu.presentation::%cpu-legend-rows sample config 5)))
+             (ntop.cpu.presentation:cpu-legend-rows sample config 5)))
       (dolist (case '((0 ("CPU3" "CPU2" "CPU1" "CPU0" "AVG"))
                       (1 ("AVG"))
                       (2 ("CPU0"))
@@ -298,7 +298,7 @@
           (cl-weave:expect index :to-equal expected-index))))
     (let* ((series (%f1-cpu-fixture-series))
            (sample (getf series :sample))
-           (rows (ntop.cpu.presentation::%cpu-legend-rows
+           (rows (ntop.cpu.presentation:cpu-legend-rows
                   sample
                   (ntop.shared.application:make-application-config)
                   5))
@@ -335,11 +335,11 @@
 (cl-weave:describe "CPU presentation pending and unavailable data"
   (cl-weave:it "distinguishes pending collection from unavailable values"
     (let* ((config (ntop.shared.application:make-application-config))
-           (rows (ntop.cpu.presentation::%cpu-legend-rows nil config 5))
+           (rows (ntop.cpu.presentation:cpu-legend-rows nil config 5))
            (partial
              (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0 :load-average-1 1.125d0))
            (partial-rows
-             (ntop.cpu.presentation::%cpu-legend-rows partial config 5)))
+             (ntop.cpu.presentation:cpu-legend-rows partial config 5)))
       (cl-weave:expect (ntop.cpu.presentation::%cpu-title nil)
                        :to-equal " CPU ─ No data ")
       (cl-weave:expect (ntop.cpu.presentation::%cpu-title partial)
@@ -357,7 +357,7 @@
          (error () t))
        :to-be t)
       (let* ((sample (getf (%f1-cpu-fixture-series) :sample))
-             (rows (ntop.cpu.presentation::%cpu-legend-rows sample config 5))
+             (rows (ntop.cpu.presentation:cpu-legend-rows sample config 5))
              (average-config
                (ntop.shared.application:make-application-config
                 :default-cpu-entry :average))
@@ -373,7 +373,7 @@
          (ntop.ui:table-state-selected-index
           (ntop.cpu.presentation::%cpu-state
            nil hidden-config
-           (ntop.cpu.presentation::%cpu-legend-rows sample hidden-config 5)))
+           (ntop.cpu.presentation:cpu-legend-rows sample hidden-config 5)))
          :to-be 0)
         (cl-weave:expect
          (ntop.ui:table-state-selected-index
@@ -393,7 +393,7 @@
            (sample (getf fixture :sample))
            (config (ntop.shared.application:make-application-config
                     :expanded-p t))
-           (rows (ntop.cpu.presentation::%cpu-legend-rows sample config 5))
+           (rows (ntop.cpu.presentation:cpu-legend-rows sample config 5))
            (screen (cl-tty-kit:make-screen 24 1))
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 24 :height 1)))
       (ntop.cpu.presentation::%draw-cpu-chart

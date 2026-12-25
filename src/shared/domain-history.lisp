@@ -1,7 +1,7 @@
 (in-package #:ntop.shared.domain)
 
 (defstruct (history-sample
-            (:constructor %make-history-sample (sampled-at value))
+            (:constructor make-history-sample (sampled-at value))
             (:copier nil))
   (sampled-at 0d0 :type double-float)
   (value nil :type (or null double-float)))
@@ -203,7 +203,7 @@
             (aref (%history-ring-values ring) index) stored-value
             (sbit (%history-ring-present ring) index) present
             (%history-ring-last-time ring) timestamp))
-    (%make-history-sample timestamp (if value stored-value nil))))
+    (make-history-sample timestamp (if value stored-value nil))))
 
 (defun history-append (store series-index sample-record value)
   (unless (typep sample-record 'sample-record)
@@ -367,7 +367,7 @@
               for timestamp = (aref (%history-ring-timestamps ring) index)
               while (<= timestamp through)
               do (vector-push-extend
-                  (%make-history-sample
+                  (make-history-sample
                    timestamp
                    (if (= 1 (sbit (%history-ring-present ring) index))
                        (aref (%history-ring-values ring) index)

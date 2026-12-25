@@ -7,7 +7,7 @@
   "Return the records that the Darwin adapter makes while names are shown."
   (let ((records nil))
     (cl-weave:with-mocked-functions
-        (((symbol-function 'ntop.platform.darwin::read-darwin-process-rows)
+        (((symbol-function 'ntop.platform.darwin:read-darwin-process-rows)
           (lambda (on-value &rest arguments)
             (declare (ignore arguments))
             (funcall on-value

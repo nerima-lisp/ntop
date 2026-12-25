@@ -22,7 +22,7 @@
 (defun %header-gap-cpu-legend (height)
   (let* ((screen (cl-tty-kit:make-screen 20 height))
          (areas
-           (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+           (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
              (ntop.cpu.presentation::%draw-cpu-legend
               screen
               (ntop.ui:make-rectangle :x 0 :y 0 :width 20 :height height)

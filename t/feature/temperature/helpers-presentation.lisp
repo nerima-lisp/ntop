@@ -7,7 +7,7 @@
                              :samples
                              (loop for value in values
                                    for index from 0
-                                   collect (ntop.shared.domain::%make-history-sample
+                                   collect (ntop.shared.domain:make-history-sample
                                             (float index 1d0)
                                             (and value (float value 1d0))))))
 

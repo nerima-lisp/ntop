@@ -63,9 +63,9 @@
                    (cl-weave:it
                     "clips a segment and interpolates both endpoints"
                     (let ((left
-                           (ntop.shared.domain::%make-history-sample 0d0 0d0))
+                           (ntop.shared.domain:make-history-sample 0d0 0d0))
                           (right
-                           (ntop.shared.domain::%make-history-sample 10d0 100d0)))
+                           (ntop.shared.domain:make-history-sample 10d0 100d0)))
                       (cl-weave:expect
                        (multiple-value-list
                         (ntop.ui::%clip-chart-segment left right '(2d0 8d0)))
@@ -75,9 +75,9 @@
                                 (cl-weave:expect
                                  (multiple-value-list
                                   (ntop.ui::%clip-chart-segment
-                                   (ntop.shared.domain::%make-history-sample 0d0
+                                   (ntop.shared.domain:make-history-sample 0d0
                                                                              1d0)
-                                   (ntop.shared.domain::%make-history-sample 1d0
+                                   (ntop.shared.domain:make-history-sample 1d0
                                                                              2d0)
                                    '(2d0 3d0)))
                                  :to-equal

@@ -75,7 +75,7 @@
              (length (ntop.temperature.domain:temperature-sample-sensors sample))
              0)))
       (:cpu-legend
-       (length (ntop.cpu.presentation::%cpu-legend-rows
+       (length (ntop.cpu.presentation:cpu-legend-rows
                 (and snapshot
                      (ntop.app.domain:collection-snapshot-cpu-sample snapshot))
                 config

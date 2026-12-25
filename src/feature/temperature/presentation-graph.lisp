@@ -10,12 +10,12 @@
                                (let ((value
                                       (ntop.shared.domain:history-sample-value
                                        sample)))
-                                 (ntop.shared.domain::%make-history-sample
+                                 (ntop.shared.domain:make-history-sample
                                   (ntop.shared.domain:history-sample-sampled-at
                                    sample)
                                   (and value
                                        (coerce
-                                        (ntop.ui::format-temperature-value value
+                                        (ntop.ui:format-temperature-value value
                                                                            unit)
                                         'double-float)))))
                              source-samples)

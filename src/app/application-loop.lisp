@@ -68,7 +68,7 @@
     (finish-output *error-output*)
     (error "Deliberate N6 test exception after terminal setup."))
   (let* ((no-color-value (uiop:getenv "NO_COLOR"))
-         (ntop.ui::*presentation-no-color-p*
+         (ntop.ui:*presentation-no-color-p*
           (and no-color-value (plusp (length no-color-value)))))
     (funcall render state config snapshot columns rows unavailability-reasons)))
 

@@ -52,10 +52,10 @@
                    (cl-weave:it "rejects decreasing sample timestamps"
                                 (let ((samples
                                        (vector
-                                        (ntop.shared.domain::%make-history-sample
+                                        (ntop.shared.domain:make-history-sample
                                          2d0
                                          1d0)
-                                        (ntop.shared.domain::%make-history-sample
+                                        (ntop.shared.domain:make-history-sample
                                          1d0
                                          2d0))))
                                   (cl-weave:expect

@@ -41,9 +41,9 @@
                                     text
                                     :style
                                     style)))
-(defmethod ntop.ui::draw-table-background
+(defmethod ntop.ui:draw-table-background
            ((target %cpu-legend-target) rectangle role)
-  (ntop.ui::draw-table-background (%cpu-legend-target-target target)
+  (ntop.ui:draw-table-background (%cpu-legend-target-target target)
                                   rectangle
                                   role))
 
@@ -80,7 +80,7 @@
      (:cpu (getf row :index)))
    width))
 
-(defun %cpu-legend-rows (sample config label-width)
+(defun cpu-legend-rows (sample config label-width)
   (append
    (list
     (list :kind
@@ -185,7 +185,7 @@ The MHz column appears only when it leaves room for labels such as CPU10."
                 (ntop.ui:table-column-layout-width (first width-layout))
                 1)))
       (values (%cpu-freeze-legend-columns columns width-layout)
-              (%cpu-legend-rows sample config label-width)))))
+              (cpu-legend-rows sample config label-width)))))
 
 (defun %cpu-row-style (row theme)
   (case (getf row :kind)
@@ -418,7 +418,7 @@ The message has no rows, so it leaves the selection in STATE alone."
 (defun %draw-cpu-graph (target rectangle state sample config series theme)
   (let* ((left-p
            (ntop.shared.application:application-config-cpu-left-legend-p config))
-         (rows (%cpu-legend-rows sample config 5))
+         (rows (cpu-legend-rows sample config 5))
          (state (%cpu-state state config rows))
          (external-frame-p *cpu-legend-external-frame-p*)
          (layout-x

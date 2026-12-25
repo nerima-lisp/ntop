@@ -52,7 +52,7 @@
            (screen (cl-tty-kit:make-screen 7 7))
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 7 :height 6))
            (areas
-             (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+             (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
                (ntop.cpu.presentation::%draw-cpu-legend
                 screen rectangle (ntop.ui:make-table-state) sample config "default"))))
       (cl-weave:expect
@@ -77,7 +77,7 @@
            (rectangle (ntop.ui:make-rectangle :x 0 :y 0 :width 64 :height 16))
            (state (ntop.ui:make-table-state :selected-index 1))
            (areas
-             (let ((ntop.cpu.presentation::*cpu-legend-external-frame-p* t))
+             (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
                (ntop.cpu.presentation::%draw-cpu-legend
                 screen rectangle state nil config "default"))))
       (ntop.app.presentation::%screen-draw-frame screen rectangle config nil)
@@ -97,14 +97,14 @@
          :to-equal (ntop.ui:presentation-theme-style "default" :text))
         (cl-weave:expect (ntop.ui:table-state-selected-index state) :to-be 1)
         (cl-weave:expect
-         (getf (second (ntop.cpu.presentation::%cpu-legend-rows nil config 7))
+         (getf (second (ntop.cpu.presentation:cpu-legend-rows nil config 7))
                :usage)
          :to-equal
          "No data")
         (cl-weave:expect areas :to-equal nil))
       (let ((sample (ntop.cpu.domain:make-cpu-sample :sampled-at 1d0)))
         (cl-weave:expect
-         (getf (second (ntop.cpu.presentation::%cpu-legend-rows sample config 7))
+         (getf (second (ntop.cpu.presentation:cpu-legend-rows sample config 7))
                :usage)
          :to-equal
          "N/A")

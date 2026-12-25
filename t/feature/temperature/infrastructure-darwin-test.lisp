@@ -91,7 +91,7 @@
                                 snapshot))
                               (cpu-row
                                (find :cpu
-                                     (ntop.cpu.presentation::%cpu-legend-rows
+                                     (ntop.cpu.presentation:cpu-legend-rows
                                       cpu-sample
                                       (ntop.shared.application:make-application-config)
                                       5)
