@@ -168,175 +168,151 @@ each cell the hint covers."
                     (cl-tty-kit:cell-style
                      (cl-tty-kit:screen-cell target (+ x offset) y))))))))
 
-(defun %screen-draw-widget (target widget
-                                   rectangle
-                                   selected-p
-                                   state
-                                   config
-                                   series-by-widget
-                                   snapshot
-                                   unavailability-reasons
-                                   &optional cpu-frame-rectangles
-                                   current-time-unix-seconds selection-id)
+(defun %screen-basic-table-p (widget config)
+  (and (ntop.shared.application:application-config-basic-p config)
+       (member widget '(:disk :temperature :battery :process-table) :test #'eq)))
+
+(defun %screen-old-network-legend-p (widget config)
+  (and (eq widget :network)
+       (not (ntop.shared.application:application-config-basic-p config))
+       (ntop.shared.application:application-config-network-use-old-legend-p config)))
+
+(defun %screen-widget-rectangle (widget rectangle body-rectangle sort-layout config)
+  "Return where WIDGET draws its content inside the frames around it."
+  (let ((basic-table-p (%screen-basic-table-p widget config)))
+    (cond
+      ((and sort-layout basic-table-p)
+       (%screen-inner-rectangle (third sort-layout) t))
+      (sort-layout (first sort-layout))
+      ((%screen-old-network-legend-p widget config) rectangle)
+      ((or basic-table-p
+           (not (ntop.shared.application:application-config-basic-p config)))
+       (%screen-inner-rectangle body-rectangle basic-table-p))
+      (t body-rectangle))))
+
+(defun %screen-widget-frames (widget rectangle body-rectangle sort-layout
+                              state config selected-p)
+  "Return a rectangle, selection flag and side-borders-only flag for each frame."
   (let* ((basic-p (ntop.shared.application:application-config-basic-p config))
-         (widget-selection-id
-           (or selection-id
-               (and selected-p (%screen-widget-base widget))))
-         (widget-selected-p
-           (eq widget-selection-id (%screen-widget-base widget)))
+         (expanded-p (ntop.shared.application:application-config-expanded-p config))
          (focused-panel
            (and (eq widget :process-table)
                 (ntop.app.application:focused-process-panel state)))
-         (expanded-p (ntop.shared.application:application-config-expanded-p config))
-         (body-selected-p
-           (and widget-selected-p (or expanded-p (null focused-panel))))
-         (basic-table-p
-           (and basic-p
-                (member widget
-                        (list :disk :temperature :battery :process-table)
-                        :test (function eq))))
-         (basic-frame-p (and basic-p body-selected-p))
-         (old-network-legend-p
-           (and (eq widget :network)
-                (not basic-p)
-                (ntop.shared.application:application-config-network-use-old-legend-p
-                 config)))
+         (body-selected-p (and selected-p (or expanded-p (null focused-panel))))
+         (basic-frame-p (and basic-p body-selected-p)))
+    (cond
+      (sort-layout
+       (list*
+        (list (fourth sort-layout)
+              (and selected-p (or expanded-p (eq focused-panel :process-sort)))
+              nil)
+        (when (or (not basic-p) basic-frame-p)
+          (list (list (third sort-layout) body-selected-p basic-frame-p)))))
+      ((%screen-old-network-legend-p widget config)
+       (%screen-old-network-legend-frames rectangle body-selected-p))
+      ((or (not basic-p) basic-frame-p)
+       (list (list body-rectangle body-selected-p basic-frame-p))))))
+
+(defun %screen-draw-widget-content (target widget rectangle external-legend-frame-p
+                                    state config series)
+  (when (and (not *screen-background-only-p*)
+             (plusp (ntop.ui:rectangle-width rectangle))
+             (plusp (ntop.ui:rectangle-height rectangle)))
+    (if external-legend-frame-p
+        (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
+          (ntop.ui:draw-widget widget target rectangle state config series))
+        (ntop.ui:draw-widget widget target rectangle state config series))))
+
+(defun %screen-draw-cpu-frames (target graph-frame legend-frame config selection-id)
+  (let ((graph-selected-p (eq selection-id :cpu)))
+    (%screen-draw-frame target graph-frame config graph-selected-p t)
+    (when (and config
+               (ntop.shared.application:application-config-cpu-left-legend-p config))
+      (%screen-draw-frame target graph-frame config graph-selected-p nil nil t))
+    (%screen-draw-frame
+     target legend-frame config
+     (or (ntop.shared.application:application-config-expanded-p config)
+         (eq selection-id :cpu-legend)))))
+
+(defun %screen-widget-areas (widget rectangle cpu-frame-rectangles sort-layout)
+  "Return the clickable areas that select WIDGET."
+  (flet ((area (rectangle value)
+           (ntop.ui:make-clickable-area
+            :rectangle rectangle :action :screen-widget :value value)))
+    (let ((base (%screen-widget-base widget)))
+      (nconc
+       (when (and (plusp (ntop.ui:rectangle-width rectangle))
+                  (plusp (ntop.ui:rectangle-height rectangle))
+                  (member base '(:cpu :memory :network :disks :temperature :process)
+                          :test #'eq))
+         (if (and (eq widget :cpu) cpu-frame-rectangles)
+             (list (area (first cpu-frame-rectangles) :cpu)
+                   (area (second cpu-frame-rectangles) :cpu-legend))
+             (list (area rectangle base))))
+       (when sort-layout
+         (list (area (third sort-layout) :process)))))))
+
+(defun %screen-draw-widget (target widget rectangle selected-p state config
+                            series-by-widget snapshot unavailability-reasons
+                            &optional cpu-frame-rectangles
+                              current-time-unix-seconds selection-id)
+  (let* ((selection-id
+           (or selection-id (and selected-p (%screen-widget-base widget))))
+         (widget-selected-p (eq selection-id (%screen-widget-base widget)))
+         (process-table-p (eq widget :process-table))
          (body-rectangle
-           (if (and (eq widget :process-table)
-                    (ntop.app.application:process-panel-open-p
-                     state :process-search))
+           (if (and process-table-p
+                    (ntop.app.application:process-panel-open-p state :process-search))
                (nth-value 0 (screen-process-search-layout rectangle config))
                rectangle))
          (sort-layout
-           (when (and (eq widget :process-table)
-                      (ntop.app.application:process-panel-open-p
-                       state :process-sort))
+           (when (and process-table-p
+                      (ntop.app.application:process-panel-open-p state :process-sort))
              (multiple-value-list
               (%screen-process-sort-layout body-rectangle config))))
          (widget-rectangle
-           (cond
-             ((and sort-layout basic-table-p)
-              (%screen-inner-rectangle (third sort-layout) t))
-             (sort-layout (first sort-layout))
-             (old-network-legend-p rectangle)
-             ((or (not basic-p) basic-table-p)
-              (%screen-inner-rectangle body-rectangle basic-table-p))
-             (t body-rectangle)))
-         (frame-rectangles
-           (cond
-             (sort-layout
-              (list*
-               (list (fourth sort-layout)
-                     (and widget-selected-p
-                          (or expanded-p (eq focused-panel :process-sort)))
-                     nil)
-               (when (or (not basic-p) basic-frame-p)
-                 (list (list (third sort-layout) body-selected-p
-                             basic-frame-p)))))
-             (old-network-legend-p
-              (%screen-old-network-legend-frames rectangle body-selected-p))
-             ((or (not basic-p) basic-frame-p)
-              (list (list body-rectangle body-selected-p basic-frame-p)))
-             (t nil)))
-         (clickable-areas nil))
+           (%screen-widget-rectangle widget rectangle body-rectangle sort-layout config))
+         (frames
+           (%screen-widget-frames widget rectangle body-rectangle sort-layout
+                                  state config widget-selected-p)))
     (multiple-value-bind (widget-state widget-config widget-series)
-        (%screen-widget-inputs widget
-                               series-by-widget
-                               snapshot
-                               state
+        (%screen-widget-inputs widget series-by-widget snapshot state
                                (%screen-chart-config config series-by-widget widget)
                                unavailability-reasons
                                current-time-unix-seconds
                                widget-selected-p)
-      (when (eq widget :process-table)
+      (when process-table-p
         (setf widget-config
               (%screen-hold-process-columns
                state config snapshot widget-config widget-series
                (ntop.ui:rectangle-width widget-rectangle))))
-      (loop for (frame-rectangle frame-selected-p side-borders-only-p)
-              in frame-rectangles
-            do (%screen-draw-frame target
-                                   frame-rectangle
-                                   config
-                                   frame-selected-p
-                                   nil
-                                   side-borders-only-p))
-      (unless *screen-background-only-p*
-        (when (and (plusp (ntop.ui:rectangle-width widget-rectangle))
-                   (plusp (ntop.ui:rectangle-height widget-rectangle)))
-          (setf clickable-areas
-                (if (and (eq widget :cpu) cpu-frame-rectangles)
-                    (let ((ntop.cpu.presentation:*cpu-legend-external-frame-p* t))
-                      (ntop.ui:draw-widget widget
-                                           target
-                                           widget-rectangle
-                                           widget-state
-                                           widget-config
-                                           widget-series))
-                    (ntop.ui:draw-widget widget
-                                         target
-                                         widget-rectangle
-                                         widget-state
-                                         widget-config
-                                         widget-series)))))
-      (when (and (not basic-p) cpu-frame-rectangles)
-        (%screen-draw-frame target (first cpu-frame-rectangles) config
-                            (eq widget-selection-id :cpu)
-                            t)
-        (when (and config
-                   (ntop.shared.application:application-config-cpu-left-legend-p
-                    config))
-          (%screen-draw-frame target (first cpu-frame-rectangles) config
-                              (eq widget-selection-id :cpu)
-                              nil
-                              nil
-                              t))
-        (%screen-draw-frame target (second cpu-frame-rectangles) config
-                            (or expanded-p
-                                (eq widget-selection-id :cpu-legend))))
-      (when (and expanded-p (not *screen-background-only-p*))
-        (let ((table-p (member widget '(:process-table :disk :temperature)
-                               :test #'eq)))
+      (loop for (frame-rectangle frame-selected-p side-borders-only-p) in frames
+            do (%screen-draw-frame target frame-rectangle config frame-selected-p
+                                   nil side-borders-only-p))
+      (let ((content-areas
+              (%screen-draw-widget-content
+               target widget widget-rectangle
+               (and (eq widget :cpu) cpu-frame-rectangles)
+               widget-state widget-config widget-series)))
+        (when (and cpu-frame-rectangles
+                   (not (ntop.shared.application:application-config-basic-p config)))
+          (%screen-draw-cpu-frames target (first cpu-frame-rectangles)
+                                   (second cpu-frame-rectangles) config selection-id))
+        (when (and (ntop.shared.application:application-config-expanded-p config)
+                   (not *screen-background-only-p*))
           (%screen-draw-expanded-hint
            target
            (cond
              (sort-layout (third sort-layout))
              (cpu-frame-rectangles (first cpu-frame-rectangles))
-             (old-network-legend-p (first (first frame-rectangles)))
+             ((%screen-old-network-legend-p widget config) (first (first frames)))
              (t body-rectangle))
-           (unless table-p
-             (screen-style (ntop.shared.application:application-config-theme
-                             config)
-                            :widget-title)))))
-      (setf clickable-areas
-            (nconc clickable-areas
-                   (when (and (plusp (ntop.ui:rectangle-width rectangle))
-                              (plusp (ntop.ui:rectangle-height rectangle))
-                              (member (%screen-widget-base widget)
-                                      (quote (:cpu :memory :network :disks :temperature :process))
-                                      :test (function eq)))
-                     (if (and (eq widget :cpu) cpu-frame-rectangles)
-                         (list
-                          (ntop.ui:make-clickable-area
-                           :rectangle (first cpu-frame-rectangles)
-                           :action :screen-widget
-                           :value :cpu)
-                          (ntop.ui:make-clickable-area
-                           :rectangle (second cpu-frame-rectangles)
-                           :action :screen-widget
-                           :value :cpu-legend))
-                         (list
-                          (ntop.ui:make-clickable-area
-                           :rectangle rectangle
-                           :action :screen-widget
-                           :value (%screen-widget-base widget)))))
-                   (when sort-layout
-                     (list
-                      (ntop.ui:make-clickable-area
-                       :rectangle (third sort-layout)
-                       :action :screen-widget
-                       :value :process)))))
-  clickable-areas)))
+           (unless (member widget '(:process-table :disk :temperature) :test #'eq)
+             (screen-style (ntop.shared.application:application-config-theme config)
+                           :widget-title))))
+        (nconc content-areas
+               (%screen-widget-areas widget rectangle cpu-frame-rectangles
+                                     sort-layout))))))
 
 (defun draw-application-screen
   (target state config snapshot columns rows unavailability-reasons
